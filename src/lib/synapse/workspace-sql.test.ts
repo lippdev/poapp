@@ -15,6 +15,7 @@ const EDITED = '2026-01-01T00:00:00Z'
 const NEWER = '2026-02-01T00:00:00Z'
 const STATE = 'a'.repeat(64)
 const migration = readFileSync(new URL('../../../supabase/migrations/014_synapse_notion.sql', import.meta.url), 'utf8')
+const mcpMigration = readFileSync(new URL('../../../supabase/migrations/015_synapse_mcp.sql', import.meta.url), 'utf8')
 const schema = readFileSync(new URL('../../../supabase/schema.sql', import.meta.url), 'utf8')
 
 type Role = 'anon' | 'authenticated' | 'service_role'
@@ -128,7 +129,7 @@ afterAll(async () => { await db?.close() })
 
 describe('Synapse workspace and Notion isolation', () => {
   it('appends the exact migration to the fresh schema', () => {
-    expect(schema.endsWith(migration)).toBe(true)
+    expect(schema.endsWith(migration + '\n' + mcpMigration)).toBe(true)
   })
 
   it('atomically bootstraps an owner, exposes only live workspaces and denies direct mutation', async () => {

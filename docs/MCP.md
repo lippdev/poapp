@@ -120,6 +120,7 @@ Known limits: the in-memory rate limiter resets on cold starts (see `src/lib/rat
    - The migration only adds objects (two tables, nine functions, all named `mcp_...`). It does not change or read existing tables or data, and it is safe to run again.
    - Optional check first: `select n.nspname from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pgcrypto';` should return `extensions` (Supabase's default) or no rows. If it returns another schema, tell us before running; only the MCP functions would be affected.
    - To undo it completely, run `supabase/rollback/012_mcp_down.sql`. Issued tokens stop working; notes, tasks and everything else stay as they are.
+   - For a Synapse installation that has applied 015, do not rerun 012 or its rollback on its own. Migration 015 adds token-scope checks to the legacy SQL functions.
 2. **Create a token.** AI Settings, Connect AI tools (MCP server), name it, choose an expiry, copy the token once.
 3. **Connect a tool** with the setup the screen shows:
    - Claude Code: `claude mcp add --transport http dotstell https://dotstell.app/api/mcp --header "Authorization: Bearer <token>"`
@@ -128,6 +129,16 @@ Known limits: the in-memory rate limiter resets on cold starts (see `src/lib/rat
    - Claude Desktop: through `mcp-remote` (needs Node.js), with the token in an environment variable.
 
 ## What to ask
+
+### Synapse product context
+
+Synapse uses the same `/api/mcp` endpoint with a separate `syn_` bearer token. A Synapse token lists only `get_product_context({ "project_id": "<Notion page UUID>" })` and cannot read Dotstell notes, tasks, or other legacy data. A legacy `dst_` token cannot read Notion. The tool returns the visible project and up to 12 directly linked records, with their Notion source URLs and edit timestamps. It never traverses on to records from another workspace or user, and it returns no cached content after the relevant source lease or connection ends.
+
+Apply migrations `014_synapse_notion.sql` and `015_synapse_mcp.sql` in order. In production, set `SYNAPSE_APP_ORIGIN` to the canonical browser origin with no trailing slash (for example `https://synapse.example`), and preserve that public Host at ingress. To create a token, a signed-in workspace member sends a same-origin JSON POST to `/api/synapse/mcp-tokens` with `{ "workspace": "<Synapse workspace UUID>", "name": "Product Ops" }`. The plaintext token is returned only by that create call. Tokens expire after 90 days and can be revoked in the existing Connect AI tools screen. Removing workspace membership invalidates its tokens. Activity contains tool names and timestamps, not the project, Notion content, or bearer.
+
+Use the [Product Ops skill](../skills/product-ops/SKILL.md) to prepare local drafts for human review. The Synapse tool has no write access to Notion.
+
+### Dotstell notes
 
 Say "use dotstell" in the first question so the tool knows where to look. Replace the words in brackets.
 
