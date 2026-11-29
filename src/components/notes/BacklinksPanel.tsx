@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowUpRight, ArrowDownLeft, FileText, Link2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,36 +23,45 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
   const [outgoing,  setOutgoing]  = useState<LinkNote[]>([])
   const [incoming,  setIncoming]  = useState<LinkNote[]>([])
   const [unlinked,  setUnlinked]  = useState<LinkNote[]>([])
-  const [loading,   setLoading]   = useState(true)
   const [linking,   setLinking]   = useState<string | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const request = useMemo(() => ({ noteId, syncCount, refresh }), [noteId, syncCount, refresh])
+  const [completed, setCompleted] = useState<typeof request | null>(null)
+  const loading = noteId ? completed !== request : completed === null
 
-  const load = useCallback(() => {
-    if (!noteId) return
-    setLoading(true)
+  useEffect(() => {
+    if (!request.noteId) return
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
     Promise.all([
-      fetch(`/api/notes/${noteId}/wikilinks`).then(r => r.ok ? r.json() : []),
-      fetch(`/api/notes/${noteId}/backlinks`).then(r => r.ok ? r.json() : []),
-      fetch(`/api/notes/${noteId}/unlinked-mentions`).then(r => r.ok ? r.json() : []),
+      fetch(`/api/notes/${request.noteId}/wikilinks`, options).then(r => r.ok ? r.json() : []),
+      fetch(`/api/notes/${request.noteId}/backlinks`, options).then(r => r.ok ? r.json() : []),
+      fetch(`/api/notes/${request.noteId}/unlinked-mentions`, options).then(r => r.ok ? r.json() : []),
     ]).then(([out, inc, unl]) => {
+      if (controller.signal.aborted) return
       setOutgoing(Array.isArray(out) ? out : [])
       setIncoming(Array.isArray(inc) ? inc : [])
       setUnlinked(Array.isArray(unl) ? unl : [])
-      setLoading(false)
-    }).catch(() => setLoading(false))
-  }, [noteId])
-
-  useEffect(() => { load() }, [load, syncCount])
+      setCompleted(request)
+    }).catch(() => {
+      if (!controller.signal.aborted) setCompleted(request)
+    })
+    return () => controller.abort()
+  }, [request])
 
   // Re-fetch unlinked mentions when the note's title changes (debounced)
   useEffect(() => {
     if (!noteId || !noteTitle) return
+    const controller = new AbortController()
     const t = setTimeout(() => {
-      fetch(`/api/notes/${noteId}/unlinked-mentions`)
+      fetch(`/api/notes/${noteId}/unlinked-mentions`, { signal: controller.signal })
         .then(r => r.ok ? r.json() : [])
-        .then(unl => setUnlinked(Array.isArray(unl) ? unl : []))
+        .then(unl => {
+          if (!controller.signal.aborted) setUnlinked(Array.isArray(unl) ? unl : [])
+        })
         .catch(() => {})
     }, 1200)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); controller.abort() }
   }, [noteId, noteTitle])
 
   async function linkNote(sourceId: string, sourceTitle: string) {
@@ -119,7 +128,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
         )}
         <button
           type="button"
-          onClick={load}
+          onClick={() => setRefresh(n => n + 1)}
           title="Refresh"
           style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 4, display: 'flex' }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}

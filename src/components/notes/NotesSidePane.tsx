@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   DndContext, DragEndEvent, closestCenter,
@@ -32,6 +32,23 @@ const ROW_H   = 36
 const FONT_SM = 12
 const FONT_MD = 13
 const ICON_SZ = 15
+const PINNED_NOTES_KEY = 'dotstell-pinned-notes'
+const EMPTY_PINNED_IDS = new Set<string>()
+const noSubscription = () => () => {}
+const getServerPinnedIds = () => EMPTY_PINNED_IDS
+
+function createPinnedIdsSnapshot() {
+  let initialPinnedIds: Set<string> | undefined
+  return () => {
+    if (initialPinnedIds) return initialPinnedIds
+    try {
+      initialPinnedIds = new Set<string>(JSON.parse(localStorage.getItem(PINNED_NOTES_KEY) ?? '[]'))
+    } catch {
+      initialPinnedIds = EMPTY_PINNED_IDS
+    }
+    return initialPinnedIds
+  }
+}
 
 const NOTE_COLORS = [
   { label: 'Red',    value: '#ef4444' },
@@ -199,10 +216,12 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
   const [renameTarget,   setRenameTarget]   = useState<{ id: string; value: string; type: 'notebook' | 'note' } | null>(null)
   const [hoveredNb,      setHoveredNb]      = useState<string | null>(null)
   const [sidebarSort,    setSidebarSort]    = useState<'updated' | 'manual'>('updated')
-  const [dndMounted,     setDndMounted]     = useState(false)   // SSR gate for DndContext
   const [dragNbId,       setDragNbId]       = useState<string | null>(null)
   const [dragOverId,     setDragOverId]     = useState<string | null>(null)
-  const [pinnedIds,      setPinnedIds]      = useState<Set<string>>(new Set())
+  const [getInitialPinnedIds] = useState(createPinnedIdsSnapshot)
+  const initialPinnedIds = useSyncExternalStore(noSubscription, getInitialPinnedIds, getServerPinnedIds)
+  const [updatedPinnedIds, setPinnedIds] = useState<Set<string> | null>(null)
+  const pinnedIds = updatedPinnedIds ?? initialPinnedIds
   const newNbRef         = useRef<HTMLInputElement>(null)
   const ctxMenuRef       = useRef<HTMLDivElement>(null)
   const longPressTimer   = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -217,26 +236,19 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
   const { config: aiConfig, loaded: aiLoaded } = useAISettings()
   const { summary: nbSummary, loading: nbSummaryLoading, summarize: summarizeNb, setSummary: setNbSummary } = useAISummarize(aiConfig)
 
-  // Mount DnD only client-side to avoid SSR hydration mismatch
-  useEffect(() => setDndMounted(true), [])
-
-  // Load pinned-ids from localStorage after mount (avoids server/client mismatch)
-  useEffect(() => {
-    try { setPinnedIds(new Set(JSON.parse(localStorage.getItem('dotstell-pinned-notes') ?? '[]'))) } catch {}
-  }, [])
-
   // Pointer sensor with 8px activation distance — click never triggers drag
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor,   { activationConstraint: { delay: 250, tolerance: 8 } })
   )
 
-  const fetchNotes = useCallback(async () => {
+  const fetchNotes = useCallback(() => {
     const params = new URLSearchParams({ root_only: 'true' })
     if (sidebarSort === 'manual') params.set('sort', 'manual')
-    const res = await fetch(`/api/notes?${params}`)
-    if (res.ok) setNotes(await res.json().catch(() => []))
-    setLoading(false)
+    return fetch(`/api/notes?${params}`).then(async res => {
+      if (res.ok) setNotes(await res.json().catch(() => []))
+      setLoading(false)
+    })
   }, [sidebarSort])
 
   // Single effect handles both initial load (fetchNotes dep) and
@@ -375,9 +387,9 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
   // the sort logic below (`pinnedIds.has || note.pinned`) so sidebar and page stay consistent.
   function togglePin(id: string) {
     setPinnedIds(prev => {
-      const next = new Set(prev)
+      const next = new Set(prev ?? initialPinnedIds)
       if (next.has(id)) next.delete(id); else next.add(id)
-      try { localStorage.setItem('dotstell-pinned-notes', JSON.stringify([...next])) } catch {}
+      try { localStorage.setItem(PINNED_NOTES_KEY, JSON.stringify([...next])) } catch {}
       return next
     })
   }
@@ -471,11 +483,12 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
   }
 
   // ── Plain note row (notebook/tag sections — no drag needed) ───────────────
-  function NoteItem({ note, indent = 0 }: { note: Note; indent?: number }) {
+  function renderNoteItem(note: Note, indent = 0) {
     const isActive = note.id === activeNoteId
     const isPinned = note.pinned || pinnedIds.has(note.id)
     return (
       <button
+        key={note.id}
         type="button"
         onClick={() => openNote(note.id)}
         onContextMenu={e => onContextMenu(e, note.id, 'note')}
@@ -519,7 +532,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
     )
   }
 
-  function SectionHeader({ label, sKey, count, icon: Icon, onAdd }: {
+  function renderSectionHeader({ label, sKey, count, icon: Icon, onAdd }: {
     label: string; sKey: string; count?: number; icon?: React.ElementType; onAdd?: () => void
   }) {
     const open = sectionOpen[sKey] ?? true
@@ -640,7 +653,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         {/* All Notes section */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1 }}>
-            <SectionHeader label="All notes" sKey="all" count={filteredNotes.length} icon={FileText} onAdd={() => createNote()} />
+            {renderSectionHeader({ label: 'All notes', sKey: 'all', count: filteredNotes.length, icon: FileText, onAdd: () => createNote() })}
           </div>
           <button
             type="button"
@@ -674,7 +687,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
               <div style={{ padding: '6px 12px', fontSize: FONT_SM, color: 'var(--sidebar-muted)' }}>
                 {search ? 'No matches' : 'No notes yet'}
               </div>
-            ) : sidebarSort === 'manual' && !search && dndMounted ? (
+            ) : sidebarSort === 'manual' && !search ? (
               // @dnd-kit reorderable list — activates only after 8px mouse movement
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleSidebarDragEnd}>
                 <SortableContext items={unnotebookedNotes.map(n => n.id)} strategy={verticalListSortingStrategy}>
@@ -695,7 +708,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                 </SortableContext>
               </DndContext>
             ) : (
-              unnotebookedNotes.map(n => <NoteItem key={n.id} note={n} />)
+              unnotebookedNotes.map(n => renderNoteItem(n))
             )}
           </div>
         )}
@@ -703,7 +716,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         <div style={{ height: 1, backgroundColor: 'var(--sidebar-border)', margin: '8px 4px' }} />
 
         {/* Notebooks section */}
-        <SectionHeader label="Notebooks" sKey="notebooks" count={notebooks.length} icon={BookOpen} onAdd={() => setNewNotebookMode(true)} />
+        {renderSectionHeader({ label: 'Notebooks', sKey: 'notebooks', count: notebooks.length, icon: BookOpen, onAdd: () => setNewNotebookMode(true) })}
         {sectionOpen.notebooks && (
           <div style={{ marginTop: 2 }}>
             {newNotebookMode && (
@@ -828,7 +841,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                           <Plus size={12} style={{ opacity: 0.6 }} /> Add a note
                         </button>
                       ) : (
-                        nbNotes.map(n => <NoteItem key={n.id} note={n} indent={18} />)
+                        nbNotes.map(n => renderNoteItem(n, 18))
                       )}
                     </div>
                   )}
@@ -842,7 +855,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         {sortedTags.length > 0 && (
           <>
             <div style={{ height: 1, backgroundColor: 'var(--sidebar-border)', margin: '8px 4px' }} />
-            <SectionHeader label="Tags" sKey="tags" count={sortedTags.length} icon={Tag} />
+            {renderSectionHeader({ label: 'Tags', sKey: 'tags', count: sortedTags.length, icon: Tag })}
             {sectionOpen.tags && (
               <div style={{ marginTop: 2 }}>
                 {sortedTags.map(([tag, tagNotes]) => {
@@ -863,7 +876,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                       </button>
                       {isOpen && (
                         <div style={{ marginLeft: 2 }}>
-                          {tagNotes.map(n => <NoteItem key={n.id} note={n} indent={18} />)}
+                          {tagNotes.map(n => renderNoteItem(n, 18))}
                         </div>
                       )}
                     </div>

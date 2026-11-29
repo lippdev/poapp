@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import ReactFlow, {
@@ -154,29 +154,30 @@ function GraphPageInner() {
     if (nodes.length > 0) savePositions(nodes)
   }, [nodes])
 
-  const fetchData = useCallback(async () => {
-    // Intentionally fetches all notes (including sub-notes) to show the full link graph.
-    // If graph density becomes a problem, add root_only=true and a "show sub-notes" toggle.
-    const [nr, pr, br, tr, lr] = await Promise.all([
-      fetch('/api/notes'), fetch('/api/people'), fetch('/api/bookmarks'),
-      fetch('/api/tasks'), fetch('/api/links'),
-    ])
-    const [notes, people, bookmarks, tasks, linksData] = await Promise.all([
-      nr.ok ? nr.json() : [], pr.ok ? pr.json() : [], br.ok ? br.json() : [],
-      tr.ok ? tr.json() : [], lr.ok ? lr.json() : [],
-    ])
-    const allItems: GraphItem[] = [
-      ...(Array.isArray(notes)     ? notes.map((n: { id: string; title: string; tags?: string[] })     => ({ id: n.id, type: 'note',     title: n.title,  tags: n.tags })) : []),
-      ...(Array.isArray(people)    ? people.map((p: { id: string; name: string; tags?: string[] })     => ({ id: p.id, type: 'person',   title: p.name,   tags: p.tags })) : []),
-      ...(Array.isArray(bookmarks) ? bookmarks.map((b: { id: string; title: string; tags?: string[] }) => ({ id: b.id, type: 'bookmark', title: b.title,  tags: b.tags })) : []),
-      ...(Array.isArray(tasks)     ? tasks.map((t: { id: string; title: string; tags?: string[] })     => ({ id: t.id, type: 'task',     title: t.title,  tags: t.tags })) : []),
-    ]
-    setItems(allItems)
-    setLinks(Array.isArray(linksData) ? linksData : [])
-    setLoading(false)
+  useEffect(() => {
+    async function load() {
+      // Intentionally fetches all notes (including sub-notes) to show the full link graph.
+      // If graph density becomes a problem, add root_only=true and a "show sub-notes" toggle.
+      const [nr, pr, br, tr, lr] = await Promise.all([
+        fetch('/api/notes'), fetch('/api/people'), fetch('/api/bookmarks'),
+        fetch('/api/tasks'), fetch('/api/links'),
+      ])
+      const [notes, people, bookmarks, tasks, linksData] = await Promise.all([
+        nr.ok ? nr.json() : [], pr.ok ? pr.json() : [], br.ok ? br.json() : [],
+        tr.ok ? tr.json() : [], lr.ok ? lr.json() : [],
+      ])
+      const allItems: GraphItem[] = [
+        ...(Array.isArray(notes)     ? notes.map((n: { id: string; title: string; tags?: string[] })     => ({ id: n.id, type: 'note',     title: n.title,  tags: n.tags })) : []),
+        ...(Array.isArray(people)    ? people.map((p: { id: string; name: string; tags?: string[] })     => ({ id: p.id, type: 'person',   title: p.name,   tags: p.tags })) : []),
+        ...(Array.isArray(bookmarks) ? bookmarks.map((b: { id: string; title: string; tags?: string[] }) => ({ id: b.id, type: 'bookmark', title: b.title,  tags: b.tags })) : []),
+        ...(Array.isArray(tasks)     ? tasks.map((t: { id: string; title: string; tags?: string[] })     => ({ id: t.id, type: 'task',     title: t.title,  tags: t.tags })) : []),
+      ]
+      setItems(allItems)
+      setLinks(Array.isArray(linksData) ? linksData : [])
+      setLoading(false)
+    }
+    load()
   }, [])
-
-  useEffect(() => { fetchData() }, [fetchData])
 
 
   // Effect 1: Build nodes ONLY when items or filter changes, then fit viewport

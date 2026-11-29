@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { Sparkles, Loader2, AlertCircle, RefreshCw } from 'lucide-react'
 import { AIConfig } from '@/lib/ai/types'
 
@@ -20,46 +20,50 @@ interface AIRelatedPanelProps {
 
 /** Sidebar panel that surfaces semantically similar notes and tasks for the current note. */
 export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelatedPanelProps) {
-  const [items,   setItems]   = useState<RelatedItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error,   setError]   = useState<string | null>(null)
-  const [loaded,  setLoaded]  = useState(false)
+  const { provider, model, embeddingProvider, embeddingModel } = config
+  const inputs = useMemo(() => ({ noteId, provider, model, embeddingProvider, embeddingModel, isConfigured }),
+    [noteId, provider, model, embeddingProvider, embeddingModel, isConfigured])
+  const [refresh, setRefresh] = useState<{ inputs: typeof inputs } | null>(null)
+  const manual = refresh?.inputs === inputs
+  const request = manual ? refresh : inputs
+  const [result, setResult] = useState<{
+    request: typeof request; inputs: typeof inputs; items: RelatedItem[] | null; error: string | null
+  } | null>(null)
+  const loading = (isConfigured || manual) && result?.request !== request
+  const visible = !loading || (manual && result?.inputs === inputs) ? result : null
+  const items = visible?.items ?? []
+  const loaded = visible?.items != null
+  const error = loading ? null : visible?.error
+  const readConfig = useEffectEvent(() => config)
 
-  async function load() {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`/api/ai/related/${noteId}`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ config }),
-      })
+  useEffect(() => {
+    if (!inputs.isConfigured && !manual) return
+    const controller = new AbortController()
+    fetch(`/api/ai/related/${inputs.noteId}`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ config: readConfig() }),
+      signal:  controller.signal,
+    }).then(async res => {
       const data = await res.json()
       if (!res.ok) {
-        // Surface actionable message for common setup failures
         if (res.status === 404 && data.error?.includes('not found')) {
-          setError('This note has no embedding yet. Run "Build search index" in AI Settings.')
-        } else {
-          setError(data.error ?? 'Failed to load related items')
+          throw new Error('This note has no embedding yet. Run "Build search index" in AI Settings.')
         }
-        return
+        throw new Error(data.error ?? 'Failed to load related items')
       }
-      setItems(data)
-      setLoaded(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Load on mount and when the note or AI config changes.
-  // Guard on isConfigured so we never fire with the default unset config.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!isConfigured) return
-    setItems([]); setLoaded(false); load()
-  }, [noteId, config.provider, config.model, config.embeddingProvider, config.embeddingModel, isConfigured])
+      if (!controller.signal.aborted) setResult({ request, inputs, items: data, error: null })
+    }).catch(err => {
+      if (controller.signal.aborted) return
+      setResult(previous => ({
+        request,
+        inputs,
+        items: manual && previous?.inputs === inputs ? previous.items : null,
+        error: err instanceof Error ? err.message : 'Network error',
+      }))
+    })
+    return () => controller.abort()
+  }, [inputs, manual, request])
 
   if (loading && !loaded) {
     return (
@@ -76,7 +80,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
           <AlertCircle size={12} style={{ flexShrink: 0, marginTop: 1 }} />
           {error}
         </div>
-        <button type="button" onClick={load} style={{ marginTop: 6, fontSize: 11, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+        <button type="button" onClick={() => setRefresh({ inputs })} style={{ marginTop: 6, fontSize: 11, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
           <RefreshCw size={10} /> Retry
         </button>
       </div>
@@ -97,7 +101,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
         <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'flex', alignItems: 'center', gap: 4 }}>
           <Sparkles size={10} /> Related items
         </p>
-        <button type="button" onClick={load} disabled={loading} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
+        <button type="button" onClick={() => setRefresh({ inputs })} disabled={loading} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
           <RefreshCw size={11} style={loading ? { animation: 'spin 1s linear infinite' } : {}} />
         </button>
       </div>

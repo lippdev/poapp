@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { RELEASES_URL } from '@/lib/version'
@@ -98,21 +98,7 @@ const SECTIONS = [
   { id: 'whats-new',        label: '✨ Changelog' },
 ]
 
-// ── page ─────────────────────────────────────────────────────────────────────
-
-export default function HelpPage() {
-  const { tier, showBottomNav } = useBreakpoint()
-  const contentScrollRef = useRef<HTMLDivElement>(null)
-
-  function scrollToSection(id: string) {
-    const el = document.getElementById(id)
-    const container = contentScrollRef.current
-    if (!el || !container) return
-    container.scrollTop += el.getBoundingClientRect().top - container.getBoundingClientRect().top
-  }
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sectionContent = useMemo(() => (
+const sectionContent = (
     <div style={{ maxWidth: 660 }}>
 
             {/* GETTING STARTED */}
@@ -186,7 +172,7 @@ export default function HelpPage() {
                 body={<>Switch to <strong>Manual order</strong> from the sort menu, then drag and drop any card to rearrange notes. Your order is saved to the server so it persists across devices and sessions. Pinned notes always stay at the top within the manual order.</>}
               />
               <Tip icon="🖱️" title="Right-click context menu"
-                body={<>Right-click any note card or row to open a context menu with: <strong>Pin / Unpin</strong>, <strong>Move to notebook</strong> (reassigns the note to a different notebook), <strong>Duplicate note</strong> (creates a copy with "(copy)" appended), and <strong>Delete</strong>.</>}
+                body={<>Right-click any note card or row to open a context menu with: <strong>Pin / Unpin</strong>, <strong>Move to notebook</strong> (reassigns the note to a different notebook), <strong>Duplicate note</strong> (creates a copy with &quot;(copy)&quot; appended), and <strong>Delete</strong>.</>}
               />
               <Tip icon="📓" title="Notebooks"
                 body="Notebooks are displayed in the left sidebar of the Notes page. Every notebook shows a note count badge. Create notebooks via the + button next to the Notebooks header, drag notebooks to reorder them, and right-click to rename or delete. Notes can belong to one notebook at a time."
@@ -208,7 +194,7 @@ export default function HelpPage() {
                 body="Click the expand icon in the toolbar (or the button in the top-right) to enter focus mode — the sidebar and header disappear and the note fills the screen. Click the same button to exit."
               />
               <Tip icon="📐" title="Templates"
-                body={<>A template picker opens automatically for every new note. Reopen it any time via the <strong>Templates</strong> button in the toolbar. Nine built-in templates: <strong>Meeting notes</strong>, <strong>1-on-1</strong>, <strong>Daily standup</strong>, <strong>Weekly review</strong>, <strong>Decision log</strong>, <strong>Project plan</strong>, <strong>Bug report</strong>, <strong>Feedback (SBI)</strong>, and <strong>Blank</strong>. All templates auto-fill today's date and include guidance text inside each section so you know what to write.</>}
+                body={<>A template picker opens automatically for every new note. Reopen it any time via the <strong>Templates</strong> button in the toolbar. Nine built-in templates: <strong>Meeting notes</strong>, <strong>1-on-1</strong>, <strong>Daily standup</strong>, <strong>Weekly review</strong>, <strong>Decision log</strong>, <strong>Project plan</strong>, <strong>Bug report</strong>, <strong>Feedback (SBI)</strong>, and <strong>Blank</strong>. All templates auto-fill today&apos;s date and include guidance text inside each section so you know what to write.</>}
               />
               <Tip icon="/" title="Slash commands"
                 body={<>Type <Kbd>/</Kbd> anywhere in the editor to open the command menu. Available blocks: Heading 1/2/3 · Bullet list · Numbered list · Checklist · Quote · Code block · Callout (💡 Info or ⚠️ Warning) · Divider · Table · Image</>}
@@ -232,7 +218,7 @@ export default function HelpPage() {
                 body={<>The right panel of any note shows an <strong>Outline</strong> section that auto-generates a table of contents from all headings in the note (H1–H4). Click any heading in the outline to scroll directly to that section. The panel is collapsible — your preference is remembered. The outline updates live as you write.</>}
               />
               <Tip icon="⬇️" title="Export as Markdown or PDF"
-                body={<>Use the <strong>.md</strong> button in the editor header to export as a Markdown file. Use the <strong>PDF</strong> button to open a print-ready version of the note in a new tab and trigger the browser's print dialog — choose <em>Save as PDF</em> for a clean export. Both options are available in the editor header toolbar.</>}
+                body={<>Use the <strong>.md</strong> button in the editor header to export as a Markdown file. Use the <strong>PDF</strong> button to open a print-ready version of the note in a new tab and trigger the browser&apos;s print dialog — choose <em>Save as PDF</em> for a clean export. Both options are available in the editor header toolbar.</>}
               />
               <Tip icon="🌳" title="Sub-notes"
                 body="The right panel of any note includes a Sub-notes section. Create child notes that are automatically linked to the parent. Navigate the hierarchy using the breadcrumb at the top of the note."
@@ -282,7 +268,7 @@ export default function HelpPage() {
                 body="On a person's detail page, the 1-on-1 Notes section lets you write notes scoped to that person — meeting notes, decisions, context from conversations. Each note is linked to the person automatically."
               />
               <Tip icon="🔗" title="Attaching existing notes to a person"
-                body={<>Open any note and use the Link panel (right sidebar) to connect it to a person. Alternatively, use <Kbd>[[</Kbd> to wikilink the person's name inside the note.</>}
+                body={<>Open any note and use the Link panel (right sidebar) to connect it to a person. Alternatively, use <Kbd>[[</Kbd> to wikilink the person&apos;s name inside the note.</>}
               />
               <Tip icon="🏷️" title="Tags on people"
                 body="Tag your contacts (e.g. Manager, Client, Mentor) to group them. Tags are searchable and filter across all content types via the Tags page."
@@ -379,10 +365,10 @@ export default function HelpPage() {
                 body={<>Say <strong>&ldquo;use dotstell&rdquo;</strong> in your first question so the tool knows where to look. Try: &ldquo;List my 5 most recent notes&rdquo;, &ldquo;Search my notes for [a word] and tell me the titles&rdquo;, &ldquo;Read my note called [title] and summarise it in 3 bullets&rdquo;, &ldquo;List my notebooks and how many notes each has&rdquo;, &ldquo;What tags do I use most?&rdquo;, &ldquo;Show my open tasks and which are due soonest&rdquo;, &ldquo;List my meeting notes, then read the latest and give me its decisions and action items&rdquo;, &ldquo;Search my bookmarks for [a word]&rdquo;, or &ldquo;Who is [a person] in my people, and which notes are linked to them?&rdquo;. Search matches the words you give it, and meetings are the notes the meeting assistant has tagged <code>meeting</code>.</>}
               />
               <Tip icon="🔌" title="Ollama on the live app — Local AI Agent"
-                body={<>When using <strong>Ollama</strong> from <strong>dotstell.app</strong> (the hosted version), browsers block direct connections to localhost for security reasons (Private Network Access spec). Run the <strong>Dotstell Local AI Agent</strong> to bridge the gap — it's a tiny Node.js proxy that adds the required headers and forwards requests to your local Ollama. First make sure Ollama is running (on Windows it usually auto-starts — check the system tray). Then start the agent with: <code style={{ fontSize: 11, backgroundColor: 'rgba(0,0,0,0.15)', padding: '1px 5px', borderRadius: 3 }}>npx @dotstell/agent</code> (no install needed — runs directly via npx). The AI Settings modal shows a green <strong>"Local Agent is running"</strong> badge when detected. You do not need the agent when running dotstell locally at localhost:3000.</>}
+                body={<>When using <strong>Ollama</strong> from <strong>dotstell.app</strong> (the hosted version), browsers block direct connections to localhost for security reasons (Private Network Access spec). Run the <strong>Dotstell Local AI Agent</strong> to bridge the gap — it&apos;s a tiny Node.js proxy that adds the required headers and forwards requests to your local Ollama. First make sure Ollama is running (on Windows it usually auto-starts — check the system tray). Then start the agent with: <code style={{ fontSize: 11, backgroundColor: 'rgba(0,0,0,0.15)', padding: '1px 5px', borderRadius: 3 }}>npx @dotstell/agent</code> (no install needed — runs directly via npx). The AI Settings modal shows a green <strong>&quot;Local Agent is running&quot;</strong> badge when detected. You do not need the agent when running dotstell locally at localhost:3000.</>}
               />
               <Tip icon="💬" title="AI Chat"
-                body={<>Open AI Chat from the note editor toolbar. In <strong>This note</strong> mode the chat is scoped to the current note. In <strong>All knowledge</strong> mode it searches your notes, tasks, and bookmarks for each question. RAG can be toggled off for direct model answers. New items are indexed automatically when you save them — you only need to run <strong>Build search index</strong> once for existing content. <em>Ollama users:</em> auto-indexing requires the Local AI Agent to be running at save time; items saved while the agent is offline won't be indexed until you rebuild manually.</>}
+                body={<>Open AI Chat from the note editor toolbar. In <strong>This note</strong> mode the chat is scoped to the current note. In <strong>All knowledge</strong> mode it searches your notes, tasks, and bookmarks for each question. RAG can be toggled off for direct model answers. New items are indexed automatically when you save them — you only need to run <strong>Build search index</strong> once for existing content. <em>Ollama users:</em> auto-indexing requires the Local AI Agent to be running at save time; items saved while the agent is offline won&apos;t be indexed until you rebuild manually.</>}
               />
               <Tip icon="👤" title="Person intelligence"
                 body="Switch to the People tab in the AI Chat panel and type a name. The AI searches across all your notes and bookmarks for mentions, then generates a structured brief — role, key topics, last mentioned. Useful before meetings or when picking up an old context."
@@ -900,8 +886,20 @@ export default function HelpPage() {
             </div>
 
     </div>
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [])
+)
+
+// ── page ─────────────────────────────────────────────────────────────────────
+
+export default function HelpPage() {
+  const { tier, showBottomNav } = useBreakpoint()
+  const contentScrollRef = useRef<HTMLDivElement>(null)
+
+  function scrollToSection(id: string) {
+    const el = document.getElementById(id)
+    const container = contentScrollRef.current
+    if (!el || !container) return
+    container.scrollTop += el.getBoundingClientRect().top - container.getBoundingClientRect().top
+  }
 
   const pillNav = (
     <div style={{

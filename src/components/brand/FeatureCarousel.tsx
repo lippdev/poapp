@@ -400,7 +400,7 @@ function AIIntelMock() {
     <MockShell title="AI Digest · Today" accent="#f97316" noPad>
       <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div>
-          <Label>Today's activity summary</Label>
+          <Label>Today&apos;s activity summary</Label>
           <p style={{ fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.65, margin: 0 }}>You added 3 notes today focused on auth strategy and Q3 planning. 2 tasks are overdue. Mei appeared in 4 notes this week.</p>
         </div>
         <div>

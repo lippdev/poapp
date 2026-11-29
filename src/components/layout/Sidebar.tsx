@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -30,6 +30,10 @@ interface TooltipState {
   top: number
 }
 
+const subscribeToHydration = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
 export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpen, onMobileClose }: {
   onOpenPalette?: () => void
   mobileOpen?: boolean
@@ -37,35 +41,36 @@ export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpe
   onMobileClose?: () => void
 }) {
   const pathname  = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsedPreference, setCollapsed] = useState<boolean | null>(null)
   const [tooltip, setTooltip]     = useState<TooltipState | null>(null)
   const { theme, setTheme } = useTheme()
-  const [isDesktop, setIsDesktop] = useState(false)
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const { showBottomNav, showRail, isTouch, isShortViewport } = useBreakpoint()
   const [mobileOpen, setMobileOpen] = useState(false)
   // Tablet portrait keeps the 64px rail; expanding it opens the full sidebar over the page.
   const [railOpen, setRailOpen] = useState(false)
-  const [isMac, setIsMac] = useState(false)
+  const clientReady = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
+  const isMac = clientReady && /Mac|iPhone|iPad/.test(navigator.platform)
+  const isDesktop = clientReady && '__TAURI__' in window
+  if (clientReady && collapsedPreference === null) {
+    setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true')
+  }
+  const collapsed = collapsedPreference ?? false
 
   useEffect(() => {
-    // All client-only state set here to avoid SSR hydration mismatches
-    setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true')
-    setIsMac(/Mac|iPhone|iPad/.test(navigator.platform))
-
-    const desktop = '__TAURI__' in window
-    setIsDesktop(desktop)
-    if (desktop) {
+    if (isDesktop) {
       import('@tauri-apps/api/core').then(({ invoke }) =>
         invoke<string>('app_version').then(setAppVersion).catch(() => null)
       )
     }
-  }, [])
+  }, [isDesktop])
 
   // Close mobile drawer on route change
-  useEffect(() => {
+  const [mobilePath, setMobilePath] = useState(pathname)
+  if (mobilePath !== pathname) {
+    setMobilePath(pathname)
     setMobileOpen(false)
-  }, [pathname])
+  }
 
   // The expanded rail closes on navigation and whenever the tablet rail itself goes away
   // (rotating to landscape). Reset during render, keyed on both, rather than in an effect:

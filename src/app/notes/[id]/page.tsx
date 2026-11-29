@@ -38,10 +38,12 @@ import { triggerEmbedBackground } from '@/lib/ai/autoEmbed'
 import { useAITitleSuggest, useAITagSuggest, useAISummarize } from '@/hooks/useAI'
 import { MarkdownContent } from '@/components/ui/MarkdownContent'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBrowserSnapshot } from '@/hooks/useBrowserSnapshot'
 import '@/components/editor/editor.css'
 import { sanitizeHtml } from '@/lib/sanitize-html'
 
 type SaveStatus = 'saved' | 'saving' | 'unsaved' | null
+const NEW_NOTE_NOTEBOOK_KEY = 'dotstell:new-note-notebook'
 
 const SAVE_DOT: Record<NonNullable<SaveStatus>, string> = {
   saved:   '#22c55e',
@@ -63,14 +65,24 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
   const [moreMenuOpen, setMoreMenuOpen] = useState(false)
   const [moreMenuRect, setMoreMenuRect] = useState<DOMRect | null>(null)
   const moreMenuRef = useRef<HTMLDivElement>(null)
-  // Starts false (not `isNew`) so server and client agree on the first render.
-  // NoteTemplateModal itself renders null until mounted (portals need `document`),
-  // so opening this synchronously on `isNew` made the client's first hydration pass
-  // paint the modal while the server-rendered HTML had none — a hydration mismatch
-  // that crashed the (heavy, DOM-bound) Tiptap editor when React discarded and
-  // rebuilt the tree mid-mount. Flipping it open a tick later, post-mount, avoids
-  // the mismatch entirely.
-  const [showTemplates, setShowTemplates] = useState(false)
+  const hydrated = useBrowserSnapshot(() => true, false)
+  const [showTemplates, setShowTemplates] = useState(isNew)
+  const [wasNew, setWasNew] = useState(isNew)
+  const [appliedNotebook, setAppliedNotebook] = useState<string | null>(null)
+  const newNotebook = useBrowserSnapshot(() => isNew ? sessionStorage.getItem(NEW_NOTE_NOTEBOOK_KEY) : null, null)
+  if (isNew !== wasNew) {
+    setWasNew(isNew)
+    if (isNew) setShowTemplates(true)
+    else setAppliedNotebook(null)
+  }
+  if (newNotebook && newNotebook !== appliedNotebook) {
+    const tag = notebookTag(newNotebook)
+    setAppliedNotebook(newNotebook)
+    setNote(prev => ({ ...prev, tags: [...(prev.tags ?? []), tag] }))
+  }
+  useEffect(() => {
+    if (newNotebook) sessionStorage.removeItem(NEW_NOTE_NOTEBOOK_KEY)
+  }, [newNotebook])
   const [noteId, setNoteId]           = useState<string | null>(isNew ? null : id)
   const [subNotes, setSubNotes]       = useState<Note[]>([])
   const [wikiSyncCount, setWikiSyncCount] = useState(0)
@@ -85,15 +97,9 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
   const denseTags = isMobile || isShortViewport || tier === 'medium'
   // Live plain-text from the editor — updated on every keystroke via onTextChange
   const [editorText, setEditorText]   = useState('')
-  // ToC visibility — persisted so the user's preference survives navigation. Starts true
-  // (the server-safe default, since `localStorage` doesn't exist there) and is corrected
-  // in a post-mount effect — reading localStorage directly in the initializer mismatched
-  // the server's render for any user who had ever closed the ToC, hydration-crashing the
-  // editor exactly like the showTemplates/isMobile cases above.
-  const [tocOpen, setTocOpen]         = useState(true)
-  useEffect(() => {
-    if (localStorage.getItem('dotstell_toc_open') === 'false') setTocOpen(false)
-  }, [])
+  const storedTocOpen = useBrowserSnapshot(() => localStorage.getItem('dotstell_toc_open') !== 'false', true)
+  const [tocChoice, setTocOpen] = useState<boolean | null>(null)
+  const tocOpen = tocChoice ?? storedTocOpen
   // AI features
   const { config: aiConfig, isConfigured: aiConfigured } = useAISettings()
   const [chatOpen,        setChatOpen]        = useState(false)
@@ -184,12 +190,6 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
 
   const { openTab, updateTitle } = useNoteTabs(noteId ?? undefined)
 
-  // Open the template picker post-mount for a brand-new note — see the showTemplates
-  // useState comment for why this can't just be the initial state.
-  useEffect(() => {
-    if (isNew) setShowTemplates(true)
-  }, [isNew])
-
   // Cancel any pending auto-save when the component unmounts to prevent setState
   // calls on an unmounted component (e.g. user navigates away within 1.5 s of typing).
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current) }, [])
@@ -199,17 +199,6 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
     if (len > prevCheckLen.current) lastCheckRef.current?.focus()
     prevCheckLen.current = len
   }, [note.checklist_items?.length])
-
-  // Pre-populate notebook tag when coming from side pane
-  useEffect(() => {
-    if (!isNew) return
-    const nbName = sessionStorage.getItem('dotstell:new-note-notebook')
-    if (nbName) {
-      sessionStorage.removeItem('dotstell:new-note-notebook')
-      const tag = notebookTag(nbName)
-      setNote(prev => ({ ...prev, tags: [...(prev.tags ?? []), tag] }))
-    }
-  }, [isNew])
 
   // Load existing note + sub-notes
   useEffect(() => {
@@ -252,7 +241,7 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
     setWikiSyncCount(n => n + 1)
   }, [])
 
-  const save = useCallback(async (data: Partial<Note>, currentId: string | null) => {
+  const save = useCallback(async function save(data: Partial<Note>, currentId: string | null) {
     setSaveStatus('saving')
     try {
       if (currentId) {
@@ -477,6 +466,11 @@ ${sanitizeHtml(note.content ?? '', 'document')}
 
   function removeCheckItem(itemId: string) {
     const updated = { ...note, checklist_items: note.checklist_items?.filter(item => item.id !== itemId) ?? [] }
+    setNote(updated); scheduleAutoSave(updated)
+  }
+
+  function clearCompletedItems() {
+    const updated = { ...note, checklist_items: note.checklist_items?.filter(item => !item.checked) ?? [] }
     setNote(updated); scheduleAutoSave(updated)
   }
 
@@ -990,10 +984,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                       {done > 0 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            const upd = { ...note, checklist_items: note.checklist_items?.filter(i => !i.checked) ?? [] }
-                            setNote(upd); scheduleAutoSave(upd)
-                          }}
+                          onClick={clearCompletedItems}
                           style={{ fontSize: 11, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer' }}
                           onMouseEnter={e => { e.currentTarget.style.color = 'var(--destructive)' }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)' }}
@@ -1535,7 +1526,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
 
       {/* Template modal */}
       <NoteTemplateModal
-        open={showTemplates}
+        open={hydrated && showTemplates}
         onClose={() => { setShowTemplates(false); titleRef.current?.focus() }}
         onSelect={tmpl => {
           const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })

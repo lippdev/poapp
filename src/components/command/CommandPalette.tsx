@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Search, FileText, Users, Bookmark, CheckSquare, Network, LayoutDashboard, ArrowRight } from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -40,31 +40,42 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+  return open ? <OpenCommandPalette onClose={onClose} /> : null
+}
+
+function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
   const router   = useRouter()
   const pathname = usePathname()
   const [query, setQuery]       = useState('')
-  const [results, setResults]   = useState<SearchResult[]>([])
-  const [loading, setLoading]   = useState(false)
   const [selected, setSelected] = useState(0)
   const inputRef  = useRef<HTMLInputElement>(null)
   const listRef   = useRef<HTMLDivElement>(null)
   const debouncedQuery = useDebounce(query, 200)
+  const request = useMemo(() => ({ query: debouncedQuery }), [debouncedQuery])
+  const [search, setSearch] = useState<{ request: typeof request; results: SearchResult[] } | null>(null)
+  const canSearch = debouncedQuery.length >= 2
+  if (!canSearch && search) setSearch(null)
+  const results = canSearch ? search?.results ?? [] : []
+  const loading = canSearch && search?.request !== request
 
   useEffect(() => {
-    if (open) {
-      setQuery(''); setResults([]); setSelected(0)
-      setTimeout(() => inputRef.current?.focus(), 50)
-    }
-  }, [open])
+    const timer = setTimeout(() => inputRef.current?.focus(), 50)
+    return () => clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
-    if (!debouncedQuery || debouncedQuery.length < 2) { setResults([]); setLoading(false); return }
-    setLoading(true)
-    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`)
+    if (request.query.length < 2) return
+    const controller = new AbortController()
+    fetch(`/api/search?q=${encodeURIComponent(request.query)}`, { signal: controller.signal })
       .then(r => r.json())
-      .then(d => { setResults(Array.isArray(d) ? d : []); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [debouncedQuery])
+      .then(d => {
+        if (!controller.signal.aborted) setSearch({ request, results: Array.isArray(d) ? d : [] })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSearch(previous => ({ request, results: previous?.results ?? [] }))
+      })
+    return () => controller.abort()
+  }, [request])
 
   const items = query.length >= 2 ? results : QUICK_ACTIONS
 
@@ -94,20 +105,17 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     navigate('/dashboard')
   }
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+  function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown')      { e.preventDefault(); setSelected(s => Math.min(s + 1, items.length - 1)) }
     else if (e.key === 'ArrowUp')   { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)) }
     else if (e.key === 'Enter')     { e.preventDefault(); handleSelect(selected) }
     else if (e.key === 'Escape')    { onClose() }
-  // pathname must be in deps — handleSelect uses it for the "already on bookmarks" branch
-  }, [items, selected, onClose, pathname])
+  }
 
   useEffect(() => {
     const el = listRef.current?.querySelector(`[data-index="${selected}"]`) as HTMLElement
     el?.scrollIntoView({ block: 'nearest' })
   }, [selected])
-
-  if (!open) return null
 
   return (
     <>

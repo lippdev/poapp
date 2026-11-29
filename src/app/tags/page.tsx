@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Tag, FileText, Users, Bookmark, CheckSquare, Search } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -21,21 +21,24 @@ const TYPE_HREF: Record<string, (id: string) => string> = {
   note: () => '/notes', person: (id) => `/people/${id}`, bookmark: () => '/bookmarks', task: () => '/tasks',
 }
 
+const MOBILE_QUERY = '(max-width: 640px)'
+
+function subscribeToMobileQuery(onChange: () => void) {
+  const query = window.matchMedia(MOBILE_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+const getIsMobile = () => window.matchMedia(MOBILE_QUERY).matches
+const getServerIsMobile = () => false
+
 export default function TagsPage() {
   const [groups,     setGroups]     = useState<TagGroup[]>([])
   const [loading,    setLoading]    = useState(true)
   const [selected,   setSelected]   = useState<string | null>(null)
   const [tagSearch,  setTagSearch]  = useState('')
   const [itemSearch, setItemSearch] = useState('')
-  const [isMobile,   setIsMobile]   = useState(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 640px)')
-    setIsMobile(mq.matches)
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
+  const isMobile = useSyncExternalStore(subscribeToMobileQuery, getIsMobile, getServerIsMobile)
 
   useEffect(() => {
     async function load() {

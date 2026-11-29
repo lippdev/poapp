@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useDebounce } from './useDebounce'
 
 export interface MentionSuggestion {
@@ -8,31 +8,32 @@ export interface MentionSuggestion {
 }
 
 export function useMention(content: string, onInsert: (updated: string) => void, serialized = false) {
-  const [suggestions, setSuggestions]   = useState<MentionSuggestion[]>([])
-  const [mentionQuery, setMentionQuery] = useState<string | null>(null)
-  const [atIndex, setAtIndex]           = useState<number>(-1)
-  const [selectedIdx, setSelectedIdx]   = useState(0)
-  const debouncedQ = useDebounce(mentionQuery ?? '', 200)
-
-  // Detect @ trigger in content
-  useEffect(() => {
-    const lastAt = content.lastIndexOf('@')
-    if (lastAt === -1) { setMentionQuery(null); return }
-    const after = content.slice(lastAt + 1)
-    // Only trigger if no space after @; cap at 30 chars to ignore stale @ symbols in long content
-    if (/\s/.test(after) || after.length > 30) { setMentionQuery(null); return }
-    setMentionQuery(after)
-    setAtIndex(lastAt)
+  const [results, setSuggestions] = useState<MentionSuggestion[]>([])
+  const [selectedIdx, setSelectedIdx] = useState(0)
+  const [previousContent, setPreviousContent] = useState(content)
+  const [dismissed, setDismissed] = useState(false)
+  const atIndex = content.lastIndexOf('@')
+  const query = content.slice(atIndex + 1)
+  const valid = atIndex !== -1 && !/\s/.test(query) && query.length <= 30
+  if (content !== previousContent) {
+    setPreviousContent(content)
+    setDismissed(false)
     setSelectedIdx(0)
-  }, [content])
+    if (!valid) setSuggestions([])
+  }
+  const mentionQuery = valid && !dismissed ? query : null
+  const suggestions = mentionQuery === null ? [] : results
+  const debouncedQ = useDebounce(mentionQuery ?? '', 200)
 
   // Fetch suggestions
   useEffect(() => {
-    if (mentionQuery === null) { setSuggestions([]); return }
-    fetch(`/api/people?q=${encodeURIComponent(debouncedQ)}`)
+    if (mentionQuery === null) return
+    const controller = new AbortController()
+    fetch(`/api/people?q=${encodeURIComponent(debouncedQ)}`, { signal: controller.signal })
       .then(r => r.ok ? r.json() : [])
-      .then(d => setSuggestions(Array.isArray(d) ? d.slice(0, 6) : []))
-      .catch(() => setSuggestions([]))
+      .then(d => { if (!controller.signal.aborted) setSuggestions(Array.isArray(d) ? d.slice(0, 6) : []) })
+      .catch(() => { if (!controller.signal.aborted) setSuggestions([]) })
+    return () => controller.abort()
   }, [debouncedQ, mentionQuery])
 
   function pickSuggestion(person: MentionSuggestion) {
@@ -41,11 +42,11 @@ export function useMention(content: string, onInsert: (updated: string) => void,
     const mention = serialized ? `@[${person.name}](person:${person.id})` : `@${person.name}`
     onInsert(`${before}${mention} ${after}`)
     setSuggestions([])
-    setMentionQuery(null)
+    setDismissed(true)
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') { setSuggestions([]); setMentionQuery(null); return }
+    if (e.key === 'Escape') { setSuggestions([]); setDismissed(true); return }
     if (!suggestions.length) return
     if (e.key === 'ArrowDown') { e.preventDefault(); setSelectedIdx(i => Math.min(i + 1, suggestions.length - 1)) }
     if (e.key === 'ArrowUp')   { e.preventDefault(); setSelectedIdx(i => Math.max(i - 1, 0)) }

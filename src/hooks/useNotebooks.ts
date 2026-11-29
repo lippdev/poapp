@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { Notebook } from '@/types'
 import { notebookTag } from '@/lib/notebooks'
@@ -62,9 +62,9 @@ async function migrateFromLocalStorage(): Promise<void> {
 
 export function useNotebooks() {
   const [notebooks, setNotebooks] = useState<Notebook[]>([])
-  // Always reflects the latest notebooks value so useCallback deps can stay stable.
+  // Tracks the latest committed notebooks so mutation callbacks can stay stable.
   const notebooksRef = useRef<Notebook[]>(notebooks)
-  notebooksRef.current = notebooks
+  useLayoutEffect(() => { notebooksRef.current = notebooks }, [notebooks])
 
   useEffect(() => {
     migrateFromLocalStorage().then(() => {

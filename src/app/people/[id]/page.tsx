@@ -42,54 +42,55 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const router = useRouter()
 
-  const fetchData = useCallback(async () => {
-    const [personRes, notesRes, linksRes] = await Promise.all([
+  const fetchData = useCallback(() => {
+    return Promise.all([
       fetch(`/api/people/${id}`),
       fetch(`/api/notes?person_id=${id}`),
       fetch(`/api/links?target_id=${id}`),
-    ])
-    if (personRes.ok) setPerson(await personRes.json())
-    const fetchedNotes: Note[] = notesRes.ok ? await notesRes.json() : []
-    setNotes(fetchedNotes)
+    ]).then(async ([personRes, notesRes, linksRes]) => {
+      if (personRes.ok) setPerson(await personRes.json())
+      const fetchedNotes: Note[] = notesRes.ok ? await notesRes.json() : []
+      setNotes(fetchedNotes)
 
-    // Fetch linked types per note to show connection badges on cards
-    if (fetchedNotes.length > 0) {
-      const typeMaps = await Promise.all(
-        fetchedNotes.map(async (n) => {
-          try {
-            const r = await fetch(`/api/links?source_id=${n.id}`)
-            if (!r.ok) return { id: n.id, types: [] as string[] }
-            const links: { target_type: string; label?: string }[] = await r.json()
-            const types = links
-              .filter(l => l.label !== '__wikilink__')
-              .map(l => l.target_type)
-            return { id: n.id, types }
-          } catch { return { id: n.id, types: [] as string[] } }
-        })
-      )
-      const map: Record<string, string[]> = {}
-      typeMaps.forEach(({ id, types }) => { map[id] = types })
-      setNoteLinkedTypes(map)
-    }
+      // Fetch linked types per note to show connection badges on cards
+      if (fetchedNotes.length > 0) {
+        const typeMaps = await Promise.all(
+          fetchedNotes.map(async (n) => {
+            try {
+              const r = await fetch(`/api/links?source_id=${n.id}`)
+              if (!r.ok) return { id: n.id, types: [] as string[] }
+              const links: { target_type: string; label?: string }[] = await r.json()
+              const types = links
+                .filter(l => l.label !== '__wikilink__')
+                .map(l => l.target_type)
+              return { id: n.id, types }
+            } catch { return { id: n.id, types: [] as string[] } }
+          })
+        )
+        const map: Record<string, string[]> = {}
+        typeMaps.forEach(({ id, types }) => { map[id] = types })
+        setNoteLinkedTypes(map)
+      }
 
-    if (linksRes.ok) {
-      const links = await linksRes.json()
-      const filtered = Array.isArray(links) ? links.filter((l: { label?: string }) => l.label !== '__wikilink__') : []
-      const enriched: LinkedItem[] = await Promise.all(
-        filtered.map(async (link: { source_id: string; source_type: string }) => {
-          try {
-            const r = await fetch(`/api/${link.source_type === 'person' ? 'people' : link.source_type + 's'}/${link.source_id}`)
-            if (r.ok) {
-              const item = await r.json()
-              return { id: link.source_id, type: link.source_type, label: item.title ?? item.name ?? link.source_id }
-            }
-          } catch {}
-          return { id: link.source_id, type: link.source_type, label: link.source_id }
-        })
-      )
-      setLinkedItems(enriched)
-    }
-    setLoading(false)
+      if (linksRes.ok) {
+        const links = await linksRes.json()
+        const filtered = Array.isArray(links) ? links.filter((l: { label?: string }) => l.label !== '__wikilink__') : []
+        const enriched: LinkedItem[] = await Promise.all(
+          filtered.map(async (link: { source_id: string; source_type: string }) => {
+            try {
+              const r = await fetch(`/api/${link.source_type === 'person' ? 'people' : link.source_type + 's'}/${link.source_id}`)
+              if (r.ok) {
+                const item = await r.json()
+                return { id: link.source_id, type: link.source_type, label: item.title ?? item.name ?? link.source_id }
+              }
+            } catch {}
+            return { id: link.source_id, type: link.source_type, label: link.source_id }
+          })
+        )
+        setLinkedItems(enriched)
+      }
+      setLoading(false)
+    })
   }, [id])
 
   useEffect(() => { fetchData() }, [fetchData])

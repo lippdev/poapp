@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -196,6 +196,23 @@ function findKnowledgeConnections(notes: Note[], bookmarks: BookmarkType[]): {
   return { source, keywords: keywords.slice(0, 3), connections: scored }
 }
 
+function createDashboardClock() {
+  let snapshot: { mountedAt: Date; current: Date } | null = null
+  return {
+    subscribe(onChange: () => void) {
+      const mountedAt = new Date()
+      snapshot = { mountedAt, current: mountedAt }
+      const id = setInterval(() => {
+        snapshot = { mountedAt, current: new Date() }
+        onChange()
+      }, 60_000)
+      return () => clearInterval(id)
+    },
+    getSnapshot: () => snapshot,
+    getServerSnapshot: () => null,
+  }
+}
+
 export default function DashboardPage() {
   const router = useRouter()
   const [notes,     setNotes]     = useState<Note[]>([])
@@ -207,7 +224,6 @@ export default function DashboardPage() {
   // Grid density follows width, not pointer type: a wide touchscreen has just as much
   // room for columns as a mouse-driven display of the same size.
   const isCompactWidth = tier === 'compact'
-  const [greeting,  setGreeting]  = useState('Hello')
   const { config: aiConfig, isConfigured: aiConfigured } = useAISettings()
   const [digest,        setDigest]        = useState('')
   const [digestLoading, setDigestLoading] = useState(false)
@@ -420,11 +436,6 @@ export default function DashboardPage() {
     })
   }
 
-  useEffect(() => {
-    const h = new Date().getHours()
-    setGreeting(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening')
-  }, [])
-
   useTaskReminders()
 
   // Warm the /notes/new route+chunk as soon as the dashboard mounts. Without this, the
@@ -472,25 +483,23 @@ export default function DashboardPage() {
   // the client's first hydration render agree — evaluating `new Date()` in each produces
   // two different timestamps whenever they land in different minutes, which is a genuine
   // hydration mismatch (React error #418), not just a cosmetic one-tick-off clock.
-  const [clockDate, setClockDate] = useState<Date | null>(null)
-  useEffect(() => {
-    setClockDate(new Date())
-    const tick = () => setClockDate(new Date())
-    const id = setInterval(tick, 60_000)
-    return () => clearInterval(id)
-  }, [])
+  const [clock] = useState(createDashboardClock)
+  const clockSnapshot = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getServerSnapshot)
+  const hour = clockSnapshot?.mountedAt.getHours()
+  const greeting = hour === undefined ? 'Hello' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const clockDate = clockSnapshot?.current
   const clockTime = clockDate?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) ?? ''
   const clockDay  = clockDate?.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) ?? ''
 
-  const now             = Date.now()
+  const now                = clockDate?.getTime()
   const STALE_MS           = 30 * 24 * 60 * 60 * 1000
   const STALE_BMARK_MS     = 90 * 24 * 60 * 60 * 1000
   const untaggedNoteItems  = notes.filter(n => !(n.tags ?? []).filter(t => !t.startsWith('nb:')).length)
   const untaggedBmarkItems = bookmarks.filter(b => !(b.tags ?? []).length)
   const untaggedNotes      = untaggedNoteItems.length
   const untaggedBmarks     = untaggedBmarkItems.length
-  const staleNotes         = notes.filter(n => (now - new Date(n.updated_at).getTime()) > STALE_MS).length
-  const staleBookmarks     = bookmarks.filter(b => (now - new Date(b.created_at).getTime()) > STALE_BMARK_MS).length
+  const staleNotes         = now === undefined ? 0 : notes.filter(n => (now - new Date(n.updated_at).getTime()) > STALE_MS).length
+  const staleBookmarks     = now === undefined ? 0 : bookmarks.filter(b => (now - new Date(b.created_at).getTime()) > STALE_BMARK_MS).length
   const emptyNotes         = notes.filter(n => (n.content ?? '').replace(/<[^>]+>/g, '').trim().length < 10).length
   const uniqueTopics       = new Set(notes.flatMap(n => (n.tags ?? []).filter(t => !t.startsWith('nb:')))).size
   const activity14         = build14DayActivity(notes, bookmarks)
@@ -568,7 +577,7 @@ export default function DashboardPage() {
             <AlertCircle size={14} color="#ef4444" />
             <span style={{ fontSize: 13, color: '#ef4444', flex: 1 }}>
               {overdueTasks.length} overdue task{overdueTasks.length > 1 ? 's' : ''}
-              {overdueTasks[0] && <span style={{ color: '#f87171', marginLeft: 8, fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160, display: 'inline-block', verticalAlign: 'bottom' }}>— "{overdueTasks[0].title}"</span>}
+              {overdueTasks[0] && <span style={{ color: '#f87171', marginLeft: 8, fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160, display: 'inline-block', verticalAlign: 'bottom' }}>— &quot;{overdueTasks[0].title}&quot;</span>}
             </span>
             <Link href="/tasks" className="hit-slop" style={{ fontSize: 12, color: '#ef4444', textDecoration: 'underline', flexShrink: 0 }}>
               View &amp; resolve →
@@ -1570,4 +1579,3 @@ function TaskDonut({ todo, inProgress, done, overdue }: {
     </div>
   )
 }
-

@@ -55,6 +55,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [aiSettingsOpen, setAISettingsOpen] = useState(false)
   const { showBottomNav, showRail, isTouch } = useBreakpoint()
   const [sidebarOpen, setSidebarOpen]       = useState(false)
+  const [sidebarPath, setSidebarPath]       = useState(pathname)
+  if (pathname !== sidebarPath) {
+    setSidebarPath(pathname)
+    setSidebarOpen(false)
+  }
   const [gHint, setGHint]               = useState(false)
   const gTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const waitingRef = useRef(false)
@@ -72,11 +77,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       localStorage.setItem('dotstell-user-id', uid)
     })
   }, [])
-
-  // Close mobile sidebar drawer on route change
-  useEffect(() => {
-    setSidebarOpen(false)
-  }, [pathname])
 
   // Keep --actual-vh and --bottom-nav-h in sync with the visual viewport.
   //

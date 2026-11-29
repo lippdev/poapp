@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useMemo, useCallback, useSyncExternalStore } from 'react'
 import {
   AIConfig, AIProvider, EmbeddingProvider,
   DEFAULT_CHAT_MODELS, DEFAULT_EMBEDDING_MODELS,
@@ -10,9 +10,14 @@ import { validateConfig } from '@/lib/ai/client'
 const STORAGE_KEY         = 'dotstell-ai-config'
 const CONFIG_UPDATED_EVENT = 'dotstell:ai-config-updated'
 
-function readFromStorage(): { config: AIConfig; hasStored: boolean } {
+const serverSnapshot = () => undefined
+
+function storageSnapshot(): string | null {
+  try { return localStorage.getItem(STORAGE_KEY) } catch { return null }
+}
+
+function readStoredConfig(raw: string | null | undefined): { config: AIConfig; hasStored: boolean } {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) return { config: { ...DEFAULT_AI_CONFIG, ...JSON.parse(raw) }, hasStored: true }
   } catch { /* use default */ }
   return { config: DEFAULT_AI_CONFIG, hasStored: false }
@@ -35,55 +40,43 @@ function readFromStorage(): { config: AIConfig; hasStored: boolean } {
  * immediately without requiring a navigation or page reload.
  */
 export function useAISettings() {
-  const [config,         setConfigState]     = useState<AIConfig>(DEFAULT_AI_CONFIG)
-  const [loaded,         setLoaded]          = useState(false)
-  const [hasStoredConfig, setHasStoredConfig] = useState(false)
-
-  const syncFromStorage = useCallback(() => {
-    const { config: stored, hasStored } = readFromStorage()
-    setConfigState(stored)
-    setHasStoredConfig(hasStored)
-    setLoaded(true)
-  }, [])
-
-  useEffect(() => {
-    syncFromStorage()
+  const [localConfig, setLocalConfig] = useState<AIConfig | null>(null)
+  const subscribe = useCallback((onChange: () => void) => {
+    function syncFromStorage() {
+      setLocalConfig(null)
+      onChange()
+    }
     window.addEventListener(CONFIG_UPDATED_EVENT, syncFromStorage)
     return () => window.removeEventListener(CONFIG_UPDATED_EVENT, syncFromStorage)
-  }, [syncFromStorage])
+  }, [])
+  const snapshot = useSyncExternalStore(subscribe, storageSnapshot, serverSnapshot)
+  const stored = useMemo(() => readStoredConfig(snapshot), [snapshot])
+  const config = localConfig ?? stored.config
+  const hasStoredConfig = localConfig !== null || stored.hasStored
+  const loaded = snapshot !== undefined
 
   const saveConfig = useCallback((next: AIConfig) => {
-    setConfigState(next)
-    setHasStoredConfig(true)
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       // Notify all other useAISettings instances on this page (e.g. note page
       // stays mounted while the modal is open — it won't re-read otherwise)
       window.dispatchEvent(new CustomEvent(CONFIG_UPDATED_EVENT))
-    } catch {}
+    } catch { setLocalConfig(next) }
   }, [])
 
   const updateProvider = useCallback((provider: AIProvider) => {
-    setConfigState(prev => {
-      // When switching providers, auto-fill the default model for that provider.
-      // If the new provider has no embedding API (Anthropic, Groq), keep the existing
-      // embedding config or fall back to Ollama.
-      const needsEmbedFallback = PROVIDERS_WITHOUT_EMBEDDINGS.includes(provider)
-      const next: AIConfig = {
-        ...prev,
-        provider,
-        model:             DEFAULT_CHAT_MODELS[provider],
-        embeddingProvider: needsEmbedFallback ? (prev.embeddingProvider === 'ollama' || prev.embeddingProvider === 'openai' || prev.embeddingProvider === 'gemini' ? prev.embeddingProvider : 'ollama') : provider as EmbeddingProvider,
-        embeddingModel:    needsEmbedFallback ? prev.embeddingModel : DEFAULT_EMBEDDING_MODELS[provider as EmbeddingProvider] ?? prev.embeddingModel,
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-        window.dispatchEvent(new CustomEvent(CONFIG_UPDATED_EVENT))
-      } catch {}
-      return next
+    // When switching providers, auto-fill the default model for that provider.
+    // If the new provider has no embedding API (Anthropic, Groq), keep the existing
+    // embedding config or fall back to Ollama.
+    const needsEmbedFallback = PROVIDERS_WITHOUT_EMBEDDINGS.includes(provider)
+    saveConfig({
+      ...config,
+      provider,
+      model:             DEFAULT_CHAT_MODELS[provider],
+      embeddingProvider: needsEmbedFallback ? (config.embeddingProvider === 'ollama' || config.embeddingProvider === 'openai' || config.embeddingProvider === 'gemini' ? config.embeddingProvider : 'ollama') : provider as EmbeddingProvider,
+      embeddingModel:    needsEmbedFallback ? config.embeddingModel : DEFAULT_EMBEDDING_MODELS[provider as EmbeddingProvider] ?? config.embeddingModel,
     })
-    setHasStoredConfig(true)
-  }, [])
+  }, [config, saveConfig])
 
   // isConfigured requires: settings loaded + user has explicitly saved a config + config passes validation
   const isConfigured = loaded && hasStoredConfig && validateConfig(config) === null

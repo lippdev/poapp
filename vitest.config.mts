@@ -7,6 +7,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
+    maxWorkers: 2,
     include: ['src/**/*.test.{ts,tsx}', 'packages/**/*.test.mjs'],
   },
 })

@@ -913,7 +913,7 @@ export function RichTextEditor({
                 </span>
               ))}
               <span style={{ fontSize: 11, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>
-                Markdown source — click "Rich text" to preview
+                Markdown source — click &quot;Rich text&quot; to preview
               </span>
             </div>
             <textarea

@@ -31,16 +31,17 @@ export default function PeoplePage() {
   const [saving, setSaving] = useState(false)
   const [confirmPerson, setConfirmPerson] = useState<Person | null>(null)
 
-  const fetchPeople = useCallback(async () => {
+  const fetchPeople = useCallback(() => {
     const params = new URLSearchParams()
     if (search) params.set('q', search)
-    try {
-      const res = await fetch(`/api/people?${params}`)
-      if (!res.ok) throw new Error()
-      const data = await res.json()
-      setPeople(Array.isArray(data) ? data : [])
-    } catch { toast.error('Failed to load contacts') }
-    finally { setLoading(false) }
+    return fetch(`/api/people?${params}`)
+      .then(res => {
+        if (!res.ok) throw new Error()
+        return res.json()
+      })
+      .then(data => setPeople(Array.isArray(data) ? data : []))
+      .catch(() => { toast.error('Failed to load contacts') })
+      .finally(() => setLoading(false))
   }, [search])
 
   useEffect(() => { fetchPeople() }, [fetchPeople])

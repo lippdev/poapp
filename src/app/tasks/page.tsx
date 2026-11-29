@@ -59,17 +59,15 @@ export default function TasksPage() {
   }
   function closeConfirm() { setConfirmState(s => ({ ...s, open: false })) }
 
-  const fetchTasks = useCallback(async () => {
-    try {
-      const res = await fetch('/api/tasks')
-      if (!res.ok) { setLoading(false); return }
-      const data = await res.json()
-      setTasks(Array.isArray(data) ? data : [])
-    } catch {
-      toast.error('Failed to load tasks')
-    } finally {
-      setLoading(false)
-    }
+  const fetchTasks = useCallback(() => {
+    return fetch('/api/tasks')
+      .then(async res => {
+        if (!res.ok) return
+        const data = await res.json()
+        setTasks(Array.isArray(data) ? data : [])
+      })
+      .catch(() => { toast.error('Failed to load tasks') })
+      .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchTasks() }, [fetchTasks])

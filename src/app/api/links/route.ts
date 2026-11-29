@@ -24,14 +24,16 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  let body: any
+  let body: Record<string, unknown>
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }) }
   if (!body.source_id || !body.target_id) {
     return NextResponse.json({ error: 'source_id and target_id required' }, { status: 400 })
   }
 
   const VALID_ENTITY_TYPES = ['note', 'bookmark', 'task'] as const
-  if (!VALID_ENTITY_TYPES.includes(body.source_type) || !VALID_ENTITY_TYPES.includes(body.target_type)) {
+  const isEntityType = (type: unknown): type is (typeof VALID_ENTITY_TYPES)[number] =>
+    (VALID_ENTITY_TYPES as readonly unknown[]).includes(type)
+  if (!isEntityType(body.source_type) || !isEntityType(body.target_type)) {
     return NextResponse.json({ error: 'source_type and target_type must be one of: note, bookmark, task' }, { status: 400 })
   }
 
@@ -64,7 +66,7 @@ export async function DELETE(req: NextRequest) {
 
   // DELETE reads a JSON body — non-standard but intentional: links are identified by
   // (source_id, target_id), not a single URL param, so body is the cleanest interface.
-  let body: any
+  let body: Record<string, unknown>
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }) }
   if (!body.source_id || !body.target_id) {
     return NextResponse.json({ error: 'source_id and target_id required' }, { status: 400 })

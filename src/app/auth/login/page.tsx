@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, Suspense } from 'react'
+import { useState, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
@@ -17,30 +17,37 @@ export default function LoginPage() {
   )
 }
 
+// /auth/callback falls through here when a signup-confirmation or password-reset link
+// fails verification (expired, already used, tampered). Without this, the user just
+// sees a blank sign-in form with zero explanation for why they ended up here. The
+// message has to match which link actually failed — "your reset link expired" is
+// nonsense to someone whose signup confirmation link expired, and vice versa.
+function getConfirmationError(searchParams: ReturnType<typeof useSearchParams>) {
+  if (searchParams.get('error') !== 'confirmation_failed') return ''
+  const type = searchParams.get('type')
+  if (type === 'recovery') {
+    return 'That password reset link has expired or already been used. Use "Forgot password?" above to request a new one.'
+  }
+  if (type === 'signup') {
+    return 'That confirmation link has expired or already been used. Try signing up again, or sign in below if you’ve already confirmed your account.'
+  }
+  return 'That link has expired or already been used.'
+}
+
 function LoginForm() {
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const [previousParams, setPreviousParams] = useState(searchParams)
+  const [error, setError] = useState(() => getConfirmationError(searchParams))
   const [loading, setLoading] = useState(false)
 
-  // /auth/callback falls through here when a signup-confirmation or password-reset link
-  // fails verification (expired, already used, tampered). Without this, the user just
-  // sees a blank sign-in form with zero explanation for why they ended up here. The
-  // message has to match which link actually failed — "your reset link expired" is
-  // nonsense to someone whose signup confirmation link expired, and vice versa.
-  useEffect(() => {
-    if (searchParams.get('error') !== 'confirmation_failed') return
-    const type = searchParams.get('type')
-    if (type === 'recovery') {
-      setError('That password reset link has expired or already been used. Use "Forgot password?" above to request a new one.')
-    } else if (type === 'signup') {
-      setError('That confirmation link has expired or already been used. Try signing up again, or sign in below if you’ve already confirmed your account.')
-    } else {
-      setError('That link has expired or already been used.')
-    }
-  }, [searchParams])
+  if (searchParams !== previousParams) {
+    setPreviousParams(searchParams)
+    const confirmationError = getConfirmationError(searchParams)
+    if (confirmationError) setError(confirmationError)
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()

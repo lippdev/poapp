@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react'
 import { Plus, ExternalLink, Trash2, Search, Upload, X, Clock, Tag, Link2, LayoutList, Layers, Pencil, CheckSquare, Square, AlertTriangle, ChevronDown, ChevronRight, Settings2, ArrowUpDown, Sparkles, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Bookmark } from '@/types'
@@ -36,23 +36,58 @@ function domainColor(hostname: string) {
   return DOMAIN_COLORS[Math.abs(hash) % DOMAIN_COLORS.length]
 }
 
+type ViewMode = 'list' | 'collections'
+const DEFAULT_PREFERENCES: { search: string; viewMode: ViewMode } = { search: '', viewMode: 'collections' }
+const BOOKMARK_SEARCH = 'dotstell:bookmark-search'
+const BOOKMARK_VIEW = 'bookmarks-view'
+
+function createBookmarkPreferences() {
+  let snapshot = DEFAULT_PREFERENCES
+  let initialized = false
+  let notify: (() => void) | undefined
+
+  function setSearch(search: string) {
+    if (search === snapshot.search) return
+    snapshot = { ...snapshot, search }
+    notify?.()
+  }
+
+  return {
+    subscribe(onChange: () => void) {
+      if (!initialized) {
+        const search = sessionStorage.getItem(BOOKMARK_SEARCH) ?? ''
+        if (search) sessionStorage.removeItem(BOOKMARK_SEARCH)
+        const viewMode = localStorage.getItem(BOOKMARK_VIEW) === 'list' ? 'list' : 'collections'
+        snapshot = { search, viewMode }
+        initialized = true
+      }
+      notify = onChange
+      function onBookmarkSearch(event: Event) { setSearch((event as CustomEvent<string>).detail ?? '') }
+      window.addEventListener(BOOKMARK_SEARCH, onBookmarkSearch)
+      return () => {
+        notify = undefined
+        window.removeEventListener(BOOKMARK_SEARCH, onBookmarkSearch)
+      }
+    },
+    getSnapshot: () => snapshot,
+    getServerSnapshot: () => DEFAULT_PREFERENCES,
+    setSearch,
+    setAndPersistViewMode(viewMode: ViewMode) {
+      if (snapshot.viewMode !== viewMode) {
+        snapshot = { ...snapshot, viewMode }
+        notify?.()
+      }
+      localStorage.setItem(BOOKMARK_VIEW, viewMode)
+    },
+  }
+}
+
 export default function BookmarksPage() {
   const [bookmarks,   setBookmarks]   = useState<Bookmark[]>([])
   const [loading,     setLoading]     = useState(true)
-  const [search,      setSearch]      = useState('')
-
-  // Pre-fill search from sessionStorage (set by Ctrl+K when navigating from another page)
-  useEffect(() => {
-    const q = sessionStorage.getItem('dotstell:bookmark-search')
-    if (q) { setSearch(q); sessionStorage.removeItem('dotstell:bookmark-search') }
-  }, [])
-
-  // Re-sync search when Ctrl+K is used while already on this page (custom event)
-  useEffect(() => {
-    function onBookmarkSearch(e: CustomEvent) { setSearch(e.detail ?? '') }
-    window.addEventListener('dotstell:bookmark-search', onBookmarkSearch as EventListener)
-    return () => window.removeEventListener('dotstell:bookmark-search', onBookmarkSearch as EventListener)
-  }, [])
+  const [preferences] = useState(createBookmarkPreferences)
+  const { search, viewMode } = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot, preferences.getServerSnapshot)
+  const { setSearch, setAndPersistViewMode } = preferences
   const [tagFilter,   setTagFilter]   = useState<string | null>(null)
   const [dialogOpen,  setDialogOpen]  = useState(false)
   const [editing,     setEditing]     = useState<Partial<Bookmark>>({ title: '', url: '', description: '', tags: [] })
@@ -64,19 +99,6 @@ export default function BookmarksPage() {
   // Quick capture
   const [captureUrl,    setCaptureUrl]    = useState('')
   const [captureFetching, setCaptureFetching] = useState(false)
-
-  // View mode — SSR-safe: start with default, sync from localStorage after mount
-  const [viewMode, setViewMode] = useState<'list' | 'collections'>('collections')
-
-  useEffect(() => {
-    const stored = localStorage.getItem('bookmarks-view') as 'list' | 'collections' | null
-    if (stored === 'list' || stored === 'collections') setViewMode(stored)
-  }, [])
-
-  function setAndPersistViewMode(mode: 'list' | 'collections') {
-    setViewMode(mode)
-    localStorage.setItem('bookmarks-view', mode)
-  }
 
   // Tag expansion
   const [showAllTags, setShowAllTags] = useState(false)
@@ -125,14 +147,15 @@ export default function BookmarksPage() {
 
   const { config: aiConfig, loaded: aiLoaded } = useAISettings()
 
-  const fetchBookmarks = useCallback(async () => {
-    try {
-      const res = await fetch('/api/bookmarks')
-      if (!res.ok) return
-      const data = await res.json()
-      setBookmarks(Array.isArray(data) ? data : [])
-    } catch { /* leave existing bookmarks in place on network error */ }
-    finally { setLoading(false) }
+  const fetchBookmarks = useCallback(() => {
+    return fetch('/api/bookmarks')
+      .then(async res => {
+        if (!res.ok) return
+        const data = await res.json()
+        setBookmarks(Array.isArray(data) ? data : [])
+      })
+      .catch(() => { /* leave existing bookmarks in place on network error */ })
+      .finally(() => setLoading(false))
   }, [])
 
   async function trackVisit(id: string) {

@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   X, Sparkles, ChevronDown, Check, AlertCircle, Loader2,
   Wifi, Database, RefreshCw, MessageSquareText, Search, Wand2,
@@ -33,6 +33,10 @@ const PROVIDER_NOTES: Record<AIProvider, string> = {
 
 const FALLBACK_OLLAMA_CHAT_MODELS  = ['gemma4:e4b', 'qwen3.5:4b', 'llama3.2', 'phi4-mini', 'qwen2.5:7b', 'gemma2:9b', 'llama3.1', 'mistral']
 const FALLBACK_OLLAMA_EMBED_MODELS = ['nomic-embed-text', 'mxbai-embed-large', 'all-minilm']
+const CLOUD_PROVIDERS: readonly AIProvider[] = ['openai', 'anthropic', 'groq', 'gemini']
+
+type OllamaModel = { name: string; capabilities: string[] }
+type ConnectionResult = { ok: boolean; chatOk: boolean; message: string; embedResult?: { ok: boolean; message: string } }
 
 // First entry in each list is the recommended model for dotstell's use case
 const CHAT_MODEL_SUGGESTIONS: Record<AIProvider, string[]> = {
@@ -73,24 +77,36 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
   const { theme } = useTheme()
   const isLight = THEME_DEFS.find(d => d.id === theme)?.dark === false
   const [draft,        setDraft]        = useState<AIConfig>(config)
+  const [draftLoaded,  setDraftLoaded]  = useState(loaded)
   const [connectOpen,  setConnectOpen]  = useState(false)
 
-  // useAISettings reads localStorage in a useEffect (async), so `config` starts as
-  // DEFAULT_AI_CONFIG on first render. Sync draft once the hook has loaded the real value.
-  useEffect(() => { if (loaded) setDraft(config) }, [loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (loaded && !draftLoaded) {
+    setDraftLoaded(true)
+    setDraft(config)
+  }
+  const { provider, apiKey, model, baseUrl, embeddingProvider, embeddingModel, embeddingApiKey } = draft
+  const connection = useMemo(() => ({ provider, apiKey, model, baseUrl, embeddingProvider, embeddingModel, embeddingApiKey }),
+    [provider, apiKey, model, baseUrl, embeddingProvider, embeddingModel, embeddingApiKey])
   const [saved,        setSaved]         = useState(false)
   // Build index is only allowed once settings have been saved at least once
   const canBuildIndex = isConfigured || saved
   const [testing,      setTesting]      = useState(false)
-  const [testResult,   setTestResult]   = useState<{ ok: boolean; chatOk: boolean; message: string; embedResult?: { ok: boolean; message: string } } | null>(null)
+  const [completedTest, setCompletedTest] = useState<{ connection: typeof connection; result: ConnectionResult } | null>(null)
+  const testResult = completedTest?.connection === connection ? completedTest.result : null
   const [indexing,     setIndexing]     = useState(false)
   const [indexResult,  setIndexResult]  = useState<{ ok: boolean; message: string } | null>(null)
   const [showAdvanced, setShowAdvanced] = useState(false)
 
   // Live Ollama model list — fetched directly from the browser (Ollama runs on the user's machine)
-  const [ollamaModels,   setOllamaModels]   = useState<Array<{ name: string; capabilities: string[] }>>([])
-  const [ollamaFetching, setOllamaFetching] = useState(false)
-  const [ollamaError,    setOllamaError]    = useState<string | null>(null)
+  const [ollamaRefresh, setOllamaRefresh] = useState(0)
+  const ollamaRequest = useMemo(() => ({ provider, embeddingProvider, baseUrl, ollamaRefresh }),
+    [provider, embeddingProvider, baseUrl, ollamaRefresh])
+  const [ollamaResult, setOllamaResult] = useState<{
+    request: typeof ollamaRequest; models: OllamaModel[]; error: string | null
+  } | null>(null)
+  const ollamaModels = ollamaResult?.models ?? []
+  const ollamaFetching = (provider === 'ollama' || embeddingProvider === 'ollama') && ollamaResult?.request !== ollamaRequest
+  const ollamaError = ollamaFetching ? null : ollamaResult?.error
 
   // Local Agent status — only relevant on the live app (not on localhost)
   const [agentRunning,  setAgentRunning]  = useState<boolean | null>(null)
@@ -100,126 +116,101 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
     checkLocalAgent().then(setAgentRunning)
   }, [draft.provider, draft.embeddingProvider])
 
-  const fetchOllamaModels = useCallback(async (baseUrl: string) => {
-    setOllamaFetching(true)
-    setOllamaError(null)
-    try {
-      const resolvedUrl = baseUrl || 'http://localhost:11434'
-      let models: Array<{ name: string; capabilities: string[] }>
-      if (isLocalHostname()) {
-        // On localhost the corporate proxy can block direct browser→Ollama requests.
-        // Route through the Next.js dev server instead (server→Ollama, same machine).
-        const params = new URLSearchParams({ baseUrl: resolvedUrl })
-        const res    = await fetch(`/api/ai/ollama-models?${params}`)
-        const data   = await res.json()
-        if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
-        models = data.models ?? []
-      } else {
-        // On the live app the Next.js server (Vercel) cannot reach the user's machine.
-        // Call Ollama directly from the browser — requires OLLAMA_ORIGINS=* on the user's Ollama.
-        models = await fetchOllamaModelsBrowser(resolvedUrl)
-      }
-      setOllamaModels(models)
-      // Auto-select the best available chat model if the current one isn't installed
-      setDraft(prev => {
-        if (prev.provider !== 'ollama') return prev
-        const names = models.map(m => m.name)
-        if (names.length > 0 && !names.includes(prev.model)) {
-          const best = models.find(m => m.capabilities.includes('completion'))?.name ?? names[0]
-          return { ...prev, model: best }
+  useEffect(() => {
+    if (ollamaRequest.provider !== 'ollama' && ollamaRequest.embeddingProvider !== 'ollama') return
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const resolvedUrl = ollamaRequest.baseUrl || 'http://localhost:11434'
+        let models: OllamaModel[]
+        if (isLocalHostname()) {
+          // Route through the localhost dev server when a proxy blocks direct access to Ollama.
+          const params = new URLSearchParams({ baseUrl: resolvedUrl })
+          const res    = await fetch(`/api/ai/ollama-models?${params}`, { signal: controller.signal })
+          const data   = await res.json()
+          if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
+          models = data.models ?? []
+        } else {
+          models = await fetchOllamaModelsBrowser(resolvedUrl)
         }
-        return prev
-      })
-    } catch (err) {
-      setOllamaError(err instanceof Error ? err.message : 'Cannot reach Ollama')
-      setOllamaModels([])
-    } finally {
-      setOllamaFetching(false)
+        if (controller.signal.aborted) return
+        setOllamaResult({ request: ollamaRequest, models, error: null })
+        // Auto-select the best available chat model if the current one isn't installed
+        setDraft(prev => {
+          if (prev.provider !== 'ollama' || prev.baseUrl !== ollamaRequest.baseUrl) return prev
+          const names = models.map(m => m.name)
+          if (names.length > 0 && !names.includes(prev.model)) {
+            const best = models.find(m => m.capabilities.includes('completion'))?.name ?? names[0]
+            return { ...prev, model: best }
+          }
+          return prev
+        })
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setOllamaResult({ request: ollamaRequest, models: [], error: err instanceof Error ? err.message : 'Cannot reach Ollama' })
+        }
+      }
     }
-  }, [])
+    void load()
+    return () => controller.abort()
+  }, [ollamaRequest])
 
   // Live model list for cloud providers (OpenAI, Anthropic, Groq, Gemini)
-  const [cloudModels,      setCloudModels]      = useState<string[]>([])
+  const [cloudRefresh, setCloudRefresh] = useState(0)
+  const cloudRequest = useMemo(() => ({ provider, apiKey, embeddingProvider, embeddingApiKey, cloudRefresh }),
+    [provider, apiKey, embeddingProvider, embeddingApiKey, cloudRefresh])
+  const [cloudResult, setCloudResult] = useState<{ request: typeof cloudRequest; models: string[] } | null>(null)
   const [cloudEmbedModels, setCloudEmbedModels] = useState<string[]>([])
-  const [cloudFetching,    setCloudFetching]    = useState(false)
+  const cloudEnabled = CLOUD_PROVIDERS.includes(provider) && Boolean(apiKey)
+  if (!cloudEnabled && cloudResult) setCloudResult(null)
+  const cloudModels = cloudEnabled ? cloudResult?.models ?? [] : []
+  const cloudFetching = cloudEnabled && cloudResult?.request !== cloudRequest
 
-  const CLOUD_PROVIDERS = ['openai', 'anthropic', 'groq', 'gemini'] as const
-
-  const fetchCloudModels = useCallback(async (provider: string, apiKey: string) => {
-    if (!apiKey) { setCloudModels([]); setCloudEmbedModels([]); return }
-    setCloudFetching(true)
-    try {
-      const endpoint = provider === 'gemini' ? '/api/ai/gemini-models' : '/api/ai/cloud-models'
-      const payload  = provider === 'gemini' ? { apiKey } : { provider, apiKey }
-      const res  = await fetch(endpoint, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
-      const models: string[]      = data.models      ?? []
-      const embedModels: string[] = data.embedModels ?? []
-      setCloudModels(models)
-      setCloudEmbedModels(embedModels)
-      setDraft(prev => {
-        let next = prev
-        // Auto-select first live chat model if current isn't in the list
-        if (prev.provider === provider && models.length > 0 && !models.includes(prev.model)) {
-          next = { ...next, model: models[0] }
-        }
-        // Auto-select first live embedding model for Gemini if current isn't in the list
-        if (provider === 'gemini' && prev.embeddingProvider === 'gemini' && embedModels.length > 0 && !embedModels.includes(prev.embeddingModel)) {
-          next = { ...next, embeddingModel: embedModels[0] }
-        }
-        return next
-      })
-    } catch {
-      setCloudModels([])
-      setCloudEmbedModels([])
-    } finally {
-      setCloudFetching(false)
-    }
-  }, [])
-
-  // Also fetch Gemini embedding models when embedding provider is Gemini but chat is not Gemini
-  const fetchGeminiEmbedModels = useCallback(async (apiKey: string) => {
-    if (!apiKey) { setCloudEmbedModels([]); return }
-    try {
-      const res  = await fetch('/api/ai/gemini-models', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apiKey }) })
-      const data = await res.json()
-      if (!res.ok) return
-      const embedModels: string[] = data.embedModels ?? []
-      setCloudEmbedModels(embedModels)
-      if (embedModels.length > 0) {
-        setDraft(prev => {
-          if (prev.embeddingProvider !== 'gemini') return prev
-          if (embedModels.includes(prev.embeddingModel)) return prev
-          return { ...prev, embeddingModel: embedModels[0] }
+  useEffect(() => {
+    const provider = cloudEnabled ? cloudRequest.provider : 'gemini'
+    const apiKey = cloudEnabled ? cloudRequest.apiKey
+      : cloudRequest.embeddingProvider === 'gemini' ? cloudRequest.embeddingApiKey : undefined
+    if (!apiKey) return
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const endpoint = provider === 'gemini' ? '/api/ai/gemini-models' : '/api/ai/cloud-models'
+        const payload = provider === 'gemini' ? { apiKey } : { provider, apiKey }
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
         })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
+        if (controller.signal.aborted) return
+        const models: string[] = data.models ?? []
+        const embedModels: string[] = data.embedModels ?? []
+        if (cloudEnabled) setCloudResult({ request: cloudRequest, models })
+        setCloudEmbedModels(embedModels)
+        setDraft(prev => {
+          if (prev.provider !== cloudRequest.provider || prev.apiKey !== cloudRequest.apiKey ||
+              prev.embeddingProvider !== cloudRequest.embeddingProvider || prev.embeddingApiKey !== cloudRequest.embeddingApiKey) return prev
+          let next = prev
+          if (cloudEnabled && models.length > 0 && !models.includes(prev.model)) {
+            next = { ...next, model: models[0] }
+          }
+          if (provider === 'gemini' && prev.embeddingProvider === 'gemini' && embedModels.length > 0 && !embedModels.includes(prev.embeddingModel)) {
+            next = { ...next, embeddingModel: embedModels[0] }
+          }
+          return next
+        })
+      } catch {
+        if (cloudEnabled && !controller.signal.aborted) {
+          setCloudResult({ request: cloudRequest, models: [] })
+          setCloudEmbedModels([])
+        }
       }
-    } catch { /* fall back to static suggestions */ }
-  }, [])
-
-  useEffect(() => {
-    if (draft.provider === 'ollama' || draft.embeddingProvider === 'ollama') {
-      fetchOllamaModels(draft.baseUrl ?? 'http://localhost:11434')
     }
-  }, [draft.provider, draft.embeddingProvider, draft.baseUrl, fetchOllamaModels])
-
-  useEffect(() => {
-    if ((CLOUD_PROVIDERS as readonly string[]).includes(draft.provider) && draft.apiKey) {
-      fetchCloudModels(draft.provider, draft.apiKey)
-    } else {
-      setCloudModels([])
-      // Fetch Gemini embed models separately when chat provider is not Gemini
-      if (draft.embeddingProvider === 'gemini' && draft.embeddingApiKey) {
-        fetchGeminiEmbedModels(draft.embeddingApiKey)
-      }
-    }
-  }, [draft.provider, draft.apiKey, draft.embeddingProvider, draft.embeddingApiKey, fetchCloudModels, fetchGeminiEmbedModels])
-
-  useEffect(() => { setTestResult(null) }, [draft.provider, draft.apiKey, draft.model, draft.baseUrl, draft.embeddingProvider, draft.embeddingModel, draft.embeddingApiKey])
+    void load()
+    return () => controller.abort()
+  }, [cloudEnabled, cloudRequest])
 
   // Ollama returns model names with `:latest` tag (e.g. "nomic-embed-text:latest")
   // but users typically save them without the tag. Normalise for comparison.
@@ -313,7 +304,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
 
   async function testConnection() {
     setTesting(true)
-    setTestResult(null)
+    setCompletedTest(null)
     try {
       const chatResult = await testChatConnection()
       // Only test embedding separately when it's a different provider from chat
@@ -323,9 +314,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         ok: false, message: e instanceof Error ? e.message : 'Embedding test failed',
       })) : undefined
       const allOk = chatResult.ok && (!embedResult || embedResult.ok)
-      setTestResult({ ok: allOk, chatOk: chatResult.ok, message: chatResult.message, embedResult })
+      setCompletedTest({ connection, result: { ok: allOk, chatOk: chatResult.ok, message: chatResult.message, embedResult } })
     } catch (err) {
-      setTestResult({ ok: false, chatOk: false, message: err instanceof Error ? err.message : 'Connection failed' })
+      setCompletedTest({ connection, result: { ok: false, chatOk: false, message: err instanceof Error ? err.message : 'Connection failed' } })
     } finally {
       setTesting(false)
     }
@@ -547,7 +538,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
                   </span>
                 : <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{ollamaModels.length} model{ollamaModels.length !== 1 ? 's' : ''} installed</span>
               }
-              <button type="button" onClick={() => fetchOllamaModels(draft.baseUrl ?? 'http://localhost:11434')} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" onClick={() => setOllamaRefresh(n => n + 1)} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>
@@ -559,7 +550,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
                 ? <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{cloudModels.length} models available</span>
                 : null
               }
-              <button type="button" onClick={() => fetchCloudModels(draft.provider, draft.apiKey ?? '')} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" onClick={() => setCloudRefresh(n => n + 1)} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>

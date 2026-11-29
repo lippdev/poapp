@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
@@ -27,8 +27,9 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
   const [ampm, setAmpm] = useState<'AM' | 'PM'>('AM')
 
   // Reset internal state to current value each time popover opens
-  useEffect(() => {
-    if (!open) return
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+    if (!nextOpen || open) return
     if (value) {
       const d = new Date(value)
       setSelectedDate(d)
@@ -43,7 +44,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
       setMinute(0)
       setAmpm('AM')
     }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   function confirm() {
     if (!selectedDate) { setOpen(false); return }
@@ -69,7 +70,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
   })
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
         <button
           type="button"

@@ -23,20 +23,31 @@ interface SearchResult {
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [loading, setLoading] = useState(false)
   const debouncedQuery = useDebounce(query, 300)
+  const [search, setSearch] = useState({ query: '', results: [] as SearchResult[], loading: false })
+  const { results, loading } = search
+
+  if (search.query !== debouncedQuery) {
+    const loading = debouncedQuery.length >= 2
+    setSearch({ query: debouncedQuery, results: loading ? results : [], loading })
+  }
 
   useEffect(() => {
-    if (!debouncedQuery || debouncedQuery.length < 2) {
-      setResults([])
-      return
-    }
-    setLoading(true)
-    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`)
+    if (debouncedQuery.length < 2) return
+    const controller = new AbortController()
+    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`, { signal: controller.signal })
       .then(r => r.json())
-      .then(data => { setResults(Array.isArray(data) ? data : []); setLoading(false) })
-      .catch(() => setLoading(false))
+      .then(data => {
+        if (controller.signal.aborted) return
+        setSearch(current => current.query === debouncedQuery
+          ? { ...current, results: Array.isArray(data) ? data : [], loading: false }
+          : current)
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setSearch(current => current.query === debouncedQuery ? { ...current, loading: false } : current)
+      })
+    return () => controller.abort()
   }, [debouncedQuery])
 
   return (

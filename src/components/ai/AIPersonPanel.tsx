@@ -167,7 +167,7 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
       {!loading && !error && !hasResults && queried && (
         <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--muted-foreground)' }}>
           <User size={28} style={{ opacity: 0.3, margin: '0 auto 8px' }} />
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>No results for "{queried}"</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>No results for &quot;{queried}&quot;</p>
           <p style={{ margin: '4px 0 0', fontSize: 12 }}>Try a different spelling, or start taking notes about this person.</p>
         </div>
       )}

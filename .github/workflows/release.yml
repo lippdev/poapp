@@ -9,6 +9,7 @@ on:
 
 jobs:
   build:
+    if: github.repository == 'dotstell/dotstell'
     permissions:
       contents: write
     timeout-minutes: 60

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useSyncExternalStore } from 'react'
 
 export type ThemeId =
   | 'dotstell'
@@ -48,12 +48,17 @@ function apply(id: ThemeId) {
   document.documentElement.style.colorScheme = LIGHT_THEMES.includes(id) ? 'light' : 'dark'
 }
 
+const subscribeToHydration = () => () => {}
+const clientSnapshot = () => true
+const serverSnapshot = () => false
+
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeId>(DEFAULT)
+  const clientReady = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
+  const [theme, setThemeState] = useState<ThemeId | null>(null)
+  if (clientReady && theme === null) setThemeState(getStored())
 
   useEffect(() => {
     const stored = getStored()
-    setThemeState(stored)
     apply(stored)
     setCookie(stored)
   }, [])
@@ -65,5 +70,5 @@ export function useTheme() {
     setCookie(id)
   }, [])
 
-  return { theme, setTheme }
+  return { theme: theme ?? DEFAULT, setTheme }
 }

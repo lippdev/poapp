@@ -35,7 +35,11 @@ export function ThemePicker({ current, onSelect, collapsed }: Props) {
   }, [open])
 
   // Close when sidebar collapses/expands
-  useEffect(() => { setOpen(false) }, [collapsed])
+  const [previousCollapsed, setPreviousCollapsed] = useState(collapsed)
+  if (previousCollapsed !== collapsed) {
+    setPreviousCollapsed(collapsed)
+    setOpen(false)
+  }
 
   function handleOpen() {
     if (!btnRef.current) { setOpen(o => !o); return }

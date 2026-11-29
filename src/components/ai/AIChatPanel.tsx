@@ -91,7 +91,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
 
     // Track RAG note IDs so the global-mode supplement can dedup by ID (not fragile string match).
     // Seed with the open note's ID so RAG/DB supplement don't re-inject it.
-    let ragNoteIds = new Set<string>(noteId ? [noteId] : [])
+    const ragNoteIds = new Set<string>(noteId ? [noteId] : [])
     let ragHasTasks = false
 
     // RAG only runs in "All knowledge" mode. In "This note" mode the context is intentionally

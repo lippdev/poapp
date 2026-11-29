@@ -1,17 +1,17 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { NotesSidePane } from '@/components/notes/NotesSidePane'
 import { NoteTabBar } from '@/components/notes/NoteTabBar'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBrowserSnapshot } from '@/hooks/useBrowserSnapshot'
 
 const PANE_WIDTH    = 220
 const PANE_OPEN_KEY = 'dotstell-notes-pane-open'
 
 export default function NotesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const [paneOpen, setPaneOpen] = useState(true)
   const { tier, showBottomNav } = useBreakpoint()
   // The notes side pane overlays instead of pushing only when width is genuinely tight.
   const paneOverlays = tier !== 'expanded'
@@ -19,22 +19,20 @@ export default function NotesLayout({ children }: { children: React.ReactNode })
   // from being tapped while the list was open.
   const overlayLeft = 'var(--sidebar-w, 0px)'
 
-  useEffect(() => {
+  const storedOpen = useBrowserSnapshot(() => {
     const stored = localStorage.getItem(PANE_OPEN_KEY)
-    if (stored !== null) setPaneOpen(stored === 'true')
-  }, [])
-
-  // Auto-close pane on mobile (also closes on every navigation while mobile)
-  useEffect(() => {
-    if (paneOverlays) setPaneOpen(false)
-  }, [pathname, paneOverlays])
+    return stored === null || stored === 'true'
+  }, true)
+  const [pane, setPane] = useState({ pathname, paneOverlays, open: null as boolean | null })
+  if (pane.pathname !== pathname || pane.paneOverlays !== paneOverlays) {
+    setPane({ pathname, paneOverlays, open: paneOverlays ? false : pane.open })
+  }
+  const paneOpen = pane.open ?? (paneOverlays ? false : storedOpen)
 
   function togglePane() {
-    setPaneOpen(p => {
-      const next = !p
-      if (!paneOverlays) localStorage.setItem(PANE_OPEN_KEY, String(next))
-      return next
-    })
+    const open = !paneOpen
+    setPane({ pathname, paneOverlays, open })
+    if (!paneOverlays) localStorage.setItem(PANE_OPEN_KEY, String(open))
   }
 
   // Extract note id from /notes/[id]
@@ -57,7 +55,7 @@ export default function NotesLayout({ children }: { children: React.ReactNode })
           paneOpen && (
             <>
               <div
-                onClick={() => setPaneOpen(false)}
+                onClick={() => setPane({ pathname, paneOverlays, open: false })}
                 style={{
                   position: 'fixed', top: 0, bottom: 0, right: 0, left: overlayLeft, zIndex: 39,
                   backgroundColor: 'rgba(0,0,0,0.4)',

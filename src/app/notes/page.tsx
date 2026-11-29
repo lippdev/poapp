@@ -23,6 +23,7 @@ import { NoteRow } from '@/components/notes/NoteRow'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useNotebooks, notebookTag, NOTEBOOK_TAG_PREFIX } from '@/hooks/useNotebooks'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { useBrowserSnapshot } from '@/hooks/useBrowserSnapshot'
 
 type ViewMode = 'grid' | 'list'
 type GroupMode = 'none' | 'tag'
@@ -89,14 +90,20 @@ function SortableItem({ id, disabled, children }: { id: string; disabled: boolea
 export default function NotesPage() {
   const router = useRouter()
   const { notebooks } = useNotebooks()
-  const [mounted,    setMounted]    = useState(false)
+  const mounted = useBrowserSnapshot(() => true, false)
   const [notes,      setNotes]      = useState<Note[]>([])
   const [loading,    setLoading]    = useState(true)
   const [search,     setSearch]     = useState('')
   const [typeFilter, setTypeFilter] = useState<NoteType | 'all'>('all')
-  const [view,       setView]       = useState<ViewMode>('grid')
-  const [groupMode,  setGroupMode]  = useState<GroupMode>('none')
-  const [sortMode,   setSortMode]   = useState<SortMode>('updated')
+  const savedView = useBrowserSnapshot<ViewMode>(() => getLS('notes-view', 'grid', ['grid', 'list']) as ViewMode, 'grid')
+  const savedGroup = useBrowserSnapshot<GroupMode>(() => getLS('notes-group', 'none', ['none', 'tag']) as GroupMode, 'none')
+  const savedSort = useBrowserSnapshot<SortMode>(() => getLS('notes-sort', 'updated', ['updated', 'created', 'title', 'manual']) as SortMode, 'updated')
+  const [viewChoice, setView] = useState<ViewMode | null>(null)
+  const [groupChoice, setGroupMode] = useState<GroupMode | null>(null)
+  const [sortChoice, setSortMode] = useState<SortMode | null>(null)
+  const view = viewChoice ?? savedView
+  const groupMode = groupChoice ?? savedGroup
+  const sortMode = sortChoice ?? savedSort
   const [collapsed,  setCollapsed]  = useState<Record<string, boolean>>({})
   const [sortOpen,   setSortOpen]   = useState(false)
   const [ctxMenu,    setCtxMenu]    = useState<CtxMenu | null>(null)
@@ -105,6 +112,11 @@ export default function NotesPage() {
   const [showTrash,  setShowTrash]  = useState(false)
   const [trashNotes, setTrashNotes] = useState<Note[]>([])
   const [trashLoading, setTrashLoading] = useState(false)
+  const trashNoteAges = useBrowserSnapshot(() => {
+    if (!showTrash || trashLoading || !trashNotes.length) return ''
+    const now = Date.now()
+    return trashNotes.map(note => Math.floor((now - new Date(note.deleted_at!).getTime()) / 86_400_000)).join(',')
+  }, '').split(',')
   const [noteLinkedTypes, setNoteLinkedTypes] = useState<Record<string, string[]>>({})
   const [confirmState, setConfirmState] = useState<{
     open: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void
@@ -116,9 +128,6 @@ export default function NotesPage() {
   function closeConfirm() { setConfirmState(s => ({ ...s, open: false })) }
   const sortRef  = useRef<HTMLDivElement>(null)
   const ctxRef   = useRef<HTMLDivElement>(null)
-
-  // Gate DnD and client-only rendering to prevent SSR hydration mismatch
-  useEffect(() => setMounted(true), [])
 
   // Warm the /notes/new route+chunk as soon as this page mounts. Without this, the
   // "New note" button's router.push('/notes/new') is the FIRST fetch of that route in a
@@ -134,15 +143,9 @@ export default function NotesPage() {
     useSensor(TouchSensor,   { activationConstraint: { delay: 250, tolerance: 8 } })
   )
 
-  useEffect(() => {
-    setView(getLS('notes-view',  'grid',    ['grid', 'list'])                    as ViewMode)
-    setGroupMode(getLS('notes-group', 'none',    ['none', 'tag'])               as GroupMode)
-    setSortMode(getLS('notes-sort',  'updated', ['updated', 'created', 'title', 'manual']) as SortMode)
-  }, [])
-
-  useEffect(() => { localStorage.setItem('notes-view',  view)      }, [view])
-  useEffect(() => { localStorage.setItem('notes-group', groupMode)  }, [groupMode])
-  useEffect(() => { localStorage.setItem('notes-sort',  sortMode)   }, [sortMode])
+  useEffect(() => { if (mounted) localStorage.setItem('notes-view', view) }, [mounted, view])
+  useEffect(() => { if (mounted) localStorage.setItem('notes-group', groupMode) }, [mounted, groupMode])
+  useEffect(() => { if (mounted) localStorage.setItem('notes-sort', sortMode) }, [mounted, sortMode])
 
   useEffect(() => {
     function h(e: MouseEvent) {
@@ -163,24 +166,20 @@ export default function NotesPage() {
     return () => document.removeEventListener('mousedown', h)
   }, [ctxMenu])
 
-  const fetchNotes = useCallback(async () => {
+  const fetchNotes = useCallback(() => {
     const params = new URLSearchParams()
     if (typeFilter !== 'all') params.set('type', typeFilter)
     if (search) params.set('q', search)
     if (sortMode === 'manual') params.set('sort', 'manual')
     params.set('root_only', 'true')
-    let fetchedNotes: Note[] = []
-    try {
-      const res = await fetch(`/api/notes?${params}`)
-      if (!res.ok) { toast.error('Failed to load notes'); return }
-      const data = await res.json()
-      fetchedNotes = Array.isArray(data) ? data : []
+    fetch(`/api/notes?${params}`).then(res => {
+      if (!res.ok) throw new Error('Failed to load notes')
+      return res.json()
+    }).then(async data => {
+      const fetchedNotes: Note[] = Array.isArray(data) ? data : []
       setNotes(fetchedNotes)
-    } catch { toast.error('Failed to load notes') }
-    finally { setLoading(false) }
-
-    // Batch-fetch linked types per note to show connection badges on NoteCards
-    if (fetchedNotes.length > 0) {
+      setLoading(false)
+      if (!fetchedNotes.length) return
       const typeMaps = await Promise.all(
         fetchedNotes.map(async (n) => {
           try {
@@ -194,7 +193,10 @@ export default function NotesPage() {
       const map: Record<string, string[]> = {}
       typeMaps.forEach(({ id, types }) => { map[id] = types })
       setNoteLinkedTypes(map)
-    }
+    }).catch(() => {
+      toast.error('Failed to load notes')
+      setLoading(false)
+    })
   }, [typeFilter, search, sortMode])
 
   useEffect(() => { fetchNotes() }, [fetchNotes])
@@ -222,16 +224,14 @@ export default function NotesPage() {
     })
   }
 
-  const fetchTrash = useCallback(async () => {
+  async function openTrash() {
+    setShowTrash(true)
     setTrashLoading(true)
     const res = await fetch('/api/notes/trash')
     const data = await res.json()
     setTrashNotes(Array.isArray(data) ? data : [])
     setTrashLoading(false)
-  }, [])
-
-  // Load trash notes when the trash view is opened
-  useEffect(() => { if (showTrash) fetchTrash() }, [showTrash, fetchTrash])
+  }
 
   async function restoreNote(id: string) {
     const res = await fetch(`/api/notes/${id}/restore`, { method: 'POST' })
@@ -266,19 +266,10 @@ export default function NotesPage() {
     })
   }
 
-  // How long ago a note was deleted (human readable)
-  function deletedAgo(deletedAt: string) {
-    const ms = Date.now() - new Date(deletedAt).getTime()
-    const days = Math.floor(ms / (1000 * 60 * 60 * 24))
+  function deletedAgo(days: number) {
     if (days === 0) return 'Today'
     if (days === 1) return '1 day ago'
     return `${days} days ago`
-  }
-
-  function daysUntilPurge(deletedAt: string) {
-    const ms = Date.now() - new Date(deletedAt).getTime()
-    const daysIn = Math.floor(ms / (1000 * 60 * 60 * 24))
-    return Math.max(0, 30 - daysIn)
   }
 
   function togglePin(note: Note) {
@@ -506,7 +497,7 @@ export default function NotesPage() {
               </>
             ) : (
               <>
-                <button type="button" onClick={() => setShowTrash(true)} title="View trash" style={{
+                <button type="button" onClick={openTrash} title="View trash" style={{
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)',
                   backgroundColor: 'transparent', color: 'var(--muted-foreground)',
@@ -535,8 +526,9 @@ export default function NotesPage() {
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {trashNotes.map(note => {
-                  const remaining = daysUntilPurge(note.deleted_at!)
+                {trashNotes.map((note, index) => {
+                  const days = Number(trashNoteAges[index])
+                  const remaining = Math.max(0, 30 - days)
                   return (
                     <div key={note.id} style={{
                       display: 'flex', alignItems: 'center', gap: 12,
@@ -548,7 +540,7 @@ export default function NotesPage() {
                           {note.title || 'Untitled'}
                         </p>
                         <p style={{ margin: '2px 0 0', fontSize: 12, color: remaining <= 3 ? 'var(--destructive)' : 'var(--muted-foreground)' }}>
-                          Deleted {deletedAgo(note.deleted_at!)} · {remaining === 0 ? 'deletes today' : `${remaining} day${remaining === 1 ? '' : 's'} left`}
+                          Deleted {deletedAgo(days)} · {remaining === 0 ? 'deletes today' : `${remaining} day${remaining === 1 ? '' : 's'} left`}
                         </p>
                       </div>
                       <button type="button" onClick={() => restoreNote(note.id)} title="Restore note" style={{
@@ -595,7 +587,7 @@ export default function NotesPage() {
             ))}
           </div>
 
-          <button type="button" className="touch-target-sm" onClick={() => setGroupMode(m => m === 'tag' ? 'none' : 'tag')} style={{ marginLeft: 'auto',
+          <button type="button" className="touch-target-sm" onClick={() => setGroupMode(groupMode === 'tag' ? 'none' : 'tag')} style={{ marginLeft: 'auto',
             display: 'flex', alignItems: 'center', gap: 6,
             padding: '5px 12px', borderRadius: 8, border: '1px solid',
             borderColor: groupMode === 'tag' ? 'var(--primary)' : 'var(--border)',

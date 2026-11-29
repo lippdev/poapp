@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 
 export interface NoteTab {
   id: string
@@ -13,9 +13,14 @@ const MAX        = 20
 const EVT        = 'dotstell:note-tabs-change'
 
 // localStorage so tabs survive page refresh (like Notepad++/Sublime)
-function load(): NoteTab[] {
-  if (typeof window === 'undefined') return []
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] }
+function storedTabs() {
+  try { return localStorage.getItem(KEY) ?? '[]' } catch { return '[]' }
+}
+function parseTabs(raw: string): NoteTab[] {
+  try { return JSON.parse(raw) } catch { return [] }
+}
+function load() {
+  return parseTabs(storedTabs())
 }
 function persist(tabs: NoteTab[]) {
   if (typeof window === 'undefined') return
@@ -33,22 +38,18 @@ function persistActive(id: string | null) {
 function broadcast() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVT))
 }
+function subscribe(onChange: () => void) {
+  window.addEventListener(EVT, onChange)
+  return () => window.removeEventListener(EVT, onChange)
+}
 
 export function useNoteTabs(currentId?: string) {
-  const [tabs,     setTabs]     = useState<NoteTab[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const rawTabs = useSyncExternalStore(subscribe, storedTabs, () => '[]')
+  const tabs = useMemo(() => parseTabs(rawTabs), [rawTabs])
+  const activeId = useSyncExternalStore(subscribe, loadActive, () => null)
   // openedRef tracks the last note we explicitly activated so the URL-change effect
   // doesn't re-activate the same tab on every re-render (it only fires once per new id)
   const openedRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    // Load from localStorage after mount — avoids SSR/client hydration mismatch (#418)
-    setTabs(load())
-    setActiveId(loadActive())
-    function onSync() { setTabs(load()); setActiveId(loadActive()) }
-    window.addEventListener(EVT, onSync)
-    return () => window.removeEventListener(EVT, onSync)
-  }, [])
 
   // Activate tab when URL changes to a note that's already in the list
   useEffect(() => {
@@ -58,7 +59,6 @@ export function useNoteTabs(currentId?: string) {
     if (exists) {
       openedRef.current = currentId
       persistActive(currentId)
-      setActiveId(currentId)
       broadcast()
     }
   }, [currentId])
@@ -75,8 +75,6 @@ export function useNoteTabs(currentId?: string) {
     openedRef.current = id
     persist(next)
     persistActive(id)
-    setTabs(next)
-    setActiveId(id)
     broadcast()
   }, [])
 
@@ -93,8 +91,6 @@ export function useNoteTabs(currentId?: string) {
     }
     persist(next)
     persistActive(nextActive)
-    setTabs(next)
-    setActiveId(nextActive)
     broadcast()
     return nextActive
   }, [])
@@ -104,16 +100,12 @@ export function useNoteTabs(currentId?: string) {
     const next = current.filter(t => t.id === id)
     persist(next)
     persistActive(id)
-    setTabs(next)
-    setActiveId(id)
     broadcast()
   }, [])
 
   const closeAllTabs = useCallback(() => {
     persist([])
     persistActive(null)
-    setTabs([])
-    setActiveId(null)
     broadcast()
   }, [])
 
@@ -121,7 +113,6 @@ export function useNoteTabs(currentId?: string) {
     const current = load()
     const next    = current.map(t => t.id === id ? { ...t, title } : t)
     persist(next)
-    setTabs(next)
     broadcast()
   }, [])
 
@@ -129,7 +120,6 @@ export function useNoteTabs(currentId?: string) {
     const current = load()
     const next    = current.map(t => t.id === id ? { ...t, modified } : t)
     persist(next)
-    setTabs(next)
     broadcast()
   }, [])
 

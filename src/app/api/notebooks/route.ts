@@ -23,17 +23,18 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  let body: any
+  let body: Record<string, unknown>
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }) }
   const { name, color, icon, sort_order } = body
 
   const invalid = notebookFieldError(body)
   if (invalid || name === undefined) return NextResponse.json({ error: invalid ?? 'Name required' }, { status: 400 })
-  if (await tagCollides(supabase, user.id, name)) return NextResponse.json({ error: 'A notebook with this name already exists.' }, { status: 409 })
+  const notebookName = name as string
+  if (await tagCollides(supabase, user.id, notebookName)) return NextResponse.json({ error: 'A notebook with this name already exists.' }, { status: 409 })
 
   const payload: Record<string, unknown> = {
     user_id: user.id,
-    name: name.trim(),
+    name: notebookName.trim(),
     color: color ?? null,
     icon: icon ?? '📓',
     sort_order: sort_order ?? 0,

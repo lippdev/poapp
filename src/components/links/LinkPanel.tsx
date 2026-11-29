@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link2, Plus, X, FileText, Users, Bookmark, CheckSquare, ExternalLink } from 'lucide-react'
 import { LinkableType } from '@/types'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -36,71 +36,82 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
   const [links, setLinks]         = useState<LinkedItem[]>([])
   const [searching, setSearching] = useState(false)
   const [query, setQuery]         = useState('')
-  const [results, setResults]     = useState<SearchResult[]>([])
-  const [loading, setLoading]     = useState(false)
   const debouncedQ = useDebounce(query, 250)
-
-  const loadLinksWithLabels = useCallback(async () => {
-    const res = await fetch(`/api/links?source_id=${sourceId}`)
-    if (!res.ok) return
-    const data = await res.json()
-    // Exclude auto-tracked wikilinks — those are managed by the editor, not shown here as manual links
-    const filtered = data.filter((l: { label?: string }) => l.label !== '__wikilink__')
-    if (!Array.isArray(filtered) || filtered.length === 0) { setLinks([]); return }
-
-    // Prefer a single batch request to avoid N+1 round trips on every panel load
-    const ids   = filtered.map((l: { target_id: string }) => l.target_id).join(',')
-    const types = filtered.map((l: { target_type: string }) => l.target_type).join(',')
-    try {
-      const batchRes = await fetch(`/api/links/batch?ids=${encodeURIComponent(ids)}&types=${encodeURIComponent(types)}`)
-      if (batchRes.ok) {
-        const batchData: Record<string, { name?: string; title?: string }> = await batchRes.json()
-        const enriched: LinkedItem[] = filtered.map((link: { id: string; target_id: string; target_type: string }) => {
-          const item = batchData[link.target_id]
-          return {
-            id: link.target_id,
-            type: link.target_type as LinkableType,
-            label: item?.name ?? item?.title ?? link.target_id,
-            link_id: link.id,
-          }
-        })
-        setLinks(enriched)
-        return
-      }
-    } catch {}
-
-    // Fallback: fire all individual fetches in parallel if the batch endpoint is unavailable
-    const enriched: LinkedItem[] = await Promise.all(
-      filtered.map(async (link: { id: string; target_id: string; target_type: string }) => {
-        try {
-          const r = await fetch(`/api/${link.target_type === 'person' ? 'people' : link.target_type + 's'}/${link.target_id}`)
-          if (r.ok) {
-            const item = await r.json()
-            return { id: link.target_id, type: link.target_type as LinkableType, label: item.name ?? item.title ?? link.target_id, link_id: link.id }
-          }
-        } catch {}
-        return { id: link.target_id, type: link.target_type as LinkableType, label: link.target_id, link_id: link.id }
-      })
-    )
-    setLinks(enriched)
-  }, [sourceId])
-
-  useEffect(() => { loadLinksWithLabels() }, [loadLinksWithLabels])
+  const request = useMemo(() => ({ query: debouncedQ, sourceId, sourceType }), [debouncedQ, sourceId, sourceType])
+  const [search, setSearch] = useState<{ request: typeof request; results: SearchResult[] } | null>(null)
+  const canSearch = debouncedQ.length >= 2
+  if (!canSearch && search) setSearch(null)
+  const results = canSearch ? search?.results ?? [] : []
+  const loading = canSearch && search?.request !== request
 
   useEffect(() => {
-    if (!debouncedQ || debouncedQ.length < 2) { setResults([]); return }
-    setLoading(true)
-    fetch(`/api/search?q=${encodeURIComponent(debouncedQ)}`)
+    const controller = new AbortController()
+    const { signal } = controller
+    async function loadLinksWithLabels(): Promise<LinkedItem[] | undefined> {
+      const res = await fetch(`/api/links?source_id=${sourceId}`, { signal })
+      if (!res.ok) return
+      const data = await res.json()
+      // Exclude auto-tracked wikilinks — those are managed by the editor, not shown here as manual links
+      const filtered = data.filter((l: { label?: string }) => l.label !== '__wikilink__')
+      if (!Array.isArray(filtered) || filtered.length === 0) return []
+
+      // Prefer a single batch request to avoid N+1 round trips on every panel load
+      const ids   = filtered.map((l: { target_id: string }) => l.target_id).join(',')
+      const types = filtered.map((l: { target_type: string }) => l.target_type).join(',')
+      try {
+        const batchRes = await fetch(`/api/links/batch?ids=${encodeURIComponent(ids)}&types=${encodeURIComponent(types)}`, { signal })
+        if (batchRes.ok) {
+          const batchData: Record<string, { name?: string; title?: string }> = await batchRes.json()
+          const enriched: LinkedItem[] = filtered.map((link: { id: string; target_id: string; target_type: string }) => {
+            const item = batchData[link.target_id]
+            return {
+              id: link.target_id,
+              type: link.target_type as LinkableType,
+              label: item?.name ?? item?.title ?? link.target_id,
+              link_id: link.id,
+            }
+          })
+          return enriched
+        }
+      } catch {}
+
+      // Fallback: fire all individual fetches in parallel if the batch endpoint is unavailable
+      if (signal.aborted) return
+      return Promise.all(
+        filtered.map(async (link: { id: string; target_id: string; target_type: string }) => {
+          try {
+            const r = await fetch(`/api/${link.target_type === 'person' ? 'people' : link.target_type + 's'}/${link.target_id}`, { signal })
+            if (r.ok) {
+              const item = await r.json()
+              return { id: link.target_id, type: link.target_type as LinkableType, label: item.name ?? item.title ?? link.target_id, link_id: link.id }
+            }
+          } catch {}
+          return { id: link.target_id, type: link.target_type as LinkableType, label: link.target_id, link_id: link.id }
+        })
+      )
+    }
+    loadLinksWithLabels().then(items => {
+      if (items && !signal.aborted) setLinks(items)
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [sourceId])
+
+  useEffect(() => {
+    if (request.query.length < 2) return
+    const controller = new AbortController()
+    fetch(`/api/search?q=${encodeURIComponent(request.query)}`, { signal: controller.signal })
       .then(r => r.json())
       .then(d => {
         const filtered = Array.isArray(d)
-          ? d.filter((r: SearchResult) => !(r.id === sourceId && r._type === sourceType))
+          ? d.filter((r: SearchResult) => !(r.id === request.sourceId && r._type === request.sourceType))
           : []
-        setResults(filtered)
-        setLoading(false)
+        if (!controller.signal.aborted) setSearch({ request, results: filtered })
       })
-      .catch(() => setLoading(false))
-  }, [debouncedQ, sourceId, sourceType])
+      .catch(() => {
+        if (!controller.signal.aborted) setSearch(previous => ({ request, results: previous?.results ?? [] }))
+      })
+    return () => controller.abort()
+  }, [request])
 
   async function addLink(target: SearchResult) {
     const already = links.some(l => l.id === target.id)
@@ -117,7 +128,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
       }
       setLinks(prev => [...prev, { id: target.id, type: target._type as LinkableType, label: target._label }])
       setQuery('')
-      setResults([])
+      setSearch(previous => previous && { ...previous, results: [] })
       setSearching(false)
     } catch (err) {
       console.error('Failed to add link:', err)
