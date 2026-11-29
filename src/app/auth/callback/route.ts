@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { WORKSPACE_HOME } from '@/lib/synapse/navigation'
 
 // Only allow same-origin, absolute-path redirect targets — never forward an open
 // redirect via a query param straight into NextResponse.redirect.
 function resolveNext(searchParams: URLSearchParams): string {
   const next = searchParams.get('next')
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : WORKSPACE_HOME
 }
 
 export async function GET(request: NextRequest) {
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   // OAuth / PKCE — same browser as signup, sends code. Password-reset links also use this
   // path; the forgot-password page sets next=/auth/reset-password so this lands there
-  // instead of the dashboard.
+  // instead of the workspace.
   const code = searchParams.get('code')
   if (code) {
     const supabase = await createClient()

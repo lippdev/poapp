@@ -1,8 +1,10 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import { ChevronRight, Menu, Search } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { BottomNav } from './BottomNav'
+import { WorkspaceLink } from './WorkspaceLink'
 import { CommandPalette } from '@/components/command/CommandPalette'
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow'
 import { TaskReminders } from '@/components/tasks/TaskReminders'
@@ -11,6 +13,11 @@ import { AIStatusBadge } from '@/components/ai/AIStatusBadge'
 import { createClient } from '@/lib/supabase/client'
 import { APP_VERSION, RELEASES_URL } from '@/lib/version'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { Button } from '@/components/ui/button'
+import { SynapseLogo } from '@/components/brand/SynapseLogo'
+import { getWorkspaceLocation, WORKSPACE_HOME } from '@/lib/synapse/navigation'
+
+const EDITOR_FONTS_URL = 'https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@400;600&family=DM+Sans:wght@400;500&family=Fira+Code&family=Indie+Flower&family=JetBrains+Mono:wght@400;500&family=Kalam:wght@300;400&family=Lora:ital,wght@0,400;1,400&family=Merriweather:ital,wght@0,400;1,300&family=Nunito:wght@400;600&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@400;500&family=Source+Code+Pro&display=swap'
 
 const G_ROUTES: Record<string, string> = {
   d: '/dashboard',
@@ -47,25 +54,40 @@ const USER_SCOPED_KEYS = [
   'sidebar-collapsed',
 ]
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+export function AppLayout({ children, variant = 'legacy' }: { children: React.ReactNode; variant?: 'legacy' | 'synapse' }) {
+  const synapse = variant === 'synapse'
   const router   = useRouter()
   const pathname = usePathname()
+  const isEditorRoute = /^\/notes(?:\/|$)/.test(pathname)
+  const location = synapse ? getWorkspaceLocation(pathname) : undefined
   const [collapsed, setCollapsed]           = useState(false)
   const [paletteOpen, setPaletteOpen]       = useState(false)
   const [aiSettingsOpen, setAISettingsOpen] = useState(false)
-  const { showBottomNav, showRail, isTouch } = useBreakpoint()
+  const { showBottomNav, showRail, showFullSidebar } = useBreakpoint()
   const [sidebarOpen, setSidebarOpen]       = useState(false)
-  const [sidebarPath, setSidebarPath]       = useState(pathname)
-  if (pathname !== sidebarPath) {
-    setSidebarPath(pathname)
-    setSidebarOpen(false)
-  }
+  const [previousPath, setPreviousPath] = useState(pathname)
   const [gHint, setGHint]               = useState(false)
   const gTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const waitingRef = useRef(false)
+  const paletteTrigger = useRef<HTMLElement | null>(null)
+  const sidebarTrigger = useRef<HTMLButtonElement | null>(null)
+  const openPalette = useCallback(() => {
+    paletteTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setPaletteOpen(true)
+  }, [])
+  const openSidebar = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+    sidebarTrigger.current = event.currentTarget
+    setSidebarOpen(true)
+  }, [])
+
+  if (previousPath !== pathname) {
+    setPreviousPath(pathname)
+    setSidebarOpen(false)
+  }
 
   // Wipe user-scoped localStorage state when a different account is detected
   useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return
     const supabase = createClient()
     supabase.auth.getUser().then(({ data }) => {
       const uid = data.user?.id
@@ -77,6 +99,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       localStorage.setItem('dotstell-user-id', uid)
     })
   }, [])
+
+  useEffect(() => {
+    if (!isEditorRoute) return
+    const stylesheet = document.createElement('link')
+    stylesheet.rel = 'stylesheet'
+    stylesheet.href = EDITOR_FONTS_URL
+    document.head.append(stylesheet)
+    return () => stylesheet.remove()
+  }, [isEditorRoute])
 
   // Keep --actual-vh and --bottom-nav-h in sync with the visual viewport.
   //
@@ -200,32 +231,39 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   // Poll localStorage every 150ms rather than using a storage event because storage
   // events only fire in OTHER tabs — the tab that wrote the value never receives one.
   useEffect(() => {
+    if (synapse) return
     const sync = () => setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true')
     sync()
     const interval = setInterval(sync, 150)
     return () => clearInterval(interval)
-  }, [])
+  }, [synapse])
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setPaletteOpen(o => !o)
+        if (e.repeat) return
+        if (paletteOpen) setPaletteOpen(false)
+        else {
+          setSidebarOpen(false)
+          openPalette()
+        }
       }
       // Ctrl+Shift+, → AI Settings (use e.code so Shift doesn't change ',' to '<')
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === 'Comma') {
+      if (!synapse && (e.metaKey || e.ctrlKey) && e.shiftKey && e.code === 'Comma') {
         e.preventDefault()
         setAISettingsOpen(o => !o)
       }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [])
+  }, [openPalette, paletteOpen, synapse])
 
   // G-key vim-style navigation: press G, then D/N/P/B/T/G
   // Uses capture phase so child stopPropagation calls can't block it.
   // Checks document.activeElement (more reliable than e.target).
   useEffect(() => {
+    if (synapse) return
     function handleGKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
       if (isEditable(document.activeElement)) return
@@ -255,12 +293,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       document.removeEventListener('keydown', handleGKey, true)
       if (gTimer.current) clearTimeout(gTimer.current)
     }
-  }, [router])
+  }, [router, synapse])
 
   // The rail and the full sidebar are both in the document flow's left edge, so main is
   // offset by whichever one is showing. showBottomNav is the only case with no sidebar
   // occupying horizontal space at all.
-  const marginLeft = showBottomNav ? 0 : showRail ? 64 : collapsed ? 64 : 240
+  const marginLeft = synapse || showBottomNav ? 0 : showRail ? 64 : collapsed ? 64 : 240
 
   // Published for fixed-position overlays (note sheets, the notes list) so they start beside the
   // sidebar instead of under it; they live in different stacking contexts, so only a shared value works.
@@ -272,17 +310,19 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     // position:relative + top (not transform) so fixed-position descendants keep resolving
     // against the viewport instead of this element.
-    <div style={{ display: 'flex', height: 'var(--actual-vh, 100dvh)', position: 'relative', top: 'var(--actual-vt, 0px)', backgroundColor: 'var(--background)' }}>
+    <div className={synapse ? 'synapse-surface synapse-shell' : undefined} style={{ display: 'flex', height: 'var(--actual-vh, 100dvh)', position: 'relative', top: 'var(--actual-vt, 0px)', backgroundColor: 'var(--background)' }}>
+      {synapse && <a className="synapse-skip" href="#workspace-content">Skip to content</a>}
       <Sidebar
-        onOpenPalette={() => setPaletteOpen(true)}
+        synapse={synapse}
+        onOpenPalette={openPalette}
         mobileOpen={sidebarOpen}
-        onMobileOpen={() => setSidebarOpen(true)}
         onMobileClose={() => setSidebarOpen(false)}
+        sidebarTrigger={sidebarTrigger}
       />
-      <main className="app-main" style={{
+      <main id={synapse ? 'workspace-content' : undefined} tabIndex={synapse ? -1 : undefined} className="app-main" style={{
         flex: 1,
         marginLeft,
-        transition: showBottomNav ? 'none' : 'margin-left 0.22s cubic-bezier(0.4,0,0.2,1)',
+        transition: synapse || showBottomNav ? 'none' : 'margin-left 0.22s cubic-bezier(0.4,0,0.2,1)',
         minWidth: 0,
         overflowX: 'hidden',
         overflowY: 'auto',
@@ -294,10 +334,45 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         // a tablet was half of the phantom gap above the on-screen keyboard.
         paddingBottom: showBottomNav ? 'calc(var(--bottom-nav-h, 56px) + env(safe-area-inset-bottom))' : undefined,
       }}>
+        {synapse && (
+          <header className="synapse-topbar">
+            <div className="synapse-breadcrumb">
+              {!showFullSidebar && !showBottomNav && (
+                <Button
+                  type="button" variant="ghost" size="icon" aria-label="Open navigation"
+                  aria-haspopup="dialog" aria-expanded={sidebarOpen} onClick={openSidebar}
+                >
+                  <Menu size={18} aria-hidden="true" />
+                </Button>
+              )}
+              {!showFullSidebar && showBottomNav ? (
+                <WorkspaceLink href={WORKSPACE_HOME} className="synapse-compact-brand"><SynapseLogo size={26} /></WorkspaceLink>
+              ) : (
+                <>
+                  <span>{location?.section.label ?? 'Workspace'}</span>
+                  {location && (
+                    <>
+                      <ChevronRight size={14} aria-hidden="true" />
+                      <span>{location.page.label}</span>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <Button
+              className="synapse-command-trigger" type="button" variant="outline" size="sm" onClick={openPalette}
+              aria-label="Find a page" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
+            >
+              <Search size={15} aria-hidden="true" />
+              <span>Find a page</span>
+              <kbd>Ctrl / ⌘ K</kbd>
+            </Button>
+          </header>
+        )}
         {children}
       </main>
-      {showBottomNav && <BottomNav onMenuOpen={() => setSidebarOpen(true)} />}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {showBottomNav && <BottomNav synapse={synapse} menuOpen={sidebarOpen} onMenuOpen={openSidebar} />}
+      {paletteOpen && <CommandPalette synapse={synapse} trigger={paletteTrigger} onClose={() => setPaletteOpen(false)} />}
       {aiSettingsOpen && <AISettingsModal onClose={() => setAISettingsOpen(false)} />}
       {gHint && (
         <div style={{
@@ -321,10 +396,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <span style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>D N P B T G A H</span>
         </div>
       )}
-      <OnboardingFlow />
-      <TaskReminders />
+      {!synapse && <OnboardingFlow />}
+      {!synapse && <TaskReminders />}
       {/* Hide on the note editor — its status bar occupies the same bottom-right corner */}
-      {!/^\/notes\/.+/.test(pathname) && (
+      {!synapse && !/^\/notes\/.+/.test(pathname) && (
         <div style={{
           position: 'fixed',
           // On mobile the BottomNav is 56px tall at bottom:0 with zIndex:60.

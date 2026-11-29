@@ -8,7 +8,7 @@
 // <main>: this is the one scrollable region content actually lives on.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{
+    <div className="synapse-surface synapse-auth" style={{
       height: '100dvh',
       overflowY: 'auto',
       overflowX: 'hidden',

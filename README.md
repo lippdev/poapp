@@ -1,3 +1,13 @@
+# Synapse — Collaborative Product Intelligence
+
+Synapse brings Notion product context into a workspace for product teams and their agents. It evolved from [Dotstell](https://github.com/dotstell/dotstell) and keeps its editor, internal tools and open-source license.
+
+Start with [the Synapse setup guide](docs/SYNAPSE.md). Notion access is read-only; the app does not create or edit Notion databases.
+
+The original Dotstell documentation and credits follow.
+
+---
+
 <div align="center">
 
 <br/>

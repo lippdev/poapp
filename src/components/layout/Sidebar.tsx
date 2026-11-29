@@ -1,18 +1,21 @@
 'use client'
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useState, useEffect, useSyncExternalStore, type RefObject } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   FileText, Bookmark, Users, CheckSquare, Network,
-  LayoutDashboard, LogOut, Search, ChevronLeft, ChevronRight, Tag, Menu, X, HelpCircle, ArrowLeftRight
+  LayoutDashboard, LogOut, Search, ChevronLeft, ChevronRight, Tag, X, HelpCircle, ArrowLeftRight
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { DotstellLogo, ConstellationIcon } from '@/components/brand/DotstellLogo'
 import { ThemePicker } from '@/components/ui/ThemePicker'
-import { useTheme, type ThemeId } from '@/hooks/useTheme'
+import { useTheme } from '@/hooks/useTheme'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
+import { SynapseSidebar } from './SynapseSidebar'
+import { WORKSPACE_HOME } from '@/lib/synapse/navigation'
 
 const NAV_ITEMS = [
+  { href: WORKSPACE_HOME, icon: LayoutDashboard, label: 'Synapse' },
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/notes',     icon: FileText,        label: 'Notes' },
   { href: '/people',    icon: Users,           label: 'People' },
@@ -30,32 +33,34 @@ interface TooltipState {
   top: number
 }
 
-const subscribeToHydration = () => () => {}
-const clientSnapshot = () => true
-const serverSnapshot = () => false
+interface SidebarProps {
+  synapse: boolean
+  onOpenPalette: () => void
+  mobileOpen: boolean
+  onMobileClose: () => void
+  sidebarTrigger: RefObject<HTMLButtonElement | null>
+}
 
-export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpen, onMobileClose }: {
-  onOpenPalette?: () => void
-  mobileOpen?: boolean
-  onMobileOpen?: () => void
-  onMobileClose?: () => void
-}) {
+export function Sidebar(props: SidebarProps) {
+  return props.synapse ? <SynapseSidebar {...props} /> : <LegacySidebar {...props} />
+}
+
+const noSubscription = () => () => {}
+const serverFalse = () => false
+
+function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose: closeDrawer }: SidebarProps) {
   const pathname  = usePathname()
-  const [collapsedPreference, setCollapsed] = useState<boolean | null>(null)
+  const savedCollapsed = useSyncExternalStore(noSubscription, () => localStorage.getItem('sidebar-collapsed') === 'true', serverFalse)
+  const [collapsedOverride, setCollapsed] = useState<boolean | null>(null)
+  const collapsed = collapsedOverride ?? savedCollapsed
   const [tooltip, setTooltip]     = useState<TooltipState | null>(null)
   const { theme, setTheme } = useTheme()
+  const isDesktop = useSyncExternalStore(noSubscription, () => '__TAURI__' in window, serverFalse)
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const { showBottomNav, showRail, isTouch, isShortViewport } = useBreakpoint()
-  const [mobileOpen, setMobileOpen] = useState(false)
   // Tablet portrait keeps the 64px rail; expanding it opens the full sidebar over the page.
   const [railOpen, setRailOpen] = useState(false)
-  const clientReady = useSyncExternalStore(subscribeToHydration, clientSnapshot, serverSnapshot)
-  const isMac = clientReady && /Mac|iPhone|iPad/.test(navigator.platform)
-  const isDesktop = clientReady && '__TAURI__' in window
-  if (clientReady && collapsedPreference === null) {
-    setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true')
-  }
-  const collapsed = collapsedPreference ?? false
+  const isMac = useSyncExternalStore(noSubscription, () => /Mac|iPhone|iPad/.test(navigator.platform), serverFalse)
 
   useEffect(() => {
     if (isDesktop) {
@@ -64,13 +69,6 @@ export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpe
       )
     }
   }, [isDesktop])
-
-  // Close mobile drawer on route change
-  const [mobilePath, setMobilePath] = useState(pathname)
-  if (mobilePath !== pathname) {
-    setMobilePath(pathname)
-    setMobileOpen(false)
-  }
 
   // The expanded rail closes on navigation and whenever the tablet rail itself goes away
   // (rotating to landscape). Reset during render, keyed on both, rather than in an effect:
@@ -99,7 +97,7 @@ export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpe
     // navigation can leave Next's router cache showing stale, still-authenticated content
     // until a manual reload forces a fresh server round-trip. Clicking sign out appeared
     // to do nothing until the user refreshed. A full page load guarantees a clean start.
-    window.location.href = '/auth/login'
+    window.location.assign(new URL('/auth/login', window.location.origin))
   }
 
   function showTip(e: React.MouseEvent<HTMLElement>, label: string) {
@@ -126,11 +124,6 @@ export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpe
   // surface instead, with a slimmer header, so every destination is reachable.
   const shortRail = railed && isShortViewport
 
-  // When controlled from outside (AppLayout), use the prop values; otherwise fall back to local state.
-  const isDrawerOpen = mobileOpenProp !== undefined ? mobileOpenProp : mobileOpen
-  const openDrawer   = onMobileOpen  ?? (() => setMobileOpen(true))
-  const closeDrawer  = onMobileClose ?? (() => setMobileOpen(false))
-
   // Compact tier only: navigation lives in a drawer behind the BottomNav's hamburger.
   // Medium and expanded both keep a persistent sidebar (rail or full) instead.
   if (showBottomNav) {
@@ -149,7 +142,7 @@ export function Sidebar({ onOpenPalette, mobileOpen: mobileOpenProp, onMobileOpe
         )}
 
         {/* Drawer */}
-        <aside style={{
+        <aside inert={!isDrawerOpen} style={{
           position: 'fixed', left: 0, top: 0,
           bottom: 'calc(var(--bottom-nav-h, 56px) + env(safe-area-inset-bottom))',
           zIndex: 49,
@@ -591,7 +584,7 @@ function SidebarIconBtn({ as, href, label, active, danger, children, onMouseEnte
     onMouseEnter(e)
   }
 
-  function handleLeave(e: React.MouseEvent<HTMLElement>) {
+  function handleLeave() {
     setHovered(false)
     onMouseLeave()
   }

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { WORKSPACE_HOME } from '@/lib/synapse/navigation'
 
 /**
  * Copy any auth cookies Supabase wrote during this request onto a different response.
@@ -93,12 +94,12 @@ export async function updateSession(request: NextRequest) {
   // reset-password and confirmed are /auth routes an authenticated user is meant to land
   // on — the recovery/signup-confirmation callback signs them in specifically so they can
   // see this page (set a new password, or the "email confirmed" success screen).
-  // Redirecting them to /dashboard on arrival (like any other already-authenticated visit
+  // Redirecting them to the workspace on arrival (like any other already-authenticated visit
   // to /auth/*) would skip that step entirely.
   const AUTHED_AUTH_ROUTES = ['/auth/reset-password', '/auth/confirmed']
   if (user && isAuthRoute && !AUTHED_AUTH_ROUTES.includes(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = WORKSPACE_HOME
     return withAuthCookies(NextResponse.redirect(url), supabaseResponse)
   }
 

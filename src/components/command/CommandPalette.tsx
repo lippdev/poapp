@@ -1,224 +1,183 @@
 'use client'
-import { useState, useEffect, useMemo, useRef } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Search, FileText, Users, Bookmark, CheckSquare, Network, LayoutDashboard, ArrowRight } from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
+import { searchWorkspacePages, withWorkspaceSelection, WORKSPACE_QUERY_KEY } from '@/lib/synapse/navigation'
 
 interface SearchResult {
   id: string
   _type: string
   _label: string
-  [key: string]: unknown
 }
 
-const TYPE_ICON: Record<string, React.ElementType> = {
-  note:     FileText,
-  person:   Users,
+const TYPE_ICON: Record<string, typeof FileText> = {
+  note: FileText,
+  person: Users,
   bookmark: Bookmark,
-  task:     CheckSquare,
-}
-
-const TYPE_COLOR: Record<string, string> = {
-  note:     'var(--primary)',
-  person:   '#10b981',
-  bookmark: '#f59e0b',
-  task:     '#ef4444',
+  task: CheckSquare,
 }
 
 const QUICK_ACTIONS = [
-  { label: 'Dashboard',    icon: LayoutDashboard, href: '/dashboard',  shortcut: 'G D' },
-  { label: 'Notes',        icon: FileText,        href: '/notes',      shortcut: 'G N' },
-  { label: 'People',       icon: Users,           href: '/people',     shortcut: 'G P' },
-  { label: 'Bookmarks',    icon: Bookmark,        href: '/bookmarks',  shortcut: 'G B' },
-  { label: 'Tasks',        icon: CheckSquare,     href: '/tasks',      shortcut: 'G T' },
-  { label: 'Graph',        icon: Network,         href: '/graph',      shortcut: 'G G' },
+  { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard', shortcut: 'G D' },
+  { label: 'Notes', icon: FileText, href: '/notes', shortcut: 'G N' },
+  { label: 'People', icon: Users, href: '/people', shortcut: 'G P' },
+  { label: 'Bookmarks', icon: Bookmark, href: '/bookmarks', shortcut: 'G B' },
+  { label: 'Tasks', icon: CheckSquare, href: '/tasks', shortcut: 'G T' },
+  { label: 'Graph', icon: Network, href: '/graph', shortcut: 'G G' },
 ]
 
 interface CommandPaletteProps {
-  open: boolean
+  synapse: boolean
+  trigger: RefObject<HTMLElement | null>
   onClose: () => void
 }
 
-export function CommandPalette({ open, onClose }: CommandPaletteProps) {
-  return open ? <OpenCommandPalette onClose={onClose} /> : null
-}
-
-function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
-  const router   = useRouter()
+export function CommandPalette({ synapse, trigger, onClose }: CommandPaletteProps) {
+  const router = useRouter()
   const pathname = usePathname()
-  const [query, setQuery]       = useState('')
+  const workspace = useSearchParams().get(WORKSPACE_QUERY_KEY)
+  const [query, setQuery] = useState('')
+  const [response, setResponse] = useState<{ query: string; results: SearchResult[] } | null>(null)
   const [selected, setSelected] = useState(0)
-  const inputRef  = useRef<HTMLInputElement>(null)
-  const listRef   = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const listId = useId()
   const debouncedQuery = useDebounce(query, 200)
-  const request = useMemo(() => ({ query: debouncedQuery }), [debouncedQuery])
-  const [search, setSearch] = useState<{ request: typeof request; results: SearchResult[] } | null>(null)
-  const canSearch = debouncedQuery.length >= 2
-  if (!canSearch && search) setSearch(null)
-  const results = canSearch ? search?.results ?? [] : []
-  const loading = canSearch && search?.request !== request
 
   useEffect(() => {
-    const timer = setTimeout(() => inputRef.current?.focus(), 50)
-    return () => clearTimeout(timer)
-  }, [])
-
-  useEffect(() => {
-    if (request.query.length < 2) return
-    const controller = new AbortController()
-    fetch(`/api/search?q=${encodeURIComponent(request.query)}`, { signal: controller.signal })
-      .then(r => r.json())
-      .then(d => {
-        if (!controller.signal.aborted) setSearch({ request, results: Array.isArray(d) ? d : [] })
+    if (synapse || debouncedQuery.trim().length < 2) return
+    const request = new AbortController()
+    fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`, { signal: request.signal })
+      .then(res => res.json())
+      .then(data => {
+        if (!request.signal.aborted) setResponse({ query: debouncedQuery, results: Array.isArray(data) ? data : [] })
       })
       .catch(() => {
-        if (!controller.signal.aborted) setSearch(previous => ({ request, results: previous?.results ?? [] }))
+        if (!request.signal.aborted) setResponse({ query: debouncedQuery, results: [] })
       })
-    return () => controller.abort()
-  }, [request])
+    return () => request.abort()
+  }, [synapse, debouncedQuery])
 
-  const items = query.length >= 2 ? results : QUICK_ACTIONS
+  const isContentSearch = !synapse && query.trim().length >= 2
+  const loading = isContentSearch && response?.query !== query
+  const items = synapse ? searchWorkspacePages(query) : isContentSearch ? (loading ? [] : (response?.results ?? [])) : QUICK_ACTIONS
+  const activeIndex = Math.min(selected, items.length - 1)
+  const activeId = activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
 
-  function navigate(href: string) { router.push(href); onClose() }
+  function navigate(href: string) {
+    onClose()
+    router.push(synapse ? withWorkspaceSelection(href, workspace) : href)
+  }
 
   function handleSelect(index: number) {
     const item = items[index]
     if (!item) return
-    if ('href' in item) { navigate(item.href as string); return }
-    const r = item as SearchResult
-
-    if (r._type === 'note')   { navigate(`/notes/${r.id}`);   return }
-    if (r._type === 'person') { navigate(`/people/${r.id}`);  return }
-
-    if (r._type === 'bookmark') {
+    if ('href' in item) { navigate(item.href); return }
+    if (item._type === 'note') { navigate(`/notes/${item.id}`); return }
+    if (item._type === 'person') { navigate(`/people/${item.id}`); return }
+    if (item._type === 'bookmark') {
       onClose()
       if (pathname === '/bookmarks') {
-        window.dispatchEvent(new CustomEvent('dotstell:bookmark-search', { detail: r._label }))
+        window.dispatchEvent(new CustomEvent('dotstell:bookmark-search', { detail: item._label }))
       } else {
-        // Pass search via sessionStorage — keeps the URL clean and out of browser history
-        sessionStorage.setItem('dotstell:bookmark-search', r._label)
+        sessionStorage.setItem('dotstell:bookmark-search', item._label)
         router.push('/bookmarks')
       }
       return
     }
-
     navigate('/dashboard')
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'ArrowDown')      { e.preventDefault(); setSelected(s => Math.min(s + 1, items.length - 1)) }
-    else if (e.key === 'ArrowUp')   { e.preventDefault(); setSelected(s => Math.max(s - 1, 0)) }
-    else if (e.key === 'Enter')     { e.preventDefault(); handleSelect(selected) }
-    else if (e.key === 'Escape')    { onClose() }
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (items.length) {
+        setSelected((activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length)
+      }
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      handleSelect(activeIndex)
+    }
   }
 
   useEffect(() => {
-    const el = listRef.current?.querySelector(`[data-index="${selected}"]`) as HTMLElement
-    el?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [activeId])
 
   return (
-    <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 998, backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }} />
-
-      <div style={{
-        position: 'fixed', top: '18%', left: '50%', transform: 'translateX(-50%)',
-        zIndex: 999, width: '100%', maxWidth: 580,
-        backgroundColor: 'var(--card)',
-        border: '1px solid var(--border)',
-        borderRadius: 14,
-        boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
-        overflow: 'hidden',
-      }}>
-        {/* Input row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
-          <Search size={17} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} />
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
+      <Dialog.Overlay className="app-command-overlay" />
+      <Dialog.Content
+        className="app-command"
+        aria-describedby={undefined}
+        onOpenAutoFocus={event => {
+          event.preventDefault()
+          inputRef.current?.focus()
+        }}
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          trigger.current?.focus()
+        }}
+      >
+        <Dialog.Title className="sr-only">{synapse ? 'Find a workspace page' : 'Command palette'}</Dialog.Title>
+        <div className="app-command-input-row">
+          <Search size={17} aria-hidden="true" />
           <input
             ref={inputRef}
             id="command-palette-search"
-            name="command-palette-search"
+            aria-label={synapse ? 'Find a workspace page' : 'Search or jump to'}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={activeId}
+            autoComplete="off"
             value={query}
-            onChange={e => { setQuery(e.target.value); setSelected(0) }}
+            onChange={event => { setQuery(event.target.value); setSelected(0) }}
             onKeyDown={handleKeyDown}
-            placeholder="Search or jump to..."
-            style={{
-              flex: 1, background: 'none', border: 'none', outline: 'none',
-              fontSize: 15, color: 'var(--foreground)',
-              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-            }}
+            placeholder={synapse ? 'Find a workspace page…' : 'Search or jump to…'}
           />
-          {loading && <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Searching...</span>}
-          <kbd style={{ fontSize: 11, color: 'var(--muted-foreground)', backgroundColor: 'var(--muted)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: 5 }}>ESC</kbd>
+          <Dialog.Close aria-label="Close command palette"><kbd>Esc</kbd></Dialog.Close>
         </div>
-
-        {/* Results */}
-        <div ref={listRef} style={{ maxHeight: 380, overflowY: 'auto', padding: '6px' }}>
-          <div style={{ padding: '4px 10px 6px', fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            {query.length >= 2 ? (results.length === 0 && !loading ? 'No results' : 'Results') : 'Quick navigation'}
-          </div>
-
-          {items.map((item, i) => {
-            const isResult   = '_type' in item
-            const isSelected = i === selected
-
-            if (isResult) {
-              const r     = item as SearchResult
-              const Icon  = TYPE_ICON[r._type] ?? FileText
-              const color = TYPE_COLOR[r._type] ?? 'var(--primary)'
+        <div className="app-command-results">
+          <p role="status">
+            {loading ? 'Searching…' : !items.length ? 'No results' : isContentSearch ? 'Search results' : 'Quick navigation'}
+          </p>
+          <div ref={listRef} id={listId} role="listbox" aria-label={isContentSearch ? 'Search results' : 'Pages'}>
+            {items.map((item, index) => {
+              const isResult = '_type' in item
+              const Icon = isResult ? (TYPE_ICON[item._type] ?? FileText) : item.icon
+              const isSelected = index === activeIndex
               return (
-                <button key={`${r._type}-${r.id}`} type="button" data-index={i}
-                  onClick={() => handleSelect(i)} onMouseEnter={() => setSelected(i)}
-                  style={{
-                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '9px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                    backgroundColor: isSelected ? 'var(--accent)' : 'transparent',
-                    textAlign: 'left', transition: 'background 0.1s',
-                  }}
+                <button
+                  key={isResult ? `${item._type}-${item.id}` : item.href}
+                  id={`${listId}-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  tabIndex={-1}
+                  onMouseEnter={() => setSelected(index)}
+                  onClick={() => handleSelect(index)}
                 >
-                  <div style={{ width: 28, height: 28, borderRadius: 7, backgroundColor: color + '22', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Icon size={14} style={{ color }} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r._label}</p>
-                    <p style={{ fontSize: 11, color: 'var(--muted-foreground)', margin: 0, textTransform: 'capitalize' }}>{r._type}</p>
-                  </div>
-                  {isSelected && <ArrowRight size={13} style={{ color: 'var(--primary)' }} />}
+                  <span className="app-command-icon"><Icon size={15} aria-hidden="true" /></span>
+                  <span className="app-command-label">
+                    <span>{isResult ? item._label : item.label}</span>
+                    {isResult && <small>{item._type}</small>}
+                  </span>
+                  {'shortcut' in item ? <kbd>{item.shortcut}</kbd> : isSelected && <ArrowRight size={15} aria-hidden="true" />}
                 </button>
               )
-            }
-
-            const action = item as typeof QUICK_ACTIONS[0]
-            const Icon   = action.icon
-            return (
-              <button key={action.href} type="button" data-index={i}
-                onClick={() => handleSelect(i)} onMouseEnter={() => setSelected(i)}
-                style={{
-                  width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '9px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                  backgroundColor: isSelected ? 'var(--accent)' : 'transparent',
-                  textAlign: 'left', transition: 'background 0.1s',
-                }}
-              >
-                <div style={{ width: 28, height: 28, borderRadius: 7, backgroundColor: 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Icon size={14} style={{ color: 'var(--muted-foreground)' }} />
-                </div>
-                <span style={{ fontSize: 13, color: 'var(--foreground)', flex: 1 }}>{action.label}</span>
-                <kbd style={{ fontSize: 10, color: 'var(--muted-foreground)', backgroundColor: 'var(--muted)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: 5 }}>{action.shortcut}</kbd>
-              </button>
-            )
-          })}
+            })}
+          </div>
         </div>
-
-        {/* Footer */}
-        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', display: 'flex', gap: 16, alignItems: 'center' }}>
-          {[['↑↓', 'navigate'], ['↵', 'select'], ['esc', 'close']].map(([key, label]) => (
-            <span key={key} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: 'var(--muted-foreground)' }}>
-              <kbd style={{ backgroundColor: 'var(--muted)', border: '1px solid var(--border)', padding: '1px 6px', borderRadius: 4, fontSize: 11, color: 'var(--secondary-foreground)' }}>{key}</kbd>
-              {label}
-            </span>
-          ))}
+        <div className="app-command-footer" aria-hidden="true">
+          <span><kbd>↑ ↓</kbd> Navigate</span>
+          <span><kbd>↵</kbd> Open</span>
         </div>
-      </div>
-    </>
+      </Dialog.Content>
+    </Dialog.Root>
   )
 }

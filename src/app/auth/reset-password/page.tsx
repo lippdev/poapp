@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { validatePassword } from '@/lib/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DotstellLogo } from '@/components/brand/DotstellLogo'
+import { SynapseLogo } from '@/components/brand/SynapseLogo'
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState('')
@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-[var(--background)]">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8 gap-2">
-          <DotstellLogo size="lg" showTagline />
+          <SynapseLogo size={38} />
         </div>
 
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6">
@@ -57,8 +57,8 @@ export default function ResetPasswordPage() {
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
                 Your password has been changed successfully.
               </p>
-              <Link href="/dashboard" className="text-[var(--primary)] underline underline-offset-2 text-sm">
-                Continue to dashboard
+              <Link href="/workspace" className="text-[var(--primary)] underline underline-offset-2 text-sm">
+                Continue to workspace
               </Link>
             </div>
           ) : sessionReady === false ? (

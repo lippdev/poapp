@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./synapse.css";
 
 /* ══════════════════════════════════════════════════════
    THEME SYSTEM — all inside @layer base so Tailwind v4

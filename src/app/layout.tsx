@@ -2,20 +2,15 @@ import type { Metadata, Viewport } from 'next'
 import { cookies } from 'next/headers'
 import './globals.css'
 import { Toaster } from 'sonner'
-import { Analytics } from '@vercel/analytics/next'
 import { ChunkErrorReload } from '@/components/ChunkErrorReload'
 
 export const metadata: Metadata = {
-  title: 'Dotstell — Connect your knowledge',
-  description: 'A personal knowledge graph and memory platform — connect your notes, people, tasks and bookmarks.',
-  authors: [{ name: 'Dotstell', url: 'https://dotstell.com' }],
+  title: { default: 'Synapse', template: '%s · Synapse' },
+  description: 'A workspace for product management, knowledge, and automation.',
+  authors: [{ name: 'Dotstell contributors', url: 'https://github.com/dotstell/dotstell' }],
   icons: {
-    icon: [
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-192x192.png', type: 'image/png', sizes: '192x192' },
-    ],
-    shortcut: '/favicon-192x192.png',
-    apple: '/apple-touch-icon.png',
+    icon: { url: '/synapse.svg', type: 'image/svg+xml' },
+    apple: '/synapse-touch-icon.png',
   },
 }
 
@@ -64,16 +59,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         {/* Sync colorScheme and handle first-visit (no cookie yet) before paint */}
         <script dangerouslySetInnerHTML={{ __html: syncScript }} />
-        {/* Google Fonts — editor font picker */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Georgia&family=Merriweather:ital,wght@0,400;1,300&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&family=Fira+Code&family=Source+Code+Pro&family=Caveat:wght@400;600&family=Indie+Flower&family=Kalam:wght@300;400&family=Patrick+Hand&family=Architects+Daughter&family=Nunito:wght@400;600&family=Poppins:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
       </head>
       <body>
         {children}
         <ChunkErrorReload />
         <Toaster position="bottom-right" richColors />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

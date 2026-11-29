@@ -1,0 +1,195 @@
+.synapse-notion {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.synapse-notion :is(h2, h3, h4, strong) {
+  font-weight: 600;
+}
+
+.synapse-notion h2 {
+  font-size: 1rem;
+}
+
+.synapse-notion :is(button, select, summary, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.synapse-notion-header,
+.synapse-notion-block {
+  padding: 0.875rem clamp(0.75rem, 2.5vw, 1.125rem);
+}
+
+.synapse-notion-header,
+.synapse-notion-row,
+.synapse-notion-title,
+.synapse-notion-actions,
+.synapse-notion-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.synapse-notion-header {
+  gap: 0.75rem;
+}
+
+.synapse-notion-icon {
+  display: grid;
+  flex: none;
+  width: 2.375rem;
+  height: 2.375rem;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary);
+}
+
+.synapse-notion-intro {
+  flex: 1 1 12rem;
+}
+
+.synapse-notion-title > span {
+  gap: 0.25rem;
+}
+
+.synapse-notion-block {
+  border-top: 1px solid var(--border);
+}
+
+.synapse-notion-muted,
+.synapse-notion-count {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.synapse-notion-count {
+  margin-inline-start: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.synapse-notion-stack {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.synapse-notion-list {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.synapse-notion-list > li {
+  padding: 0.625rem 0.75rem;
+}
+
+.synapse-notion-list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.synapse-notion-row {
+  justify-content: space-between;
+}
+
+.synapse-notion-row > div:first-child {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.synapse-notion-confirm {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.synapse-notion-feedback {
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.synapse-notion > .synapse-notion-feedback {
+  margin: 0 0.75rem 0.75rem;
+}
+
+.synapse-notion-feedback code {
+  font-size: 0.75rem;
+  color: var(--destructive);
+}
+
+.synapse-notion-split {
+  align-items: end;
+}
+
+.synapse-notion-split > :is(label, .synapse-notion-control) {
+  flex: 1 1 13rem;
+}
+
+.synapse-notion-split > button {
+  min-height: 2.375rem;
+}
+
+.synapse-notion label,
+.synapse-notion-control {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.synapse-notion-select {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--input);
+  color: var(--foreground);
+}
+
+.synapse-notion-editor {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.synapse-notion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.625rem;
+}
+
+.synapse-notion-editor details {
+  border-top: 1px solid var(--border);
+}
+
+.synapse-notion-editor summary {
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+
+.synapse-notion-editor summary ~ * + * {
+  margin-top: 0.5rem;
+}
+
+@media (pointer: coarse) {
+  .synapse-notion-select,
+  .synapse-notion-split > button,
+  .synapse-notion-editor summary {
+    min-height: 44px;
+  }
+}

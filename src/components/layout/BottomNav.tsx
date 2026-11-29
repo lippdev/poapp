@@ -2,6 +2,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, FileText, Bookmark, CheckSquare, Users, Menu } from 'lucide-react'
+import { WORKSPACE_BOTTOM_NAV, workspacePageIsActive } from '@/lib/synapse/navigation'
+import { WorkspaceLink } from './WorkspaceLink'
 
 const NAV_ITEMS = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', exact: true  },
@@ -11,21 +13,28 @@ const NAV_ITEMS = [
   { href: '/people',    icon: Users,           label: 'People',    exact: false },
 ]
 
-export function BottomNav({ onMenuOpen }: { onMenuOpen?: () => void }) {
+export function BottomNav({ synapse, menuOpen, onMenuOpen }: {
+  synapse: boolean
+  menuOpen: boolean
+  onMenuOpen: (event: React.MouseEvent<HTMLButtonElement>) => void
+}) {
   const pathname = usePathname()
+  const items = synapse ? WORKSPACE_BOTTOM_NAV : NAV_ITEMS
+  const NavLink = synapse ? WorkspaceLink : Link
 
   return (
-    <nav className="bottom-nav" style={{
+    <nav aria-label="Quick navigation" className="bottom-nav" style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 60,
       minHeight: 56, paddingBottom: 'env(safe-area-inset-bottom)',
       backgroundColor: 'var(--card)',
       borderTop: '1px solid var(--border)',
       display: 'flex', alignItems: 'stretch',
     }}>
-      {onMenuOpen && (
-        <button
+      <button
           type="button"
-          aria-label="Open menu"
+          aria-label={synapse ? 'Open navigation' : 'Open menu'}
+          aria-haspopup={synapse ? 'dialog' : undefined}
+          aria-expanded={menuOpen}
           onClick={onMenuOpen}
           style={{
             flex: 1,
@@ -42,13 +51,14 @@ export function BottomNav({ onMenuOpen }: { onMenuOpen?: () => void }) {
           <Menu size={20} />
           <span style={{ fontSize: 10, fontWeight: 400, lineHeight: 1 }}>Menu</span>
         </button>
-      )}
-      {NAV_ITEMS.map(({ href, icon: Icon, label, exact }) => {
-        const active = exact ? pathname === href : pathname.startsWith(href)
+      {items.map(item => {
+        const { href, icon: Icon, label } = item
+        const active = synapse ? workspacePageIsActive(pathname, href) : ('exact' in item && item.exact ? pathname === href : pathname.startsWith(href))
         return (
-          <Link
+          <NavLink
             key={href}
             href={href}
+            aria-current={active ? 'page' : undefined}
             style={{
               flex: 1,
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -61,7 +71,7 @@ export function BottomNav({ onMenuOpen }: { onMenuOpen?: () => void }) {
           >
             <Icon size={20} />
             <span style={{ fontSize: 10, fontWeight: active ? 600 : 400, lineHeight: 1 }}>{label}</span>
-          </Link>
+          </NavLink>
         )
       })}
     </nav>
