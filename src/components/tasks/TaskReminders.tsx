@@ -27,7 +27,7 @@ async function requestPermission(): Promise<boolean> {
 
 function fireNotification(taskId: string, title: string, minutesLeft: number) {
   const body = minutesLeft <= 1
-    ? 'This task is due now!'
+    ? 'O prazo desta tarefa termina agora!'
     : `Due in ${minutesLeft} minute${minutesLeft === 1 ? '' : 's'}`
 
   // Browser notification (if permission granted)
@@ -40,7 +40,7 @@ function fireNotification(taskId: string, title: string, minutesLeft: number) {
   toast.warning(`⏰ ${title}`, {
     description: body,
     duration: 8000,
-    action: { label: 'View tasks', onClick: () => window.location.href = '/tasks' },
+    action: { label: 'Ver tarefas', onClick: () => window.location.href = '/tasks' },
   })
 }
 
@@ -67,7 +67,7 @@ export function TaskReminders() {
         let changed  = false
 
         for (const task of tasks) {
-          if (task.status === 'done') continue
+          if (task.status === 'concluídas') continue
           if (!task.due_date) continue
           const due = new Date(task.due_date).getTime()
           const diff = due - now
@@ -75,7 +75,7 @@ export function TaskReminders() {
           // Within reminder window and not yet notified
           if (diff >= 0 && diff <= REMIND_WINDOW && !notified.has(task.id)) {
             const minutesLeft = Math.round(diff / 60_000)
-            fireNotification(task.id, task.title || 'Untitled task', minutesLeft)
+            fireNotification(task.id, task.title || 'Tarefa sem título', minutesLeft)
             notified.add(task.id)
             changed = true
           }
@@ -85,7 +85,7 @@ export function TaskReminders() {
           // toast fired twice, and not suppressed by the earlier REMIND_WINDOW check.
           const overdueKey = `${task.id}-overdue`
           if (diff < 0 && diff > -2 * 60_000 && !notified.has(overdueKey)) {
-            fireNotification(task.id, task.title || 'Untitled task', 0)
+            fireNotification(task.id, task.title || 'Tarefa sem título', 0)
             notified.add(overdueKey)
             changed = true
           }

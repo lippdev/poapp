@@ -70,7 +70,7 @@ export function useAccurateDictation(opts: {
     queueRef.current = queueRef.current.then(async () => {
       const { target, lang } = optsRef.current
       try {
-        if (!target) throw new Error('Choose a speech service first.')
+        if (!target) throw new Error('Escolha primeiro um serviço de transcrição.')
         const options = { language: languageCode(lang), prompt: contextRef.current, signal: abortRef.current?.signal }
         let raw: string
         try {
@@ -87,7 +87,7 @@ export function useAccurateDictation(opts: {
         }
       } catch (err) {
         if (abortRef.current?.signal.aborted || !aliveRef.current) return
-        const message = err instanceof Error ? err.message : 'Transcription failed.'
+        const message = err instanceof Error ? err.message : 'Não foi possível transcrever.'
         setError(message)
         if (isKeyProblem(message)) { wantRef.current = false; setListening(false); release() }
       } finally {
@@ -108,7 +108,7 @@ export function useAccurateDictation(opts: {
   const start = useCallback(async () => {
     if (wantRef.current || startingRef.current || !canRecord()) return
     if (!optsRef.current.target) {
-      setError('High accuracy needs a speech key. Add an OpenAI, Groq or Gemini key in AI settings, or in the recording box of the Meeting assistant.')
+      setError('O modo de alta precisão precisa de uma chave. Adicione uma chave da OpenAI, Groq ou Gemini nas configurações de IA ou na área de gravação do assistente de reunião.')
       return
     }
     setError(null)
@@ -119,7 +119,7 @@ export function useAccurateDictation(opts: {
     } catch (err) {
       startingRef.current = false
       const denied = err instanceof DOMException && (err.name === 'NotAllowedError' || err.name === 'SecurityError')
-      setError(denied ? 'Microphone access is blocked. Allow it for this site in your browser settings, then try again.' : 'No microphone was found.')
+      setError(denied ? 'O acesso ao microfone está bloqueado. Permita o acesso a este site nas configurações do navegador e tente novamente.' : 'Nenhum microfone encontrado.')
       return
     }
     startingRef.current = false
@@ -201,6 +201,6 @@ export function useAccurateDictation(opts: {
   return {
     supported, listening, speaking, error, start, stop,
     /** Shown in the bar: what is happening to the audio. */
-    interim: pending > 0 ? 'Transcribing…' : speaking ? 'Listening…' : '',
+    interim: pending > 0 ? 'Transcrevendo…' : speaking ? 'Ouvindo…' : '',
   }
 }

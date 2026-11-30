@@ -18,41 +18,41 @@ interface EventRow { tool: string; at: string }
 type SetupTab = 'claude-code' | 'codex' | 'cursor' | 'claude-desktop'
 
 const EXPIRY_CHOICES = [
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days (recommended)' },
-  { days: 180, label: '180 days' },
-  { days: 365, label: '1 year' },
+  { days: 30, label: '30 dias' },
+  { days: 90, label: '90 dias (recomendado)' },
+  { days: 180, label: '180 dias' },
+  { days: 365, label: '1 ano' },
 ]
 
 const EXAMPLE_QUESTIONS = [
-  'Use dotstell to list my 5 most recent notes.',
-  'Use dotstell to search my notes for [a word] and tell me the titles.',
-  'Read my note called [title] and summarise it in 3 bullets.',
-  'List my notebooks and how many notes each has.',
-  'What tags do I use most?',
-  'Show my open tasks and which are due soonest.',
-  'List my meeting notes, then read the latest and give me its decisions and action items.',
-  'Search my bookmarks for [a word].',
-  'Who is [a person] in my people, and which notes are linked to them?',
-  'What is linked to my note called [title]?',
+  'Use o Dotstell para listar minhas 5 notas mais recentes.',
+  'Use o Dotstell para buscar [uma palavra] nas minhas notas e me dizer os títulos.',
+  'Leia a nota [título] e resuma em 3 tópicos.',
+  'Liste meus cadernos e quantas notas há em cada um.',
+  'Quais etiquetas mais uso?',
+  'Mostre minhas tarefas em aberto e quais vencem primeiro.',
+  'Liste minhas notas de reunião e leia a mais recente. Mostre as decisões e as próximas ações.',
+  'Busque [uma palavra] nos meus favoritos.',
+  'Quem é [pessoa] nos meus contatos e quais notas estão vinculadas a ela?',
+  'O que está vinculado à minha nota [título]?',
 ]
 
 const TOOL_LABELS: Record<string, string> = {
-  search_notes: 'Searched notes', get_note: 'Read a note', recent_notes: 'Listed recent notes', list_meetings: 'Listed meetings',
-  search_bookmarks: 'Searched bookmarks', list_notebooks: 'Listed notebooks', list_tags: 'Listed tags', notes_by_tag: 'Listed notes by tag or notebook', get_links: 'Read links',
-  list_tasks: 'Listed tasks', list_people: 'Listed people', get_person: 'Read a person',
+  search_notes: 'Buscou notas', get_note: 'Leu uma nota', recent_notes: 'Listou notas recentes', list_meetings: 'Listou reuniões',
+  search_bookmarks: 'Buscou favoritos', list_notebooks: 'Listou cadernos', list_tags: 'Listou etiquetas', notes_by_tag: 'Listou notas por etiqueta ou caderno', get_links: 'Leu vínculos',
+  list_tasks: 'Listou tarefas', list_people: 'Listou pessoas', get_person: 'Leu um contato',
 }
 
 function ago(iso: string | null): string {
-  if (!iso) return 'never'
+  if (!iso) return 'nunca'
   const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (seconds < 60) return 'just now'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`
-  return `${Math.floor(seconds / 86_400)} days ago`
+  if (seconds < 60) return 'agora mesmo'
+  if (seconds < 3600) return `há ${Math.floor(seconds / 60)} min`
+  if (seconds < 86_400) return `há ${Math.floor(seconds / 3600)} h`
+  return `há ${Math.floor(seconds / 86_400)} ${seconds < 172_800 ? 'dia' : 'dias'}`
 }
 
-const dateOnly = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+const dateOnly = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { year: 'numeric', month: 'short', day: 'numeric' })
 
 function status(token: TokenRow): 'active' | 'revoked' | 'expired' {
   if (token.revoked_at) return 'revoked'
@@ -77,17 +77,17 @@ http_headers = { Authorization = "Bearer ${token}" }`
 }
 
 const SETUP_HELP: Record<SetupTab, string> = {
-  'claude-code': 'Run this once in a terminal.',
-  codex: 'Add this to ~/.codex/config.toml. The Codex desktop app, CLI and IDE extension all read that file.',
-  cursor: 'Add this to .cursor/mcp.json (or Settings, MCP).',
-  'claude-desktop': 'Add this to claude_desktop_config.json. Needs Node.js; mcp-remote connects Claude Desktop to remote servers.',
+  'claude-code': 'Execute este comando uma vez no terminal.',
+  codex: 'Adicione a ~/.codex/config.toml. O aplicativo, a CLI e a extensão de IDE do Codex leem esse arquivo.',
+  cursor: 'Adicione a .cursor/mcp.json (ou abra Settings → MCP).',
+  'claude-desktop': 'Adicione a claude_desktop_config.json. Requer Node.js; mcp-remote conecta o Claude Desktop a servidores remotos.',
 }
 
 const CONNECT_GUIDES: { tool: string; steps: string }[] = [
-  { tool: 'Codex (desktop app, CLI, IDE extension)', steps: 'Open ~/.codex/config.toml (on Windows: C:\\Users\\<you>\\.codex\\config.toml), paste the Codex snippet at the end, save, and restart Codex. All three share that file.' },
-  { tool: 'Claude Code', steps: 'Run the Claude Code command in a terminal once. Then start a new session; /mcp lists dotstell as connected.' },
-  { tool: 'Cursor', steps: 'Paste the Cursor snippet into .cursor/mcp.json (or Settings, MCP, Add server), then reload Cursor.' },
-  { tool: 'Claude Desktop', steps: 'Install Node.js, paste the Claude Desktop snippet into claude_desktop_config.json (Settings, Developer, Edit config), then quit and reopen the app.' },
+  { tool: 'Codex (aplicativo, CLI, extensão de IDE)', steps: 'Abra ~/.codex/config.toml (no Windows: C:\\Users\\<usuário>\\.codex\\config.toml), cole a configuração no fim, salve e reinicie o Codex. As três versões leem esse arquivo.' },
+  { tool: 'Claude Code', steps: 'Execute o comando do Claude Code uma vez no terminal. Abra uma nova sessão e use /mcp para confirmar a conexão com dotstell.' },
+  { tool: 'Cursor', steps: 'Cole o trecho em .cursor/mcp.json (ou em Settings → MCP → Add server) e reinicie o Cursor.' },
+  { tool: 'Claude Desktop', steps: 'Instale o Node.js e cole o trecho em claude_desktop_config.json (Settings → Developer → Edit config). Feche e abra o Claude Desktop.' },
 ]
 
 interface LoadResult { tokens: TokenRow[]; notSetUp: boolean; error: string | null }
@@ -97,10 +97,10 @@ async function loadTokens(): Promise<LoadResult> {
     const res = await fetch('/api/mcp-tokens')
     const data = await res.json().catch(() => ({}))
     if (res.status === 503 && data.notSetUp) return { tokens: [], notSetUp: true, error: null }
-    if (!res.ok) throw new Error(data.error ?? 'Could not load your tokens.')
+    if (!res.ok) throw new Error('Não foi possível carregar seus tokens.')
     return { tokens: data, notSetUp: false, error: null }
   } catch (err) {
-    return { tokens: [], notSetUp: false, error: err instanceof Error ? err.message : 'Could not load your tokens.' }
+    return { tokens: [], notSetUp: false, error: err instanceof Error ? err.message : 'Não foi possível carregar seus tokens.' }
   }
 }
 
@@ -154,12 +154,12 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
     try {
       const res = await fetch('/api/mcp-tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name.trim(), days }) })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error ?? 'Could not create the token.')
+      if (!res.ok) throw new Error('Não foi possível criar o token.')
       setFresh({ token: data.token, name: data.name })
       setName('')
       await load()
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Could not create the token.')
+      setCreateError(err instanceof Error ? err.message : 'Não foi possível criar o token.')
     } finally {
       setCreating(false)
     }
@@ -170,12 +170,12 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
     const token = tokens?.find(t => t.id === id)
     const wasActive = !!token && status(token) === 'active'
     const res = await fetch(`/api/mcp-tokens/${id}`, { method: 'DELETE' })
-    if (!res.ok) { setLoadError('Could not update that token. Try again.'); return }
+    if (!res.ok) { setLoadError('Não foi possível atualizar o token. Tente novamente.'); return }
     setLoadError(null)
     if (fresh && token?.prefix === fresh.token.slice(0, 8)) setFresh(null)
     setNotice(wasActive
-      ? `Revoked “${token?.name}”. Any tool using it is refused from now on.`
-      : `Removed “${token?.name}”.`)
+      ? `“${token?.name}” foi revogado. Nenhuma ferramenta pode mais usar esse token.`
+      : `“${token?.name}” foi removido.`)
     setTimeout(() => setNotice(null), 8000)
     await load()
   }
@@ -223,27 +223,27 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
               {t.name} <span style={small}>{t.prefix}…</span>
             </p>
             <p style={{ margin: '2px 0 0', ...small }}>
-              {isActive ? `Expires ${dateOnly(t.expires_at)}` : s === 'expired' ? `Expired ${dateOnly(t.expires_at)}` : `Revoked ${ago(t.revoked_at)}`}
-              {' · '}last used {ago(t.last_used_at)}{' · '}{t.use_count} {Number(t.use_count) === 1 ? 'request' : 'requests'}
+              {isActive ? `Vence em ${dateOnly(t.expires_at)}` : s === 'expired' ? `Venceu em ${dateOnly(t.expires_at)}` : `Revogado ${ago(t.revoked_at)}`}
+              {' · '}último uso {ago(t.last_used_at)}{' · '}{t.use_count} {Number(t.use_count) === 1 ? 'solicitação' : 'solicitações'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-            <button type="button" onClick={() => toggleActivity(t.id)} aria-expanded={openActivity === t.id} style={ghost}><Activity size={12} /> Activity</button>
+            <button type="button" onClick={() => toggleActivity(t.id)} aria-expanded={openActivity === t.id} style={ghost}><Activity size={12} /> Atividade</button>
             {confirming === t.id ? (
               <>
-                <button type="button" onClick={() => revoke(t.id)} style={{ ...ghost, borderColor: 'var(--destructive, #ef4444)', color: 'var(--destructive, #ef4444)' }}>{isActive ? 'Yes, revoke' : 'Yes, remove'}</button>
-                <button type="button" onClick={() => setConfirming(null)} style={ghost}>Keep</button>
+                <button type="button" onClick={() => revoke(t.id)} style={{ ...ghost, borderColor: 'var(--destructive, #ef4444)', color: 'var(--destructive, #ef4444)' }}>{isActive ? 'Sim, revogar' : 'Sim, remover'}</button>
+                <button type="button" onClick={() => setConfirming(null)} style={ghost}>Manter</button>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirming(t.id)} style={ghost}><Trash2 size={12} /> {isActive ? 'Revoke' : 'Remove'}</button>
+              <button type="button" onClick={() => setConfirming(t.id)} style={ghost}><Trash2 size={12} /> {isActive ? 'Revogar' : 'Remover'}</button>
             )}
           </div>
         </div>
         {openActivity === t.id && (
           <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-            {rows === 'loading' && <p style={small}>Loading…</p>}
-            {rows === 'error' && <p style={small}>Could not load the activity.</p>}
-            {Array.isArray(rows) && rows.length === 0 && <p style={small}>Not used yet. What was read is never recorded, only which tool ran and when.</p>}
+            {rows === 'loading' && <p style={small}>Carregando…</p>}
+            {rows === 'error' && <p style={small}>Não foi possível carregar a atividade.</p>}
+            {Array.isArray(rows) && rows.length === 0 && <p style={small}>Ainda sem uso. O histórico registra apenas qual ferramenta foi executada e quando, sem guardar o conteúdo lido.</p>}
             {Array.isArray(rows) && rows.length > 0 && (
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: 140, overflowY: 'auto' }}>
                 {rows.map((e, i) => <li key={i} style={{ ...small, display: 'flex', justifyContent: 'space-between' }}><span>{TOOL_LABELS[e.tool] ?? e.tool}</span><span>{ago(e.at)}</span></li>)}
@@ -274,43 +274,41 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
               <Plug size={16} color="var(--primary)" />
             </div>
             <div>
-              <p id="connect-ai-title" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>Connect AI tools (MCP server)</p>
-              <p style={{ margin: 0, ...small }}>Let Codex, Claude and other AI tools read your notes</p>
+              <p id="connect-ai-title" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>Conectar ferramentas de IA (servidor MCP)</p>
+              <p style={{ margin: 0, ...small }}>Permita que Codex, Claude e outras ferramentas de IA leiam suas notas</p>
             </div>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 4 }}><X size={15} /></button>
+          <button type="button" aria-label="Fechar" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 4 }}><X size={15} /></button>
         </div>
 
         <div style={{ ...card, display: 'flex', gap: 10, marginBottom: 14 }}>
           <ShieldCheck size={16} color="var(--primary)" style={{ flexShrink: 0, marginTop: 1 }} />
           <p style={{ margin: 0, ...small }}>
-            Tokens are <strong>read-only</strong>: a connected tool can search and read your notes, bookmarks, notebooks, tags, tasks, people, links and meetings, but cannot change or delete anything.
-            Each token expires, and you can revoke it at any time. Only a fingerprint of the token is kept, so it is shown once. Treat it like a password.
-            Note text is shared with the tool you connect, and with the AI service behind it.
+            Os tokens são de <strong>somente leitura</strong>: ferramentas conectadas podem buscar e ler suas notas, favoritos, cadernos, etiquetas, tarefas, pessoas, vínculos e reuniões, sem alterar ou excluir nada. Os tokens expiram e você pode revogá-los a qualquer momento. Só é guardado um identificador derivado do token, por isso ele é exibido uma vez. Trate-o como uma senha. O texto das notas é compartilhado com a ferramenta conectada e com o serviço de IA que ela usa.
           </p>
         </div>
 
         {notSetUp && (
           <div role="alert" style={{ ...card, display: 'flex', gap: 8, marginBottom: 14, borderColor: 'var(--destructive, #ef4444)' }}>
             <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} color="var(--destructive, #ef4444)" />
-            <p style={{ margin: 0, ...small }}>This server has not been set up for MCP yet. The database needs <code>supabase/migrations/012_mcp.sql</code> (see docs/MCP.md).</p>
+            <p style={{ margin: 0, ...small }}>Este servidor ainda não está configurado para MCP. O banco de dados precisa de <code>supabase/migrations/012_mcp.sql</code> (consulte docs/MCP.md).</p>
           </div>
         )}
 
         {!notSetUp && (
-          <section aria-label="New token" style={{ marginBottom: 16 }}>
-            <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>New token</p>
+          <section aria-label="Novo token" style={{ marginBottom: 16 }}>
+            <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Novo token</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <input
-                aria-label="Token name"
-                placeholder="Name, for example Claude Code on my laptop"
+                aria-label="Nome do token"
+                placeholder="Nome, por exemplo: Claude Code no meu notebook"
                 maxLength={60}
                 value={name}
                 onChange={e => setName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && name.trim() && !creating) create() }}
                 style={{ ...input, flex: '1 1 220px', width: 'auto' }}
               />
-              <select aria-label="Expires after" value={days} onChange={e => setDays(Number(e.target.value))} style={{ ...input, width: 'auto', flex: '0 0 auto' }}>
+              <select aria-label="Expira após" value={days} onChange={e => setDays(Number(e.target.value))} style={{ ...input, width: 'auto', flex: '0 0 auto' }}>
                 {EXPIRY_CHOICES.map(c => <option key={c.days} value={c.days}>{c.label}</option>)}
               </select>
               <button
@@ -319,7 +317,7 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
                 disabled={!name.trim() || creating}
                 style={{ padding: '8px 14px', borderRadius: 8, border: 'none', backgroundColor: 'var(--primary)', color: 'white', fontSize: 13, fontWeight: 700, cursor: !name.trim() || creating ? 'default' : 'pointer', opacity: !name.trim() || creating ? 0.55 : 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
-                {creating ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <KeyRound size={13} />} Create token
+                {creating ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <KeyRound size={13} />} Criar token
               </button>
             </div>
             {createError && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--destructive, #ef4444)' }}>{createError}</p>}
@@ -327,15 +325,15 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
         )}
 
         {fresh && (
-          <section aria-label="Your new token" style={{ ...card, marginBottom: 16, borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)' }}>
-            <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Your token for &ldquo;{fresh.name}&rdquo;</p>
-            <p style={{ margin: '0 0 8px', ...small }}>Copy it now. For your security it cannot be shown again; if you lose it, revoke it and make a new one.</p>
+          <section aria-label="Seu novo token" style={{ ...card, marginBottom: 16, borderColor: 'color-mix(in srgb, var(--primary) 45%, transparent)' }}>
+            <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Seu token para &ldquo;{fresh.name}&rdquo;</p>
+            <p style={{ margin: '0 0 8px', ...small }}>Copie agora. Por segurança, o token não será exibido novamente. Se perdê-lo, revogue-o e crie outro.</p>
             <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', marginBottom: 12 }}>
               <pre aria-label="Token" style={{ ...code, flex: 1 }}>{fresh.token}</pre>
-              <button type="button" onClick={() => copy('token', fresh.token)} style={ghost}>{copied === 'token' ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button>
+              <button type="button" onClick={() => copy('token', fresh.token)} style={ghost}>{copied === 'token' ? <><Check size={12} /> Copiado</> : <><Copy size={12} /> Copiar</>}</button>
             </div>
 
-            <div role="tablist" aria-label="Tool to connect" style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+            <div role="tablist" aria-label="Ferramenta a conectar" style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
               {([['claude-code', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['claude-desktop', 'Claude Desktop']] as const).map(([key, label]) => (
                 <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
                   style={{ ...ghost, backgroundColor: tab === key ? 'color-mix(in srgb, var(--primary) 18%, transparent)' : 'transparent', borderColor: tab === key ? 'var(--primary)' : 'var(--border)', fontWeight: tab === key ? 700 : 500 }}>
@@ -345,24 +343,24 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 }}>
               <p style={{ margin: 0, ...small }}>{SETUP_HELP[tab]}</p>
-              <button type="button" onClick={() => copy('setup', setupText(tab, url, fresh.token))} style={{ ...ghost, flexShrink: 0 }}>{copied === 'setup' ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button>
+              <button type="button" onClick={() => copy('setup', setupText(tab, url, fresh.token))} style={{ ...ghost, flexShrink: 0 }}>{copied === 'setup' ? <><Check size={12} /> Copiado</> : <><Copy size={12} /> Copiar</>}</button>
             </div>
-            <pre aria-label={`Setup for ${tab}`} style={code}>{setupText(tab, url, fresh.token)}</pre>
+            <pre aria-label={`Configuração para ${tab}`} style={code}>{setupText(tab, url, fresh.token)}</pre>
           </section>
         )}
 
-        <section aria-label="Your tokens">
-          <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Your tokens</p>
+        <section aria-label="Seus tokens">
+          <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Seus tokens</p>
           {loadError && <p role="alert" style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--destructive, #ef4444)' }}>{loadError}</p>}
-          {tokens === null && <p style={small}><Loader2 size={12} style={{ animation: 'spin 1s linear infinite', verticalAlign: 'middle' }} /> Loading…</p>}
-          {tokens?.length === 0 && !notSetUp && !loadError && <p style={small}>No tokens yet. Nothing is shared until you create one.</p>}
+          {tokens === null && <p style={small}><Loader2 size={12} style={{ animation: 'spin 1s linear infinite', verticalAlign: 'middle' }} /> Carregando…</p>}
+          {tokens?.length === 0 && !notSetUp && !loadError && <p style={small}>Nenhum token. Nada é compartilhado até você criar um.</p>}
           {notice && <p role="status" style={{ ...small, margin: '0 0 8px', color: 'var(--foreground)' }}>{notice}</p>}
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {activeTokens.map(renderToken)}
           </ul>
           {inactiveTokens.length > 0 && (
             <details style={{ marginTop: 10 }}>
-              <summary style={{ cursor: 'pointer', ...small, fontWeight: 600 }}>Revoked and expired ({inactiveTokens.length})</summary>
+              <summary style={{ cursor: 'pointer', ...small, fontWeight: 600 }}>Revogados e expirados ({inactiveTokens.length})</summary>
               <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {inactiveTokens.map(renderToken)}
               </ul>
@@ -371,9 +369,9 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
         </section>
 
         <details style={{ ...card, marginTop: 16 }}>
-          <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>How to connect each tool</summary>
+          <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>Como conectar cada ferramenta</summary>
           <p style={{ margin: '8px 0 6px', ...small }}>
-            Create a token above, then follow the steps for your tool. Your token and address are filled in for you right after you create it; later, use your token with this address: <code>{url}</code>
+            Crie um token acima e siga as etapas da sua ferramenta. O token e o endereço aparecem logo após a criação. Para conectar mais tarde, use o token com este endereço: <code>{url}</code>
           </p>
           <ol style={{ margin: 0, paddingLeft: 18, ...small, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {CONNECT_GUIDES.map(g => (
@@ -381,21 +379,20 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
             ))}
           </ol>
           <p style={{ margin: '8px 0 0', ...small }}>
-            ChatGPT and claude.ai in the browser cannot connect yet: they need a sign-in flow (OAuth) that dotstell does not offer today. Codex, Claude Code, Cursor and Claude Desktop work now. After connecting, restart the tool and ask: &ldquo;Use dotstell to list my notebooks.&rdquo;
+            ChatGPT e claude.ai no navegador ainda não podem se conectar: eles precisam de um fluxo de login (OAuth) que o Dotstell ainda não oferece. Codex, Claude Code, Cursor e Claude Desktop são compatíveis. Após conectar, reinicie a ferramenta e pergunte: &ldquo;Use o Dotstell para listar meus cadernos.&rdquo;
           </p>
         </details>
 
         <details style={{ ...card, marginTop: 16 }}>
-          <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>What can I ask?</summary>
+          <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 700, color: 'var(--foreground)' }}>O que posso perguntar?</summary>
           <p style={{ margin: '8px 0 6px', ...small }}>
-            Say &ldquo;use dotstell&rdquo; in your first question so the tool knows where to look. Replace the words in [brackets] with your own.
+            Diga &ldquo;use o Dotstell&rdquo; na primeira pergunta para indicar onde a ferramenta deve procurar. Troque as palavras entre colchetes pelas suas.
           </p>
           <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', ...small, display: 'flex', flexDirection: 'column', gap: 3 }}>
             {EXAMPLE_QUESTIONS.map(q => <li key={q}>{q}</li>)}
           </ul>
           <p style={{ margin: '8px 0 0', ...small }}>
-            Search matches the words you give it, so try the word that is in the note. Meetings are the notes the meeting assistant has tagged <code>meeting</code>.
-            Everything is read-only: a tool cannot change or delete anything.
+            A busca usa as palavras que você informou. Tente usar uma palavra que apareça na nota. O assistente de reunião usa a etiqueta <code>meeting</code>. O acesso é somente leitura: a ferramenta não pode alterar nem excluir nada.
           </p>
         </details>
       </div>

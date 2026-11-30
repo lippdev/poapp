@@ -24,11 +24,11 @@ interface AISettingsModalProps {
 
 // What each provider needs from the user
 const PROVIDER_NOTES: Record<AIProvider, string> = {
-  ollama:    'Free & private — runs entirely on your machine. No API key needed.',
-  openai:    'Requires an OpenAI account and API key. Usage is billed per request.',
-  anthropic: 'Requires an Anthropic account and API key. Usage is billed per request.',
-  gemini:    'Requires a Google AI Studio API key. Has a generous free tier.',
-  groq:      'Requires a Groq account. Very fast inference, generous free tier.',
+  ollama:    'Gratuito e privado. Funciona no seu computador, sem chave de API.',
+  openai:    'Requer conta e chave de API da OpenAI. O uso é cobrado por solicitação.',
+  anthropic: 'Requer conta e chave de API da Anthropic. O uso é cobrado por solicitação.',
+  gemini:    'Requer chave de API do Google AI Studio. Tem plano gratuito.',
+  groq:      'Requer conta na Groq. Oferece respostas rápidas e plano gratuito.',
 }
 
 const FALLBACK_OLLAMA_CHAT_MODELS  = ['gemma4:e4b', 'qwen3.5:4b', 'llama3.2', 'phi4-mini', 'qwen2.5:7b', 'gemma2:9b', 'llama3.1', 'mistral']
@@ -50,11 +50,11 @@ const CHAT_MODEL_SUGGESTIONS: Record<AIProvider, string[]> = {
 // Short guidance shown below the model picker for each provider.
 // Kept generic — no specific model names — so it stays accurate as providers release new models.
 const MODEL_HINTS: Record<AIProvider, string> = {
-  ollama:    'Models at 7B or below work well for all features. Larger models are slow without a dedicated GPU. Models that think before answering are supported; dotstell turns the thinking off so replies are quick and never cut short.',
-  openai:    'Mini or Turbo variants are recommended — fast, low cost, and ideal for summarisation and tagging.',
-  anthropic: 'Haiku is the fastest and most affordable tier — ideal for summarisation and tagging.',
-  gemini:    'Flash or Lite models are recommended — fast, free-tier friendly, and ideal for summarisation and tagging.',
-  groq:      'Instant or small models are recommended — Groq\'s free tier is generous and inference is extremely fast.',
+  ollama:    'Modelos de até 7 bilhões de parâmetros funcionam bem em todos os recursos. Modelos maiores ficam lentos sem GPU dedicada. O raciocínio antes da resposta é compatível, mas vem desativado para reduzir a espera.',
+  openai:    'Recomendamos as variantes Mini ou Turbo: rápidas, de baixo custo e adequadas para resumos e etiquetas.',
+  anthropic: 'Haiku é a opção mais rápida e econômica para resumos e etiquetas.',
+  gemini:    'Recomendamos Flash ou Lite para resumos e etiquetas: são rápidos e adequados ao plano gratuito.',
+  groq:      'Recomendamos modelos Instant ou pequenos, rápidos e compatíveis com o plano gratuito da Groq.',
 }
 
 // Models flagged as too heavy for typical use without a GPU
@@ -68,8 +68,8 @@ const EMBED_MODEL_SUGGESTIONS: Record<EmbeddingProvider, string[]> = {
 
 // Providers that have NO embedding API — user must choose a separate one
 const EMBED_PROVIDER_WHY_NOT: Partial<Record<AIProvider, string>> = {
-  anthropic: 'Anthropic doesn\'t offer an embedding API yet.',
-  groq:      'Groq doesn\'t offer an embedding API.',
+  anthropic: 'A Anthropic ainda não oferece uma API de vetorização.',
+  groq:      'A Groq não oferece uma API de vetorização.',
 }
 
 export function AISettingsModal({ onClose }: AISettingsModalProps) {
@@ -147,7 +147,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         })
       } catch (err) {
         if (!controller.signal.aborted) {
-          setOllamaResult({ request: ollamaRequest, models: [], error: err instanceof Error ? err.message : 'Cannot reach Ollama' })
+          setOllamaResult({ request: ollamaRequest, models: [], error: err instanceof Error ? err.message : 'Não foi possível acessar o Ollama' })
         }
       }
     }
@@ -236,7 +236,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       const running = await checkLocalAgent()
       setAgentRunning(running)
       await completeOllamaBrowser(draft, [{ role: 'user', content: 'Reply with exactly: OK' }])
-      return { ok: true, message: running ? 'Chat (Ollama via Agent): ready' : 'Chat (Ollama): ready' }
+      return { ok: true, message: running ? 'Conversa (Ollama pelo agente): disponível' : 'Conversa (Ollama): disponível' }
     }
     const res = await fetch('/api/ai/chat', {
       method:  'POST',
@@ -244,7 +244,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       body:    JSON.stringify({ config: draft, messages: [{ role: 'user', content: 'Reply with exactly: OK' }] }),
     })
     if (!res.ok) {
-      let errMsg = `Connection failed — HTTP ${res.status}`
+      let errMsg = `Falha de conexão (HTTP ${res.status})`
       try {
         const body = await res.json()
         if (body.error) errMsg = body.error
@@ -261,14 +261,14 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         try { const c = JSON.parse(line.slice(6)); if (c.done) break } catch {}
       }
     }
-    return { ok: true, message: `Chat (${PROVIDER_LABELS[draft.provider]}): ready` }
+    return { ok: true, message: `Conversa (${PROVIDER_LABELS[draft.provider]}): disponível` }
   }
 
   async function testEmbedConnection(): Promise<{ ok: boolean; message: string }> {
     const ep = draft.embeddingProvider
     if (ep === 'gemini') {
       const apiKey = draft.embeddingApiKey ?? (draft.provider === 'gemini' ? draft.apiKey : '') ?? ''
-      if (!apiKey) return { ok: false, message: 'Embedding (Gemini): API key missing — add it under Search engine API Key' }
+      if (!apiKey) return { ok: false, message: 'Vetorização (Gemini): adicione a chave de API na seção de busca.' }
       const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta'
       const res = await fetch(`${GEMINI_BASE}/models/${draft.embeddingModel}:embedContent`, {
         method:  'POST',
@@ -279,13 +279,13 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       if (!res.ok) {
         const raw = await res.text().catch(() => res.statusText)
         const msg = (() => { try { return JSON.parse(raw)?.error?.message ?? raw } catch { return raw } })()
-        return { ok: false, message: `Embedding (Gemini): ${res.status === 404 ? `model '${draft.embeddingModel}' not found — check the model name` : msg}` }
+        return { ok: false, message: `Vetorização (Gemini): ${res.status === 404 ? `o modelo “${draft.embeddingModel}” não foi encontrado. Confira o nome.` : msg}` }
       }
-      return { ok: true, message: `Embedding (${draft.embeddingModel}): ready` }
+      return { ok: true, message: `Vetorização (${draft.embeddingModel}): disponível` }
     }
     if (ep === 'ollama' && !isLocalHostname()) {
       const running = await checkLocalAgent()
-      if (!running) return { ok: false, message: 'Embedding (Ollama): Local Agent not running on port 12345 — start it first' }
+      if (!running) return { ok: false, message: 'Vetorização (Ollama): inicie o agente local na porta 12345.' }
       const res = await fetch(`${LOCAL_AGENT_BASE}/api/embeddings`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -294,12 +294,12 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }))
-        return { ok: false, message: `Embedding (Ollama): ${err.error ?? 'failed'}` }
+        return { ok: false, message: `Vetorização (Ollama): ${err.error ?? 'falha'}` }
       }
-      return { ok: true, message: `Embedding (${draft.embeddingModel} via agent): ready` }
+      return { ok: true, message: `Vetorização (${draft.embeddingModel} pelo agente): disponível` }
     }
     // Same provider as chat, or Ollama on localhost — covered by the chat test
-    return { ok: true, message: `Embedding (${draft.embeddingModel}): ready` }
+    return { ok: true, message: `Vetorização (${draft.embeddingModel}): disponível` }
   }
 
   async function testConnection() {
@@ -311,12 +311,12 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       const testEmbed = draft.embeddingProvider !== draft.provider ||
         (draft.embeddingProvider === 'gemini' && !!draft.embeddingApiKey)
       const embedResult = testEmbed ? await testEmbedConnection().catch(e => ({
-        ok: false, message: e instanceof Error ? e.message : 'Embedding test failed',
+        ok: false, message: e instanceof Error ? e.message : 'Falha no teste de vetorização',
       })) : undefined
       const allOk = chatResult.ok && (!embedResult || embedResult.ok)
       setCompletedTest({ connection, result: { ok: allOk, chatOk: chatResult.ok, message: chatResult.message, embedResult } })
     } catch (err) {
-      setCompletedTest({ connection, result: { ok: false, chatOk: false, message: err instanceof Error ? err.message : 'Connection failed' } })
+      setCompletedTest({ connection, result: { ok: false, chatOk: false, message: err instanceof Error ? err.message : 'Falha na conexão' } })
     } finally {
       setTesting(false)
     }
@@ -338,15 +338,15 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         body:    JSON.stringify({ config: draft }),
       })
       const data = await res.json()
-      if (!res.ok) { setIndexResult({ ok: false, message: data.error ?? 'Indexing failed' }); return }
+      if (!res.ok) { setIndexResult({ ok: false, message: data.error ?? 'Não foi possível criar o índice' }); return }
       const already  = (data.grandTotal ?? data.total ?? 0) - (data.total ?? 0)
-      const alreadyMsg = already > 0 ? `, ${already} already up to date` : ''
+      const alreadyMsg = already > 0 ? `, ${already} já em dia` : ''
       const msg = data.total === 0
-        ? `All ${data.grandTotal ?? 0} items are already indexed — nothing to do`
-        : `Done: indexed ${data.succeeded} of ${data.grandTotal ?? data.total} items${alreadyMsg}${data.failed > 0 ? ` (${data.failed} failed${data.firstError ? `: ${data.firstError}` : ''})` : ''}`
+        ? `O índice já está atualizado (${data.grandTotal ?? 0} itens).`
+        : `Itens indexados: ${data.succeeded} de ${data.grandTotal ?? data.total}${alreadyMsg}${data.failed > 0 ? ` (${data.failed} com falha${data.firstError ? `: ${data.firstError}` : ''})` : ''}`
       setIndexResult({ ok: true, message: msg })
     } catch (err) {
-      setIndexResult({ ok: false, message: err instanceof Error ? err.message : 'Indexing failed' })
+      setIndexResult({ ok: false, message: err instanceof Error ? err.message : 'Não foi possível criar o índice' })
     } finally {
       setIndexing(false)
     }
@@ -357,14 +357,14 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
     setIndexResult(null)
     const agentRunning = await checkLocalAgent()
     if (!agentRunning) {
-      setIndexResult({ ok: false, message: 'Local Agent not running on port 12345 — start it first: node packages/agent/index.mjs' })
+      setIndexResult({ ok: false, message: 'O agente local não está em execução na porta 12345. Inicie com: node packages/agent/index.mjs' })
       setIndexing(false)
       return
     }
     try {
       const supabase = createSupabaseBrowserClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      if (!user) throw new Error('Você precisa entrar na conta')
       // Fetch notes, bookmarks, and tasks without embeddings (limit 100 each) + total counts
       const [
         { data: notes, error: ne }, { data: bookmarks, error: be }, { data: tasks, error: te },
@@ -377,7 +377,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         supabase.from('bookmarks').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
         supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
       ])
-      if (ne || be || te) throw new Error(`Failed to fetch items: ${ne?.message ?? be?.message ?? te?.message}`)
+      if (ne || be || te) throw new Error(`Não foi possível carregar os itens: ${ne?.message ?? be?.message ?? te?.message}`)
       const grandTotal = (totalNotes ?? 0) + (totalBookmarks ?? 0) + (totalTasks ?? 0)
 
       const items: Array<{ table: 'notes' | 'bookmarks' | 'tasks'; id: string; text: string }> = [
@@ -418,13 +418,13 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           }
           const data      = await res.json()
           const embedding = data.embedding as number[]
-          if (!Array.isArray(embedding) || embedding.length === 0) throw new Error('Empty embedding from Ollama')
-          if (embedding.length !== 768) throw new Error(`Model returns ${embedding.length}-dimensional vectors but the database requires 768. Switch to nomic-embed-text or another 768D model.`)
+          if (!Array.isArray(embedding) || embedding.length === 0) throw new Error('O Ollama retornou um vetor vazio')
+          if (embedding.length !== 768) throw new Error(`O modelo retorna vetores de ${embedding.length} dimensões, mas o banco exige 768. Escolha nomic-embed-text ou outro modelo com 768 dimensões.`)
           const { error: dbError } = await supabase.from(item.table)
             .update({ embedding, embedding_model: draft.embeddingModel })
             .eq('id', item.id)
             .eq('user_id', user.id)
-          if (dbError) throw new Error(`DB update failed: ${dbError.message}`)
+          if (dbError) throw new Error(`Não foi possível atualizar o banco: ${dbError.message}`)
           succeeded++
         } catch (e) {
           failed++
@@ -433,13 +433,13 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
       }
 
       const already    = grandTotal - total
-      const alreadyMsg = already > 0 ? `, ${already} already up to date` : ''
+      const alreadyMsg = already > 0 ? `, ${already} já em dia` : ''
       const msg = total === 0
-        ? `All ${grandTotal} items are already indexed — nothing to do`
-        : `Done: indexed ${succeeded} of ${grandTotal} items${alreadyMsg}${failed > 0 ? ` (${failed} failed${firstError ? `: ${firstError}` : ''})` : ''}`
+        ? `O índice já está atualizado (${grandTotal} itens).`
+        : `Itens indexados: ${succeeded} de ${grandTotal}${alreadyMsg}${failed > 0 ? ` (${failed} com falha${firstError ? `: ${firstError}` : ''})` : ''}`
       setIndexResult({ ok: true, message: msg })
     } catch (err) {
-      setIndexResult({ ok: false, message: err instanceof Error ? err.message : 'Indexing failed' })
+      setIndexResult({ ok: false, message: err instanceof Error ? err.message : 'Não foi possível criar o índice' })
     } finally {
       setIndexing(false)
     }
@@ -459,8 +459,8 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
               <Sparkles size={16} color="var(--primary)" />
             </div>
             <div>
-              <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>AI Settings</p>
-              <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>API keys are stored only in your browser — never sent to any server</p>
+              <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--foreground)' }}>Configurações de IA</p>
+              <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>As chaves de API ficam salvas apenas neste navegador</p>
             </div>
           </div>
           <button type="button" onClick={onClose} style={iconBtn}><X size={15} /></button>
@@ -469,9 +469,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         {/* ── What AI does in dotstell ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6, marginBottom: 20 }}>
           {[
-            { icon: <MessageSquareText size={13} color="var(--primary)" />, label: 'Chat',    desc: 'Ask questions about your notes, tasks & bookmarks' },
-            { icon: <Wand2            size={13} color="var(--primary)" />, label: 'Assist',  desc: 'Rewrite, expand, fix, outline text' },
-            { icon: <Search           size={13} color="var(--primary)" />, label: 'Search',  desc: 'Find notes by meaning, not just keywords' },
+            { icon: <MessageSquareText size={13} color="var(--primary)" />, label: 'Conversar',    desc: 'Faça perguntas sobre suas notas, tarefas e favoritos' },
+            { icon: <Wand2            size={13} color="var(--primary)" />, label: 'Assistente',  desc: 'Rewrite, expand, fix, outline text' },
+            { icon: <Search           size={13} color="var(--primary)" />, label: 'Buscar',  desc: 'Encontre notas pelo significado, não só pelas palavras-chave' },
           ].map(f => (
             <div key={f.label} style={{ padding: '8px 10px', borderRadius: 8, backgroundColor: 'var(--muted)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -484,9 +484,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         </div>
 
         {/* ── Step 1: AI Model ── */}
-        <SectionHeader step={1} title="Choose your AI model" subtitle="Used for Chat, Assist, and all text generation" />
+        <SectionHeader step={1} title="Escolher modelo de IA" subtitle="Usado na conversa, na assistência e na geração de texto" />
 
-        <Field label="Provider">
+        <Field label="Provedor">
           <Select
             value={draft.provider}
             options={(Object.keys(PROVIDER_LABELS) as AIProvider[]).map(p => ({ value: p, label: PROVIDER_LABELS[p] }))}
@@ -505,7 +505,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         </Field>
 
         {draft.provider === 'ollama' ? (
-          <Field label="Ollama URL">
+          <Field label="URL do Ollama">
             <input
               value={draft.baseUrl ?? 'http://localhost:11434'}
               onChange={e => setDraft(p => ({ ...p, baseUrl: e.target.value }))}
@@ -513,44 +513,44 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             />
           </Field>
         ) : (
-          <Field label="API Key">
+          <Field label="Chave de API">
             <input
               type="password"
               value={draft.apiKey ?? ''}
               onChange={e => setDraft(p => ({ ...p, apiKey: e.target.value }))}
-              placeholder="Paste your API key here"
+              placeholder="Cole sua chave de API aqui"
               style={inputStyle}
             />
           </Field>
         )}
 
         <Field
-          label="Model"
+          label="Modelo"
           aside={draft.provider === 'ollama' ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
               {ollamaFetching
-                ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} color="var(--muted-foreground)" /> detecting…</>
+                ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} color="var(--muted-foreground)" /> detectando…</>
                 : ollamaError
                 ? <span style={{ color: isLight ? '#b91c1c' : '#f87171' }}>
-                    {ollamaError.includes('CORS') ? 'CORS not configured — see below'
-                      : ollamaError.includes('Private Network') ? 'Browser security blocks Ollama — see below'
-                      : 'Ollama not found — is it running?'}
+                    {ollamaError.includes('CORS') ? 'CORS não configurado. Veja abaixo.'
+                      : ollamaError.includes('Private Network') ? 'O navegador bloqueia o Ollama. Veja abaixo.'
+                      : 'Ollama não encontrado. O serviço está em execução?'}
                   </span>
-                : <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{ollamaModels.length} model{ollamaModels.length !== 1 ? 's' : ''} installed</span>
+                : <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{ollamaModels.length} {ollamaModels.length === 1 ? 'modelo instalado' : 'modelos instalados'}</span>
               }
-              <button type="button" onClick={() => setOllamaRefresh(n => n + 1)} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" onClick={() => setOllamaRefresh(n => n + 1)} title="Atualizar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>
           ) : draft.apiKey ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--muted-foreground)' }}>
               {cloudFetching
-                ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> fetching models…</>
+                ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> buscando modelos…</>
                 : cloudModels.length > 0
-                ? <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{cloudModels.length} models available</span>
+                ? <span style={{ color: isLight ? '#15803d' : '#4ade80' }}>{cloudModels.length} modelos disponíveis</span>
                 : null
               }
-              <button type="button" onClick={() => setCloudRefresh(n => n + 1)} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
+              <button type="button" onClick={() => setCloudRefresh(n => n + 1)} title="Atualizar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 1, display: 'flex' }}>
                 <RefreshCw size={9} />
               </button>
             </span>
@@ -576,12 +576,9 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
                 style={{ marginTop: 2 }}
               />
               <span style={{ fontSize: 12, color: 'var(--foreground)', lineHeight: 1.5 }}>
-                Let the model think before answering
+                Permitir que o modelo raciocine antes de responder
                 <span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>
-                  Off is best for most people. Models such as Qwen 3.5 and Gemma 4 can reason step by step first, which can help
-                  with hard questions in AI Chat, but every reply takes much longer (2 to 8 times in our tests) and uses more
-                  memory. Meeting notes and quick actions like titles and tags gain little from it. Models that do not think
-                  are not affected.
+                  Deixe desativado para a maioria dos usos. Modelos como Qwen 3.5 e Gemma 4 podem raciocinar antes de responder, o que ajuda em perguntas difíceis, mas aumenta o tempo de resposta (de 2 a 8 vezes nos testes) e o consumo de memória. O ganho é pequeno para notas de reunião, títulos e etiquetas. Modelos sem raciocínio não são afetados.
                 </span>
               </span>
             </label>
@@ -590,7 +587,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           {HEAVY_MODEL_PATTERN.test(draft.model) && (
             <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 7, backgroundColor: isLight ? 'rgba(180,83,9,0.08)' : 'rgba(251,191,36,0.08)', border: `1px solid ${isLight ? 'rgba(180,83,9,0.3)' : 'rgba(251,191,36,0.25)'}`, fontSize: 11, color: isLight ? '#92400e' : '#fbbf24', display: 'flex', gap: 6, alignItems: 'flex-start' }}>
               <AlertCircle size={11} style={{ flexShrink: 0, marginTop: 1 }} />
-              Large model detected — this will be slow without a powerful dedicated GPU. Consider a 7B model for a better experience.
+              Modelo grande detectado. Sem uma GPU dedicada potente, ele pode ficar lento. Considere usar um modelo de 7 bilhões de parâmetros.
             </div>
           )}
           {/* CORS notice — shown when Ollama is running but browser access isn't enabled */}
@@ -602,8 +599,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           {/* Local Agent status — only shown on the live app when Ollama is selected */}
           {draft.provider === 'ollama' && !isLocalHostname() && agentRunning === false && (
             <Notice type="warning" style={{ marginTop: 6 }} href="http://127.0.0.1:12345/health" hrefLabel="Check agent health">
-              Dotstell Local Agent not found on port 12345. Browser security (Private Network
-              Access) blocks direct Ollama connections from dotstell.app. Start the agent:{' '}
+              O agente local do Dotstell não foi encontrado na porta 12345. O navegador impede a conexão direta de dotstell.app com o Ollama (Private Network Access). Inicie o agente:{' '}
               <code style={{ fontSize: 10, backgroundColor: 'rgba(0,0,0,0.2)', padding: '1px 4px', borderRadius: 3 }}>
                 node packages/agent/index.mjs
               </code>
@@ -611,63 +607,63 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           )}
           {draft.provider === 'ollama' && !isLocalHostname() && agentRunning === true && (
             <Notice type="success" style={{ marginTop: 6 }}>
-              Dotstell Local Agent is running — Ollama connections are bridged correctly.
+              O agente local do Dotstell está em execução e encaminha as conexões com o Ollama.
             </Notice>
           )}
         </Field>
 
         {/* ── Step 2: Semantic Search ── */}
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, marginTop: 4 }}>
-          <SectionHeader step={2} title="Enable semantic search" subtitle="Powers Related Notes, AI Chat context, and search-by-meaning" />
+          <SectionHeader step={2} title="Ativar busca semântica" subtitle="Usada nas notas relacionadas, no contexto da conversa com IA e na busca por significado" />
 
           {needsSeparateEmbedProvider && (
             <Notice type="warning">
-              {EMBED_PROVIDER_WHY_NOT[draft.provider]} Choose a separate provider below to enable semantic search — this is only needed for indexing, so a free-tier account works fine.
+              {EMBED_PROVIDER_WHY_NOT[draft.provider]} Escolha um provedor para ativar a busca semântica. Ele só é necessário para criar o índice, então uma conta gratuita é suficiente.
             </Notice>
           )}
 
-          <Field label="Search engine provider">
+          <Field label="Provedor de busca">
             <Select
               value={draft.embeddingProvider}
               options={(Object.keys(EMBEDDING_PROVIDER_LABELS) as EmbeddingProvider[]).map(p => ({ value: p, label: EMBEDDING_PROVIDER_LABELS[p] }))}
               onChange={v => setDraft(p => ({ ...p, embeddingProvider: v as EmbeddingProvider, embeddingModel: DEFAULT_EMBEDDING_MODELS[v as EmbeddingProvider] }))}
             />
             <p style={{ margin: '4px 0 0', fontSize: 11, color: 'var(--muted-foreground)' }}>
-              Only Ollama, OpenAI, and Google Gemini offer embedding APIs — Anthropic and Groq don&apos;t provide them yet.
+              Só Ollama, OpenAI e Google Gemini oferecem APIs de vetorização. Anthropic e Groq ainda não oferecem esse recurso.
             </p>
           </Field>
 
           {draft.embeddingProvider !== 'ollama' && draft.embeddingProvider !== draft.provider && (
-            <Field label="Search engine API Key">
+            <Field label="Chave de API da busca">
               <input
                 type="password"
                 value={draft.embeddingApiKey ?? ''}
                 onChange={e => setDraft(p => ({ ...p, embeddingApiKey: e.target.value }))}
-                placeholder={`API key for ${PROVIDER_LABELS[draft.embeddingProvider as AIProvider] ?? draft.embeddingProvider}`}
+                placeholder={`Chave de API de ${PROVIDER_LABELS[draft.embeddingProvider as AIProvider] ?? draft.embeddingProvider}`}
                 style={inputStyle}
               />
               <p style={{ margin: '4px 0 0', fontSize: 11, color: 'var(--muted-foreground)' }}>
-                This is separate from your chat API key — paste your {PROVIDER_LABELS[draft.embeddingProvider as AIProvider] ?? draft.embeddingProvider} key here.
+                Esta chave é diferente da usada no chat. Cole aqui a chave do {PROVIDER_LABELS[draft.embeddingProvider as AIProvider] ?? draft.embeddingProvider} .
               </p>
             </Field>
           )}
 
-          <Field label="Embedding model">
+          <Field label="Modelo de vetorização">
             {draft.embeddingProvider === 'ollama' && ollamaNames.length > 0 && !ollamaNames.some(m => normalizeModel(m) === normalizeModel(draft.embeddingModel)) && (
               <Notice type="warning" style={{ marginBottom: 6 }}>
-                <strong>{draft.embeddingModel}</strong> isn&apos;t installed. Run <code style={{ fontSize: 10, backgroundColor: 'rgba(0,0,0,0.2)', padding: '1px 4px', borderRadius: 3 }}>ollama pull nomic-embed-text</code> or pick an installed model below.
+                <strong>{draft.embeddingModel}</strong> não está instalado. Execute <code style={{ fontSize: 10, backgroundColor: 'rgba(0,0,0,0.2)', padding: '1px 4px', borderRadius: 3 }}>ollama pull nomic-embed-text</code> ou escolha um modelo já instalado.
               </Notice>
             )}
             {draft.embeddingProvider === 'ollama' && !isLocalHostname() && (
               <Notice
                 type={agentRunning === true ? 'success' : 'warning'}
                 style={{ marginBottom: 6 }}
-                {...(agentRunning !== true ? { href: 'http://127.0.0.1:12345/health', hrefLabel: 'Check agent health' } : {})}
+                {...(agentRunning !== true ? { href: 'http://127.0.0.1:12345/health', hrefLabel: 'Verificar o agente' } : {})}
               >
                 {agentRunning === true
-                  ? 'Local Ollama embedding is active — Build index runs in your browser via the Local Agent.'
+                  ? 'A vetorização local com Ollama está ativa. O navegador cria o índice por meio do agente local.'
                   : <>
-                      Local Ollama embedding requires the Local Agent on port 12345. Start it before building the search index:{' '}
+                      A vetorização com Ollama precisa do agente local na porta 12345. Inicie-o antes de criar o índice de busca:{' '}
                       <code style={{ fontSize: 10, backgroundColor: 'rgba(0,0,0,0.2)', padding: '1px 4px', borderRadius: 3 }}>
                         node packages/agent/index.mjs
                       </code>
@@ -681,23 +677,21 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
 
         {/* ── Step 3: Build search index ── */}
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, marginTop: 4 }}>
-          <SectionHeader step={3} title="Build the search index" subtitle="One-time step — makes your notes, bookmarks, and tasks semantically searchable" />
+          <SectionHeader step={3} title="Criar índice de busca" subtitle="Faça uma vez para buscar notas, favoritos e tarefas pelo significado" />
           {!canBuildIndex ? (
             <Notice type="warning" style={{ marginBottom: 10 }}>
-              Save your AI settings first (step 1 &amp; 2), then come back here to build the search index.
+              Salve as configurações de IA (etapas 1 e 2) e volte aqui para criar o índice de busca.
             </Notice>
           ) : (
             <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: '0 0 10px', lineHeight: 1.5 }}>
-              dotstell will read each of your notes, bookmarks, and tasks and create a compact
-              numerical fingerprint (an &ldquo;embedding&rdquo;) that lets the AI find related
-              content by meaning. This runs once; new items are indexed automatically as you create them.
+              O Synapse cria uma representação numérica (vetor) de cada nota, favorito e tarefa para que a IA encontre conteúdo pelo significado. A operação roda uma vez; os novos itens são indexados automaticamente.
             </p>
           )}
           <button
             type="button"
             onClick={buildSearchIndex}
             disabled={indexing || !canBuildIndex}
-            title={!canBuildIndex ? 'Save your settings first to enable index building' : undefined}
+            title={!canBuildIndex ? 'Salve as configurações para poder criar o índice' : undefined}
             style={{
               width: '100%', padding: '9px', borderRadius: 8,
               border: '1px solid var(--border)',
@@ -711,8 +705,8 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             }}
           >
             {indexing
-              ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Indexing your content…</>
-              : <><Database size={13} /> Build search index</>
+              ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Criando o índice do seu conteúdo…</>
+              : <><Database size={13} /> Criar índice de busca</>
             }
           </button>
           {indexResult && (
@@ -727,10 +721,10 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
           <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12, marginTop: 4 }}>
             <button type="button" onClick={() => setShowAdvanced(v => !v)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4, padding: 0, width: '100%' }}>
               <ChevronRight size={11} style={{ transform: showAdvanced ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }} />
-              Advanced — separate Ollama URL for embeddings
+              Avançado — URL separada do Ollama para vetorização
             </button>
             {showAdvanced && (
-              <Field label="Embedding Ollama URL" style={{ marginTop: 8 }}>
+              <Field label="URL do Ollama para vetorização" style={{ marginTop: 8 }}>
                 <input
                   value={draft.embeddingBaseUrl ?? draft.baseUrl ?? 'http://localhost:11434'}
                   onChange={e => setDraft(p => ({ ...p, embeddingBaseUrl: e.target.value }))}
@@ -750,7 +744,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             disabled={testing}
             style={{ width: '100%', padding: '9px', borderRadius: 8, border: '1px solid var(--border)', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: 12, cursor: testing ? 'default' : 'pointer', fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
-            {testing ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Testing…</> : <><Wifi size={13} /> Test connection</>}
+            {testing ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Testando…</> : <><Wifi size={13} /> Testar conexão</>}
           </button>
           {testResult && (
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -774,8 +768,8 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         >
           <Plug size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
           <span style={{ flex: 1 }}>
-            <span style={{ display: 'block', fontSize: 12, fontWeight: 700 }}>Connect AI tools (MCP server)</span>
-            <span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>Let Codex, Claude Code, Cursor and others read your notes. Read-only.</span>
+            <span style={{ display: 'block', fontSize: 12, fontWeight: 700 }}>Conectar ferramentas de IA (servidor MCP)</span>
+            <span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>Permita que Codex, Claude Code, Cursor e outras ferramentas leiam suas notas. O acesso é somente leitura.</span>
           </span>
           <ChevronRight size={14} color="var(--muted-foreground)" />
         </button>
@@ -783,7 +777,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
         {/* ── Save / Cancel ── */}
         <div style={{ display: 'flex', gap: 8, paddingTop: 16 }}>
           <button type="button" onClick={onClose} style={{ flex: 1, padding: '9px', borderRadius: 8, border: '1px solid var(--border)', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: 13, cursor: 'pointer', fontWeight: 500 }}>
-            Cancel
+            Cancelar
           </button>
           <button
             type="button"
@@ -801,7 +795,7 @@ export function AISettingsModal({ onClose }: AISettingsModalProps) {
             }}
             style={{ flex: 2, padding: '9px', borderRadius: 8, border: 'none', backgroundColor: saved ? '#22c55e' : 'var(--primary)', color: 'white', fontSize: 13, cursor: saved ? 'default' : 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'background-color 0.2s' }}
           >
-            {saved ? <><Check size={14} /> Saved!</> : 'Save settings'}
+            {saved ? <><Check size={14} /> Salvo!</> : 'Salvar configurações'}
           </button>
         </div>
       </div>
@@ -921,7 +915,7 @@ function ModelInput({ value, suggestions, recommendedModel, onChange }: { value:
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                 {recommendedModel === s && value !== s && (
                   <span style={{ fontSize: 9, fontWeight: 700, color: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)', padding: '1px 5px', borderRadius: 99 }}>
-                    Recommended
+                    Recomendado
                   </span>
                 )}
                 {value === s && <Check size={11} color="var(--primary)" />}

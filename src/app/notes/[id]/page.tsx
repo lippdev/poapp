@@ -210,7 +210,7 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
       if (data) {
         setNote({ ...data, content: data.content || '<p></p>' })
         setShowTemplates(false)
-        openTab(data.id, data.title || 'Untitled')
+        openTab(data.id, data.title || 'Sem título')
       }
       setSubNotes(Array.isArray(subs) ? subs : [])
       setLoading(false)
@@ -226,8 +226,8 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
         body: JSON.stringify({ title: '', content: '<p></p>', type: 'markdown', tags: [], parent_id: noteId }),
       })
       if (res.ok) { const sub = await res.json(); router.push(`/notes/${sub.id}`) }
-      else toast.error('Failed to create sub-note')
-    } catch { toast.error('Failed to create sub-note') }
+      else toast.error('Não foi possível criar a subnota')
+    } catch { toast.error('Não foi possível criar a subnota') }
   }
 
   const syncWikiLinks = useCallback(async (sourceNoteId: string) => {
@@ -254,7 +254,7 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
           setSaveStatus('saved')
           triggerEmbedBackground('note', currentId)
           syncWikiLinks(currentId)
-          if (data.title !== undefined) updateTitle(currentId, data.title || 'Untitled')
+          if (data.title !== undefined) updateTitle(currentId, data.title || 'Sem título')
           window.dispatchEvent(new Event('dotstell:notes-updated'))
         } else setSaveStatus('unsaved')
       } else {
@@ -272,12 +272,12 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
           // reflect the real note ID while the user keeps typing without interruption.
           window.history.replaceState({}, '', `/notes/${saved.id}`)
           syncWikiLinks(saved.id)
-          openTab(saved.id, saved.title || 'Untitled')
+          openTab(saved.id, saved.title || 'Sem título')
         } else setSaveStatus('unsaved')
       }
     } catch {
       setSaveStatus('unsaved')
-      toast.error('Failed to save — retrying…')
+      toast.error('Não foi possível salvar. Tentando novamente…')
       setTimeout(() => save(data, currentId), 3000)
     }
   }, [syncWikiLinks, openTab, updateTitle])
@@ -312,7 +312,7 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: '', content: '<p></p>', type: 'markdown', tags: [] }),
         }).then(r => r.ok ? r.json() : null).then(n => {
-          if (n) { openTab(n.id, 'Untitled'); router.push(`/notes/${n.id}`) }
+          if (n) { openTab(n.id, 'Sem título'); router.push(`/notes/${n.id}`) }
         })
       }
     }
@@ -354,7 +354,7 @@ export default function NoteDetailPage({ params }: { params: Promise<{ id: strin
   // Opens a clean HTML page in a new tab and triggers the browser's print-to-PDF dialog.
   // No dependencies needed — works in every desktop browser.
   function exportPdf() {
-    const title = note.title || 'Untitled'
+    const title = note.title || 'Sem título'
     const safe  = (s: string) => s.replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const win   = window.open('', '_blank')
     if (!win) return
@@ -495,7 +495,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
   }
 
   if (loading) {
-    return <div style={{ padding: 40, color: 'var(--muted-foreground)', fontSize: 14 }}>Loading…</div>
+    return <div style={{ padding: 40, color: 'var(--muted-foreground)', fontSize: 14 }}>Carregando…</div>
   }
 
   const titleRow = (
@@ -506,7 +506,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
         name="note-title"
         value={note.title ?? ''}
         onChange={e => handleTitleChange(e.target.value)}
-        placeholder="Note title…"
+        placeholder="Título da nota…"
         style={{
           flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none',
           fontSize: isShortViewport ? 16 : 22, fontWeight: 700, color: 'var(--foreground)',
@@ -518,7 +518,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
       {aiConfigured && editorText.length > 30 && (
         <button
           type="button"
-          title="Suggest a title from your note content"
+          title="Sugerir um título com base no conteúdo da nota"
           onClick={handleSuggestTitle}
           disabled={titleLoading}
           style={{
@@ -533,7 +533,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'color-mix(in srgb, var(--primary) 8%, transparent)' }}
         >
           <Sparkles size={11} />
-          {titleLoading ? 'Suggesting…' : 'Suggest title'}
+          {titleLoading ? 'Buscando sugestões…' : 'Sugerir título'}
         </button>
       )}
     </div>
@@ -559,22 +559,22 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none',
                 color: 'var(--muted-foreground)', fontSize: 13,
               }}>
-                <ArrowLeft size={13} /> Notes
+                <ArrowLeft size={13} /> Notas
               </Link>
               {note.parent_id && (
                 <>
                   <ChevronRight size={11} color="var(--border)" />
-                  <Link href={`/notes/${note.parent_id}`} style={{ color: 'var(--muted-foreground)', textDecoration: 'none' }}>Parent</Link>
+                  <Link href={`/notes/${note.parent_id}`} style={{ color: 'var(--muted-foreground)', textDecoration: 'none' }}>Nota principal</Link>
                 </>
               )}
               {note.type === 'checklist' && (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 600, color: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', padding: '2px 7px', borderRadius: 99 }}>
-                  <CheckSquare size={10} /> Checklist
+                  <CheckSquare size={10} /> Lista de verificação
                 </span>
               )}
               {note.type === 'plain' && (
                 <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', backgroundColor: 'var(--muted)', padding: '2px 7px', borderRadius: 99 }}>
-                  Plain
+                  Texto simples
                 </span>
               )}
             </div>
@@ -591,7 +591,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 display: 'inline-block',
                 boxShadow: `0 0 5px ${SAVE_DOT[saveStatus]}88`,
               }} />
-              {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : 'Unsaved changes'}
+              {saveStatus === 'saving' ? 'Salvando…' : saveStatus === 'saved' ? 'Salvo' : 'Alterações não salvas'}
             </div>
           )}
 
@@ -599,7 +599,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {!compactHeader && noteId && (
             <div style={{ display: 'flex', gap: 3 }}>
               {([
-                { label: '.md', title: 'Export as Markdown', onClick: exportMarkdown },
+                { label: '.md', title: 'Exportar como Markdown', onClick: exportMarkdown },
                 { label: 'PDF', title: 'Export as PDF (print dialog)', onClick: exportPdf },
               ] as const).map(btn => (
                 <button
@@ -625,7 +625,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {!isMobile && (
             <button
               type="button"
-              title="Templates"
+              title="Modelos"
               onClick={() => setShowTemplates(true)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 5,
@@ -637,7 +637,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--muted-foreground)' }}
             >
-              <LayoutTemplate size={13} /> Templates
+              <LayoutTemplate size={13} /> Modelos
             </button>
           )}
 
@@ -646,7 +646,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             <div ref={moreMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
-                title="More actions"
+                title="Mais ações"
                 onClick={e => { setMoreMenuRect((e.currentTarget as HTMLElement).getBoundingClientRect()); setMoreMenuOpen(v => !v) }}
                 className="touch-target-sm"
                 style={{
@@ -675,8 +675,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 }}>
                   {[
                     { label: 'Export Markdown (.md)', icon: <Download size={13} />, action: () => { exportMarkdown(); setMoreMenuOpen(false) } },
-                    { label: 'Export PDF', icon: <Download size={13} />, action: () => { exportPdf(); setMoreMenuOpen(false) } },
-                    { label: 'Templates', icon: <LayoutTemplate size={13} />, action: () => { setShowTemplates(true); setMoreMenuOpen(false) } },
+                    { label: 'Exportar PDF', icon: <Download size={13} />, action: () => { exportPdf(); setMoreMenuOpen(false) } },
+                    { label: 'Modelos', icon: <LayoutTemplate size={13} />, action: () => { setShowTemplates(true); setMoreMenuOpen(false) } },
                   ].map(item => (
                     <button key={item.label} type="button" onClick={item.action}
                       style={{
@@ -700,7 +700,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {/* Focus mode */}
           <button
             type="button"
-            title={focusMode ? 'Exit focus mode' : 'Focus mode'}
+            title={focusMode ? 'Sair do modo foco' : 'Modo foco'}
             onClick={() => setFocusMode(f => !f)}
             className="touch-target-sm"
             style={{
@@ -720,7 +720,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {!showEditorSidePanel && noteId && (
             <button
               type="button"
-              title="Outline & links"
+              title="Sumário e vínculos"
               onClick={() => setMobilePanel(p => !p)}
               className="touch-target-sm"
               style={{
@@ -740,7 +740,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             <button
               type="button"
               className="touch-target-sm"
-              title="AI Chat — ask questions about your notes (RAG)"
+              title="Conversa com IA — faça perguntas sobre suas notas (RAG)"
               onClick={() => setChatOpen(c => !c)}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -753,7 +753,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onMouseEnter={e => { if (!chatOpen) { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' } }}
               onMouseLeave={e => { if (!chatOpen) { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--muted-foreground)' } }}
             >
-              <Sparkles size={13} />{!compactHeader && ' AI Chat'}
+              <Sparkles size={13} />{!compactHeader && 'Conversa com IA'}
             </button>
           )}
 
@@ -762,7 +762,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             <button
               type="button"
               className="touch-target-sm"
-              title="AI Writing — draft from scratch or improve existing content"
+              title="Escrita com IA — crie um rascunho ou melhore o conteúdo existente"
               onClick={() => { setWritingFormat(undefined); setMeetingOpen(false); setWritingOpen(w => !w) }}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -775,7 +775,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onMouseEnter={e => { if (!writingOpen) { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' } }}
               onMouseLeave={e => { if (!writingOpen) { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--muted-foreground)' } }}
             >
-              <PenLine size={13} />{!compactHeader && ' AI Write'}
+              <PenLine size={13} />{!compactHeader && 'Escrever com IA'}
             </button>
           )}
 
@@ -784,8 +784,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             <button
               type="button"
               className="touch-target-sm"
-              title="Dictate — speak to add text to this note"
-              aria-label="Dictate"
+              title="Ditar — fale para adicionar texto a esta nota"
+              aria-label="Ditar"
               aria-pressed={voice.listening}
               onClick={() => {
                 if (dictationOpen) { voice.stop(); setDictationOpen(false); return }
@@ -801,7 +801,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 transition: 'all 0.12s',
               }}
             >
-              <Mic size={13} />{!compactHeader && ' Dictate'}
+              <Mic size={13} />{!compactHeader && 'Ditar'}
             </button>
           )}
 
@@ -810,7 +810,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             <button
               type="button"
               className="touch-target-sm"
-              title="Meeting assistant — summarise a transcript into decisions and action items"
+              title="Assistente de reunião — extraia decisões e tarefas de uma transcrição"
               onClick={() => { setWritingOpen(false); setMeetingOpen(m => !m) }}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
@@ -823,7 +823,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onMouseEnter={e => { if (!meetingOpen) { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' } }}
               onMouseLeave={e => { if (!meetingOpen) { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--muted-foreground)' } }}
             >
-              <Users size={13} />{!compactHeader && ' Meeting'}
+              <Users size={13} />{!compactHeader && 'Reunião'}
             </button>
           )}
 
@@ -832,7 +832,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {/* AI Settings shortcut */}
           <button
             type="button"
-            title="AI Settings (Ctrl+Shift+,)"
+            title="Configurações de IA (Ctrl+Shift+,)"
             onClick={() => setAISettingsOpen(true)}
             className="touch-target-sm"
             style={{
@@ -869,7 +869,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               key={tag}
               type="button"
               onClick={() => removeTag(tag)}
-              title="Remove tag"
+              title="Remover etiqueta"
               className="hit-slop"
               style={{
                 flexShrink: 0, whiteSpace: 'nowrap',
@@ -892,7 +892,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             value={tagInput}
             onChange={e => setTagInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addTag()}
-            placeholder={note.tags?.length ? '+ add tag' : '+ add tag…'}
+            placeholder={note.tags?.length ? '+ adicionar etiqueta' : '+ adicionar etiqueta…'}
             style={{
               background: 'none', border: 'none', outline: 'none',
               fontSize: 12, color: 'var(--muted-foreground)',
@@ -903,7 +903,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
           {aiConfigured && editorText.length > 30 && (
             <button
               type="button"
-              title="Suggest tags from note content"
+              title="Sugerir etiquetas com base no conteúdo da nota"
               onClick={handleSuggestTags}
               disabled={tagsLoading}
               style={{
@@ -919,7 +919,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)'; e.currentTarget.style.borderColor = 'var(--border)' }}
             >
               <Sparkles size={10} />
-              {tagsLoading ? 'Suggesting…' : 'AI tags'}
+              {tagsLoading ? 'Buscando sugestões…' : 'Etiquetas com IA'}
             </button>
           )}
         </div>
@@ -927,7 +927,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
         {/* Suggested tags row — dashed chips, click to add, X to dismiss */}
         {suggestedTags.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 500 }}>Suggested:</span>
+            <span style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 500 }}>Sugestões:</span>
             {suggestedTags.map(tag => (
               <button
                 key={tag}
@@ -956,7 +956,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               onClick={() => setSuggestedTags([])}
               style={{ fontSize: 10, background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: '0 2px' }}
             >
-              Dismiss all
+              Dispensar todas
             </button>
           </div>
         )}
@@ -979,7 +979,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                   <div style={{ marginBottom: 20 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: pct === 100 ? '#10b981' : 'var(--muted-foreground)' }}>
-                        {pct === 100 ? '🎉 All done!' : `${done} / ${total} done`}
+                        {pct === 100 ? '🎉 Tudo concluído!' : `${done} de ${total} concluídos`}
                       </span>
                       {done > 0 && (
                         <button
@@ -989,7 +989,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                           onMouseEnter={e => { e.currentTarget.style.color = 'var(--destructive)' }}
                           onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)' }}
                         >
-                          Clear done
+                          Limpar concluídos
                         </button>
                       )}
                     </div>
@@ -1033,7 +1033,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                         if (e.key === 'Enter') { e.preventDefault(); addCheckItem() }
                         if (e.key === 'Backspace' && !item.text) { e.preventDefault(); removeCheckItem(item.id) }
                       }}
-                      placeholder="Item..."
+                      placeholder="Item…"
                       style={{
                         flex: 1, background: 'none', border: 'none', outline: 'none',
                         fontSize: 15,
@@ -1072,7 +1072,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 <div style={{ width: 18, height: 18, borderRadius: 5, border: '2px dashed var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Plus size={10} />
                 </div>
-                Add item
+                Adicionar item
               </button>
             </div>
           ) : (
@@ -1081,7 +1081,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 content={note.content ?? '<p></p>'}
                 onChange={handleContentChange}
                 onTextChange={setEditorText}
-                placeholder="Start writing… (type / for commands, [[ to link a note)"
+                placeholder="Comece a escrever… (digite / para comandos e [[ para vincular uma nota)"
                 focusMode={focusMode}
                 onFocusMode={setFocusMode}
                 onWikiLinksChange={ids => { wikiLinkIds.current = ids }}
@@ -1119,8 +1119,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                     <Sparkles size={12} color="var(--primary)" />
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>Start with AI</span>
-                    <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>— pick a format or describe what you want to write</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>Começar com IA</span>
+                    <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>— escolha um formato ou descreva o que quer escrever</span>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {(['outline', 'meeting', 'ooo', 'proposal', 'email'] as const).map(fmt => {
@@ -1154,7 +1154,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                       onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' }}
                       onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--muted-foreground)' }}
                     >
-                      ✏️ Custom
+                      ✏️ Personalizado
                     </button>
                   </div>
                 </div>
@@ -1181,7 +1181,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               return (
                 <div>
                   <p style={{ margin: '0 0 10px', fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <CheckSquare size={12} /> Progress
+                    <CheckSquare size={12} /> Progresso
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
@@ -1192,7 +1192,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                       <div style={{ height: '100%', borderRadius: 99, backgroundColor: pct === 100 ? '#10b981' : 'var(--primary)', width: `${pct}%`, transition: 'width 0.3s ease' }} />
                     </div>
                     <p style={{ margin: 0, fontSize: 11, color: pct === 100 ? '#10b981' : 'var(--muted-foreground)' }}>
-                      {pct === 100 ? '🎉 All items complete' : `${total - done} item${total - done !== 1 ? 's' : ''} remaining`}
+                      {pct === 100 ? '🎉 Todos os itens concluídos' : `${total - done} ${total - done === 1 ? 'item restante' : 'itens restantes'}`}
                     </p>
                   </div>
                 </div>
@@ -1213,7 +1213,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                   }}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    <List size={12} /> Outline
+                    <List size={12} /> Sumário
                   </span>
                   <ChevronDown size={12} style={{ color: 'var(--muted-foreground)', transform: tocOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.15s' }} />
                 </button>
@@ -1221,7 +1221,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 {tocOpen && (
                   headings.length === 0 ? (
                     <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: 0 }}>
-                      Add headings to see outline
+                      Adicione títulos para ver o sumário
                     </p>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -1260,8 +1260,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             {/* Sub-notes */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Sub-notes</span>
-                <button type="button" onClick={createSubNote} title="New sub-note" style={{
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Subnotas</span>
+                <button type="button" onClick={createSubNote} title="Nova subnota" style={{
                   background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 5,
                 }}
                   onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
@@ -1279,7 +1279,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--primary)44')}
                   onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                 >
-                  + Add sub-note
+                  + Adicionar subnota
                 </button>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1294,7 +1294,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                     >
                       <FileText size={12} color="var(--primary)" style={{ flexShrink: 0 }} />
                       <span style={{ fontSize: 12, color: 'var(--secondary-foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                        {sub.title || 'Untitled'}
+                        {sub.title || 'Sem título'}
                       </span>
                       <ChevronRight size={11} color="var(--border)" style={{ flexShrink: 0 }} />
                     </button>
@@ -1306,7 +1306,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                     onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--primary)44')}
                     onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                   >
-                    + Add sub-note
+                    + Adicionar subnota
                   </button>
                 </div>
               )}
@@ -1329,11 +1329,11 @@ ${sanitizeHtml(note.content ?? '', 'document')}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <AlignLeft size={10} /> Summary
+                    <AlignLeft size={10} /> Resumo
                   </p>
                   <div style={{ display: 'flex', gap: 3 }}>
                     {noteSummary && (
-                      <button type="button" title="Regenerate" onClick={() => { setNoteSummary(''); summarizeNote({ entityType: 'note', entityId: noteId, mode: 'bullets' }) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
+                      <button type="button" title="Gerar novamente" onClick={() => { setNoteSummary(''); summarizeNote({ entityType: 'note', entityId: noteId, mode: 'bullets' }) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
                         <RefreshCw size={10} />
                       </button>
                     )}
@@ -1352,8 +1352,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                         }}
                       >
                         {summaryLoading
-                          ? <><Loader2 size={9} style={{ animation: 'spin 1s linear infinite' }} /> Summarizing…</>
-                          : <><Sparkles size={9} /> Summarize</>}
+                          ? <><Loader2 size={9} style={{ animation: 'spin 1s linear infinite' }} /> Resumindo…</>
+                          : <><Sparkles size={9} /> Resumir</>}
                       </button>
                     )}
                   </div>
@@ -1372,7 +1372,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 )}
                 {!noteSummary && !summaryLoading && (
                   <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>
-                    Click Summarize for a bullet-point TL;DR
+                    Clique em Resumir para ver os pontos principais em uma lista
                   </p>
                 )}
               </div>
@@ -1407,7 +1407,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             {/* Drag handle + explicit close, so the sheet is dismissable without hunting for the backdrop */}
             <div style={{ position: 'relative', flexShrink: 0, minHeight: dockedPanel ? 28 : undefined }}>
               {!dockedPanel && <div style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: 'var(--border)', margin: '0 auto 4px' }} />}
-              <button type="button" aria-label="Close panel" title="Close" onClick={() => setMobilePanel(false)}
+              <button type="button" aria-label="Fechar painel" title="Fechar" onClick={() => setMobilePanel(false)}
                 className="touch-target-sm"
                 style={{ position: 'absolute', right: -6, top: -8, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', borderRadius: 8 }}>
                 <X size={16} />
@@ -1417,7 +1417,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             {note.type === 'checklist' ? null : headings.length > 0 && (
               <div>
                 <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <List size={12} /> Outline
+                  <List size={12} /> Sumário
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {headings.map((h, i) => (
@@ -1433,8 +1433,8 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             {/* Sub-notes */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Sub-notes</span>
-                <button type="button" onClick={createSubNote} title="New sub-note" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 5 }}
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Subnotas</span>
+                <button type="button" onClick={createSubNote} title="Nova subnota" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 5 }}
                   onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
                   onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
                 >
@@ -1450,7 +1450,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                   onMouseEnter={e => (e.currentTarget.style.borderColor = 'var(--primary)44')}
                   onMouseLeave={e => (e.currentTarget.style.borderColor = 'var(--border)')}
                 >
-                  + Add sub-note
+                  + Adicionar subnota
                 </button>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1465,7 +1465,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                     >
                       <FileText size={12} color="var(--primary)" style={{ flexShrink: 0 }} />
                       <span style={{ fontSize: 12, color: 'var(--secondary-foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                        {sub.title || 'Untitled'}
+                        {sub.title || 'Sem título'}
                       </span>
                       <ChevronRight size={11} color="var(--border)" style={{ flexShrink: 0 }} />
                     </button>
@@ -1494,20 +1494,20 @@ ${sanitizeHtml(note.content ?? '', 'document')}
             const total = note.checklist_items?.length ?? 0
             return (
               <>
-                <StatusPill label={`${total} item${total !== 1 ? 's' : ''}`} />
+                <StatusPill label={`${total} ${total === 1 ? 'item' : 'itens'}`} />
                 <StatusDivider />
-                <StatusPill label={`${done} done`} />
+                <StatusPill label={`${done} ${done === 1 ? 'concluído' : 'concluídos'}`} />
                 <StatusDivider />
-                <StatusPill label={`${total - done} remaining`} />
+                <StatusPill label={`${total - done} ${total - done === 1 ? 'restante' : 'restantes'}`} />
               </>
             )
           })() : (
             <>
-              <StatusPill label={`${wordCount.toLocaleString()} ${wordCount === 1 ? 'word' : 'words'}`} />
+              <StatusPill label={`${wordCount.toLocaleString('pt-BR')} ${wordCount === 1 ? 'palavra' : 'palavras'}`} />
               <StatusDivider />
-              <StatusPill label={`${charCount.toLocaleString()} chars`} />
+              <StatusPill label={`${charCount.toLocaleString('pt-BR')} caractere${charCount === 1 ? '' : 's'}`} />
               <StatusDivider />
-              <StatusPill label={`~${readMins} min read`} />
+              <StatusPill label={`~${readMins} min de leitura`} />
             </>
           )}
           {saveStatus && (
@@ -1517,7 +1517,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                 fontSize: 11, fontWeight: 600, padding: '0 8px',
                 color: saveStatus === 'saved' ? '#22c55e' : saveStatus === 'saving' ? '#f59e0b' : '#ef4444',
               }}>
-                {saveStatus === 'saving' ? '… Saving' : saveStatus === 'saved' ? '✓ Saved' : '✗ Unsaved'}
+                {saveStatus === 'saving' ? '… Salvando' : saveStatus === 'saved' ? '✓ Salva' : '✗ Não salva'}
               </span>
             </>
           )}
@@ -1529,7 +1529,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
         open={hydrated && showTemplates}
         onClose={() => { setShowTemplates(false); titleRef.current?.focus() }}
         onSelect={tmpl => {
-          const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+          const today = new Date().toLocaleDateString('pt-BR', { month: 'long', day: 'numeric', year: 'numeric' })
           const content = tmpl.content.replace(/\{\{DATE\}\}/g, today)
           setNote(prev => ({ ...prev, title: tmpl.title, content }))
         }}

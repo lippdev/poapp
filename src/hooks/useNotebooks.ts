@@ -95,10 +95,10 @@ export function useNotebooks() {
       }
       setNotebooks(prev => prev.filter(n => n.id !== optimistic.id))
       const body = await res.json().catch(() => ({}))
-      return { error: body.error ?? 'Failed to create notebook' }
+      return { error: body.error ?? 'Não foi possível criar o caderno' }
     } catch {
       setNotebooks(prev => prev.filter(n => n.id !== optimistic.id))
-      return { error: 'Failed to create notebook' }
+      return { error: 'Não foi possível criar o caderno' }
     }
   }, [])
 
@@ -145,7 +145,7 @@ export function useNotebooks() {
       if (!res.ok && originalName !== undefined) {
         setNotebooks(prev => prev.map(n => n.id === id ? { ...n, name: originalName } : n))
         const body = await res.json().catch(() => ({}))
-        toast.error(body.error ?? 'Could not rename notebook')
+        toast.error(body.error ?? 'Não foi possível renomear o caderno')
       } else if (res.ok) {
         // The server moves the notebook's notes to the new tag; refresh anything showing them.
         window.dispatchEvent(new Event('dotstell:notes-updated'))
@@ -186,11 +186,11 @@ export function useNotebooks() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ color }),
       })
-      if (!res.ok) throw new Error('Failed to update color')
+      if (!res.ok) throw new Error('Não foi possível atualizar a cor')
     } catch {
       // Roll back to the original color so the UI stays in sync with the server.
       setNotebooks(prev => prev.map(n => n.id === id ? { ...n, color: originalColor ?? undefined } : n))
-      toast.error('Failed to update notebook color')
+      toast.error('Não foi possível atualizar a cor do caderno')
     }
   }, [])
 

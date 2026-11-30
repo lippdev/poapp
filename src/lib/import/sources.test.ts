@@ -81,15 +81,15 @@ describe('Evernote (.enex)', () => {
     expect(note.html).toContain('[encrypted text not imported]')
   })
   it('reports what it left out', () => {
-    expect(plan.report.issues.join(' ')).toMatch(/1 attachment\(s\)/)
-    expect(plan.report.issues.join(' ')).toMatch(/1 link\(s\) with an unsafe address/)
-    expect(plan.report.issues.join(' ')).toMatch(/1 encrypted text/)
+    expect(plan.report.issues.join(' ')).toMatch(/Anexos não importados.*: 1/)
+    expect(plan.report.issues.join(' ')).toMatch(/Vínculos removidos por endereço inseguro: 1/)
+    expect(plan.report.issues.join(' ')).toMatch(/Blocos de texto criptografado.*: 1/)
   })
   it('refuses files that define XML entities', () => {
     const bomb = '<?xml version="1.0"?><!DOCTYPE en-export [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]><en-export><note><title>&b;</title></note></en-export>'
     const p = run([file('x.enex', bomb)])
     expect(p.notes).toHaveLength(0)
-    expect(warnings(p)).toMatch(/XML features that are not allowed/)
+    expect(warnings(p)).toMatch(/recursos XML não permitidos/)
   })
   it('survives broken XML and an image that is not an image', () => {
     const p = run([
@@ -99,14 +99,14 @@ describe('Evernote (.enex)', () => {
         '<resource><data>PGh0bWw+PHNjcmlwdD4=</data><mime>image/png</mime></resource></note>')),
     ])
     expect(p.notes.map(x => x.title)).toEqual(['Fake'])
-    expect(warnings(p)).toMatch(/not valid images/)
+    expect(warnings(p)).toMatch(/não serem imagens válidas/)
     expect(p.notes[0].html).not.toContain('<img')
   })
   it('refuses absurdly nested notes without crashing', () => {
     const deep = '<div>'.repeat(5000) + 'x' + '</div>'.repeat(5000)
     const p = run([file('deep.enex', enex(`<note><title>Deep</title><content>${enml(deep)}</content></note>`))])
     expect(p.notes).toHaveLength(0)
-    expect(warnings(p)).toMatch(/could not be read/)
+    expect(warnings(p)).toMatch(/não puderam ser lidos/)
   })
 })
 
@@ -135,7 +135,7 @@ describe('Google Keep (Takeout)', () => {
   it('imports each note into a Google Keep notebook and skips trash', () => {
     expect(plan.notes.map(x => x.title).sort()).toEqual(['First line', 'Groceries'])
     expect(plan.notebooks).toEqual(['Google Keep'])
-    expect(plan.report.issues.join(' ')).toMatch(/1 note\(s\) in Google Keep's trash/)
+    expect(plan.report.issues.join(' ')).toMatch(/Notas ignoradas na lixeira do Google Keep: 1/)
   })
   it('turns lists into checklists, escaping their text', () => {
     const g = byTitle('Groceries')
@@ -194,7 +194,7 @@ describe('contacts', () => {
     expect(p.contacts).toHaveLength(3)
     expect(p.notes).toHaveLength(1)
     expect(p.report.contacts).toBe(3)
-    expect(p.report.issues.join(' ')).toMatch(/Addresses, birthdays/)
+    expect(p.report.issues.join(' ')).toMatch(/Endereços, aniversários/)
   })
 })
 

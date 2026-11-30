@@ -46,7 +46,7 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
             value={name}
             onChange={e => setName(e.target.value)}
             onKeyDown={handleKey}
-            placeholder="Enter a person's name…"
+            placeholder="Digite o nome da pessoa…"
             style={{
               flex: 1, background: 'none', border: 'none', outline: 'none',
               fontSize: 13, color: 'var(--foreground)',
@@ -67,8 +67,8 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
           }}
         >
           {loading
-            ? <><Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Searching…</>
-            : <><Search size={12} /> Search</>}
+            ? <><Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Buscando…</>
+            : <><Search size={12} /> Buscar</>}
         </button>
       </div>
 
@@ -100,8 +100,8 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
             <div>
               <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--foreground)' }}>{queried}</p>
               <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>
-                Found in {sources.filter(s => s.type === 'note').length} notes
-                {sources.filter(s => s.type === 'bookmark').length > 0 && ` + ${sources.filter(s => s.type === 'bookmark').length} bookmarks`}
+                Notas encontradas: {sources.filter(s => s.type === 'note').length}
+                {sources.filter(s => s.type === 'bookmark').length > 0 && ` · Favoritos: ${sources.filter(s => s.type === 'bookmark').length}`}
               </p>
             </div>
             <Sparkles size={14} color="var(--primary)" style={{ marginLeft: 'auto', opacity: 0.7 }} />
@@ -116,7 +116,7 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
           {sources.length > 0 && (
             <div>
               <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-                Sources
+                Fontes
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {sources.map(s => (
@@ -150,7 +150,7 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
                       {s.title}
                     </span>
                     <span style={{ fontSize: 10, color: 'var(--muted-foreground)', flexShrink: 0 }}>
-                      {new Date(s.updatedAt).toLocaleDateString()}
+                      {new Date(s.updatedAt).toLocaleDateString('pt-BR')}
                     </span>
                     {s.type === 'note' && onOpenNote && (
                       <ArrowRight size={10} style={{ flexShrink: 0, color: 'var(--primary)', opacity: 0.6 }} />
@@ -167,8 +167,8 @@ export function AIPersonPanel({ config, initialName = '', onOpenNote }: AIPerson
       {!loading && !error && !hasResults && queried && (
         <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--muted-foreground)' }}>
           <User size={28} style={{ opacity: 0.3, margin: '0 auto 8px' }} />
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>No results for &quot;{queried}&quot;</p>
-          <p style={{ margin: '4px 0 0', fontSize: 12 }}>Try a different spelling, or start taking notes about this person.</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 500 }}>Nenhum resultado para &quot;{queried}&quot;</p>
+          <p style={{ margin: '4px 0 0', fontSize: 12 }}>Tente outra grafia ou comece a registrar notas sobre essa pessoa.</p>
         </div>
       )}
     </div>

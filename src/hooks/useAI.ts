@@ -16,20 +16,20 @@ function friendlyAIError(msg: string): string {
 
   const m = msg.toLowerCase()
   if (m.includes('401') || m.includes('unauthorized') || m.includes('api_key') || m.includes('incorrect api key') || m.includes('invalid api key'))
-    return 'Invalid API key — check your key in AI Settings.'
+    return 'Chave de API inválida. Confira a chave nas configurações de IA.'
   if (m.includes('403') || m.includes('forbidden'))
-    return 'Access denied — your API key may not have permission for this model.'
+    return 'Acesso negado. Sua chave de API pode não ter permissão para este modelo.'
   if (m.includes('429') || m.includes('rate limit') || m.includes('quota'))
-    return 'Rate limit reached — wait a moment and try again.'
+    return 'Limite de solicitações atingido. Aguarde um momento e tente novamente.'
   if (m.includes('404') || m.includes('model not found') || m.includes('no such model'))
-    return 'Model not found — check the model name in AI Settings.'
+    return 'Modelo não encontrado. Verifique o nome nas configurações de IA.'
   if (m.includes('econnrefused') || m.includes('fetch failed') || m.includes('failed to fetch') || m.includes('local agent'))
-    return 'Could not reach the AI provider. If using Ollama, make sure the Local Agent is running: npx @dotstell/agent'
+    return 'Não foi possível acessar o provedor de IA. Se usar Ollama, confirme que o agente local está em execução: npx @dotstell/agent'
   if (m.includes('timeout') || m.includes('timed out'))
-    return 'Request timed out — the model may be overloaded. Try again.'
+    return 'A solicitação demorou demais. O modelo pode estar sobrecarregado. Tente novamente.'
   if (m.includes('context length') || m.includes('token') || m.includes('too long'))
-    return 'Input too long for this model — try a shorter query or switch to a model with a larger context window.'
-  return msg || 'Something went wrong. Please try again.'
+    return 'A entrada é longa demais para este modelo. Envie menos texto ou use um modelo com janela de contexto maior.'
+  return msg || 'Algo deu errado. Tente novamente.'
 }
 
 /**
@@ -101,16 +101,16 @@ export function useAIStream() {
         signal:  abortRef.current.signal,
       })
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: `Request failed (${res.status})` }))
-        throw new Error(err.error ?? `Request failed (${res.status})`)
+        const err = await res.json().catch(() => ({ error: `Falha na solicitação (${res.status})` }))
+        throw new Error(err.error ?? `Falha na solicitação (${res.status})`)
       }
-      if (!res.body) throw new Error('No response body')
+      if (!res.body) throw new Error('Resposta vazia')
 
       const full = await processSseStream(res.body, abortRef.current.signal, options)
       return full
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
-      setError(friendlyAIError(err instanceof Error ? err.message : 'Unknown error'))
+      setError(friendlyAIError(err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setStreaming(false)
     }
@@ -134,7 +134,7 @@ export function useAIStream() {
       return full
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
-      setError(friendlyAIError(err instanceof Error ? err.message : 'Unknown error'))
+      setError(friendlyAIError(err instanceof Error ? err.message : 'Erro desconhecido'))
     } finally {
       setStreaming(false)
     }
@@ -232,11 +232,11 @@ export function useAISummarize(config: AIConfig) {
         body:    JSON.stringify({ config, ...params }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Summarization failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar o resumo')
       setSummary(data.summary)
       return data.summary as string
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -277,11 +277,11 @@ export function useAITitleSuggest(config: AIConfig) {
         body:    JSON.stringify({ config, content, hint }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Title generation failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar o título')
       setTitle(data.title)
       return data.title as string
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -314,7 +314,7 @@ export function useAITagSuggest(config: AIConfig) {
         const raw     = await completeOllamaBrowser(config, buildTagMessages(plainText, title, existingTags))
         const cleaned = raw.replace(/```[a-z]*\n?/g, '').trim()
         const parsed  = JSON.parse(cleaned)
-        if (!Array.isArray(parsed)) throw new Error('Model did not return an array')
+        if (!Array.isArray(parsed)) throw new Error('O modelo não retornou uma lista')
         const result = parsed
           .filter((t): t is string => typeof t === 'string')
           .map(t => t.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''))
@@ -330,11 +330,11 @@ export function useAITagSuggest(config: AIConfig) {
         body:    JSON.stringify({ config, content, title, existingTags }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Tag generation failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar etiquetas')
       setTags(data.tags ?? [])
       return data.tags as string[]
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -387,13 +387,13 @@ export function useAIPersonIntel(config: AIConfig) {
         const notes     = notesRes.data     ?? []
         const bookmarks = bookmarksRes.data ?? []
         if (notes.length === 0 && bookmarks.length === 0) {
-          setSummary(`No notes or bookmarks found that mention "${name}".`)
+          setSummary(`Nenhuma nota ou favorito menciona “${name}”.`)
           setSources([])
           return
         }
         const sourcesData = [
           ...notes.map(n => ({
-            id: n.id, title: n.title || 'Untitled', type: 'note' as const, updatedAt: n.updated_at,
+            id: n.id, title: n.title || 'Sem título', type: 'note' as const, updatedAt: n.updated_at,
             snippet: n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600),
           })),
           ...bookmarks.map(b => ({
@@ -403,7 +403,7 @@ export function useAIPersonIntel(config: AIConfig) {
         ]
         const context = sourcesData.map(s => `[${s.type.toUpperCase()} — ${s.title}]\n${s.snippet}`).join('\n\n---\n\n')
         const messages = [
-          { role: 'system' as const, content: `You are a personal intelligence assistant. The user has notes and bookmarks about "${name}". Produce a structured summary covering: 1. Who they are 2. Key facts, decisions, or interactions 3. Open items or follow-ups if any 4. Overall relationship or status summary. Be concise (150–250 words). Use short paragraphs. Write in second person ("You met…", "They mentioned…"). If the sources are thin, say so honestly.` },
+          { role: 'system' as const, content: `You are a personal intelligence assistant. The user has notes and bookmarks about "${name}". Produce a structured summary covering: 1. Who they are 2. Key facts, decisions, or interactions 3. Open items or follow-ups if any 4. Overall relationship or status summary. Write in Brazilian Portuguese and be concise (150–250 words). Use short paragraphs. Write in second person ("You met…", "They mentioned…"). If the sources are thin, say so honestly.` },
           { role: 'user'   as const, content: `Everything I have about "${name}":\n\n${context}` },
         ]
         const summary = await completeOllamaBrowser(config, messages)
@@ -418,12 +418,12 @@ export function useAIPersonIntel(config: AIConfig) {
         body:    JSON.stringify({ config, name }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Person lookup failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível buscar a pessoa')
       setSummary(data.summary)
       setSources(data.sources ?? [])
       return data
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -451,10 +451,10 @@ export function useAIAutoLink() {
         setSuggestions(await res.json())
       } else {
         const data = await res.json().catch(() => ({}))
-        setError(data.error ?? `Auto-link failed (${res.status})`)
+        setError(data.error ?? `Falha ao sugerir vínculos (${res.status})`)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error')
+      setError(err instanceof Error ? err.message : 'Erro de conexão')
     } finally {
       setLoading(false)
     }

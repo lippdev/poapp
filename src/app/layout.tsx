@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {children}
         <ChunkErrorReload />
-        <Toaster position="bottom-right" richColors containerAriaLabel="Notificações" />
+        <Toaster position="bottom-right" richColors containerAriaLabel="Notificações" toastOptions={{ closeButtonAriaLabel: 'Fechar notificação' }} />
       </body>
     </html>
   )

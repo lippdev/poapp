@@ -16,11 +16,11 @@ const STAGE_LABEL: Record<ExportProgress['entity'], string> = {
 }
 
 const INCLUDED = [
-  { icon: FileText,    text: 'Notes as Markdown files, one per note, with notebooks as folders and wikilinks preserved' },
-  { icon: Users,       text: 'People, each with the notes and tasks linked to them' },
-  { icon: CheckSquare, text: 'Tasks as a checklist and as a spreadsheet (CSV)' },
-  { icon: Bookmark,    text: 'Bookmarks as a list and as a file any browser can import' },
-  { icon: Database,    text: 'A full backup file (JSON) that keeps everything exactly as it is in dotstell, including colours and fonts' },
+  { icon: FileText,    text: 'Notas em arquivos Markdown, um por nota, com cadernos como pastas e links entre notas preservados' },
+  { icon: Users,       text: 'Pessoas, com as notas e tarefas vinculadas a cada uma' },
+  { icon: CheckSquare, text: 'Tarefas em lista de verificação e planilha (CSV)' },
+  { icon: Bookmark,    text: 'Favoritos em uma lista e em um arquivo que qualquer navegador pode importar' },
+  { icon: Database,    text: 'Um backup completo (JSON), que preserva tudo como está no Dotstell, incluindo cores e fontes' },
 ]
 
 type Phase = 'idle' | 'working' | 'done' | 'error'
@@ -40,9 +40,9 @@ export default function SettingsPage() {
       downloadBlob(blob, fileName)
       setSummary(summary)
       setPhase('done')
-      toast.success('Export ready')
+      toast.success('Exportação pronta')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong while exporting.')
+      setError(e instanceof Error ? e.message : 'Não foi possível exportar os dados.')
       setPhase('error')
     }
   }
@@ -52,7 +52,7 @@ export default function SettingsPage() {
   return (
     <AppLayout>
       <PageContainer>
-        <PageHeader title="Import & Export" description="Move your notes in or out of dotstell, any time. Your data stays yours." />
+        <PageHeader title="Importar e exportar" description="Importe ou exporte suas notas quando quiser. Os dados são seus." />
 
         {/* Two equal cards side by side when there is room; stacked (import first) on phones and tablets. */}
         <div className="grid gap-5 items-stretch" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))' }}>
@@ -60,10 +60,9 @@ export default function SettingsPage() {
 
         <Card className="h-full">
           <CardHeader>
-            <CardTitle>Export your data</CardTitle>
+            <CardTitle>Exportar seus dados</CardTitle>
             <p className="text-sm text-[var(--muted-foreground)]">
-              Your notes are yours. Download everything as a single zip of plain files (Markdown, CSV and
-              JSON) that open in any notes app or text editor, or keep it as a backup.
+              Baixe todas as suas notas em um único ZIP com arquivos Markdown, CSV e JSON. Você pode abri-los em um editor de texto ou guardar como backup.
             </p>
           </CardHeader>
           <CardContent>
@@ -79,18 +78,17 @@ export default function SettingsPage() {
             <div className="flex items-center gap-3 flex-wrap">
               <Button onClick={handleExport} disabled={working} className="touch-target-sm">
                 {working ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                {working ? 'Preparing export…' : phase === 'done' ? 'Export again' : 'Export everything'}
+                {working ? 'Preparando exportação…' : phase === 'done' ? 'Exportar novamente' : 'Exportar tudo'}
               </Button>
 
               <div aria-live="polite" className="text-sm text-[var(--muted-foreground)]">
                 {working && (progress
                   ? `Reading ${STAGE_LABEL[progress.entity]}… ${progress.fetched}`
-                  : 'Starting…')}
+                  : 'Iniciando…')}
                 {phase === 'done' && summary && (
                   <span className="inline-flex items-center gap-1.5 text-[var(--foreground)]">
                     <CheckCircle2 size={15} className="text-green-500" />
-                    Downloaded {summary.notes} notes, {summary.people} people, {summary.tasks} tasks
-                    and {summary.bookmarks} bookmarks.
+                    Baixado: {summary.notes} notas, {summary.people} pessoas, {summary.tasks} tarefas e {summary.bookmarks} favoritos.
                   </span>
                 )}
                 {phase === 'done' && summary && <GitHubStarPrompt variant="inline" />}
@@ -104,8 +102,7 @@ export default function SettingsPage() {
             </div>
 
             <p className="text-xs text-[var(--muted-foreground)] mt-4">
-              Notes in the trash are not included. The export is built in your browser; the zip is never
-              stored on a server.
+              A exportação não inclui as notas da lixeira. O navegador gera o ZIP, que não é armazenado em um servidor.
             </p>
           </CardContent>
         </Card>

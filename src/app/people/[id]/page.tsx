@@ -111,11 +111,11 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
         body: JSON.stringify({ ...editingNote, person_id: id }),
       })
       if (!res.ok) throw new Error()
-      toast.success('Note saved')
+      toast.success('Nota salva')
       setDialogOpen(false)
       fetchData()
     } catch {
-      toast.error('Failed to save note')
+      toast.error('Não foi possível salvar a nota')
     } finally {
       setSaving(false)
     }
@@ -130,19 +130,19 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
     const res = await fetch(`/api/notes/${noteId}`, { method: 'DELETE' })
     if (res.ok) {
       setNotes(prev => prev.filter(n => n.id !== noteId))
-      toast.success('Moved to trash')
+      toast.success('Movida para a lixeira')
     }
   }
 
-  if (loading) return <AppLayout><div className="p-6 text-[var(--muted-foreground)]">Loading...</div></AppLayout>
+  if (loading) return <AppLayout><div className="p-6 text-[var(--muted-foreground)]">Carregando…</div></AppLayout>
   if (!person) return (
     <AppLayout>
       <PageContainer narrow>
         <EmptyState
           icon="👤"
-          title="Person not found"
-          description="This person doesn't exist or may have been deleted."
-          action="Back to People"
+          title="Pessoa não encontrada"
+          description="Esta pessoa não existe ou foi excluída."
+          action="Voltar para Pessoas"
           onAction={() => router.push('/people')}
         />
       </PageContainer>
@@ -153,7 +153,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
     <AppLayout>
       <PageContainer narrow>
         <Link href="/people" className="flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] mb-5 transition-colors">
-          <ArrowLeft size={14} /> Back to People
+          <ArrowLeft size={14} /> Voltar para Pessoas
         </Link>
 
         {/* Person header */}
@@ -179,14 +179,14 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
 
         {/* 1-on-1 Notes */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold">1-on-1 Notes ({notes.length})</h2>
-          <Button size="sm" onClick={openNewNote}><Plus size={14} /> Add note</Button>
+          <h2 className="text-base font-semibold">Notas de conversas individuais ({notes.length})</h2>
+          <Button size="sm" onClick={openNewNote}><Plus size={14} /> Adicionar nota</Button>
         </div>
 
         {notes.length === 0 ? (
           <div className="text-center py-10 bg-[var(--card)] border border-[var(--border)] rounded-lg">
-            <p className="text-[var(--muted-foreground)] text-sm mb-3">No notes for {person.name} yet</p>
-            <Button variant="outline" size="sm" onClick={openNewNote}>Add first note</Button>
+            <p className="text-[var(--muted-foreground)] text-sm mb-3">Ainda não há notas para {person.name} yet</p>
+            <Button variant="outline" size="sm" onClick={openNewNote}>Adicionar primeira nota</Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -204,7 +204,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
         {/* Linked items — notes, tasks, bookmarks connected to this person via Link item */}
         {linkedItems.length > 0 && (
           <div className="mt-8">
-            <h2 className="text-base font-semibold mb-4">Linked items ({linkedItems.length})</h2>
+            <h2 className="text-base font-semibold mb-4">Itens vinculados ({linkedItems.length})</h2>
             <div className="flex flex-col gap-2">
               {linkedItems.map(item => {
                 const Icon = LINKED_ICON[item.type] ?? FileText
@@ -234,12 +234,12 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{(editingNote as Note).id ? 'Edit note' : `New note with ${person.name}`}</DialogTitle>
+            <DialogTitle>{(editingNote as Note).id ? 'Editar nota' : `Nova nota com ${person.name}`}</DialogTitle>
           </DialogHeader>
           <NoteEditor note={editingNote} onChange={updates => setEditingNote(prev => ({ ...prev, ...updates }))} />
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={saveNote} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={saveNote} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -247,13 +247,13 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Move to trash?</DialogTitle>
+            <DialogTitle>Mover para a lixeira?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[var(--muted-foreground)]">
-            This note will be moved to trash. You can restore it within 30 days.
+            A nota será movida para a lixeira. Você poderá restaurá-la em até 30 dias.
           </p>
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancelar</Button>
             <Button
               variant="destructive"
               onClick={async () => {
@@ -262,7 +262,7 @@ export default function PersonPage({ params }: { params: Promise<{ id: string }>
                 setPendingDeleteId(null)
               }}
             >
-              Move to trash
+              Mover para a lixeira
             </Button>
           </div>
         </DialogContent>

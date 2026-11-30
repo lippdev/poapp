@@ -23,14 +23,14 @@ const REPLACE_OPS = new Set<AssistOperation>(['rewrite', 'expand', 'shorten', 'f
 const SELECTION_OPS: AssistOperation[] = ['rewrite', 'expand', 'shorten', 'fix', 'outline', 'checklist', 'explain']
 
 const OP_META: Record<AssistOperation, { icon: string; label: string }> = {
-  rewrite:   { icon: '✏️', label: 'Rewrite' },
-  expand:    { icon: '📝', label: 'Expand' },
-  shorten:   { icon: '✂️', label: 'Shorten' },
-  fix:       { icon: '🔧', label: 'Fix grammar' },
-  outline:   { icon: '📋', label: 'Make outline' },
-  checklist: { icon: '☑️', label: 'Extract tasks' },
-  explain:   { icon: '💡', label: 'Explain' },
-  continue:  { icon: '➡️', label: 'Continue writing' },
+  rewrite:   { icon: '✏️', label: 'Reescrever' },
+  expand:    { icon: '📝', label: 'Expandir' },
+  shorten:   { icon: '✂️', label: 'Encurtar' },
+  fix:       { icon: '🔧', label: 'Corrigir gramática' },
+  outline:   { icon: '📋', label: 'Criar estrutura' },
+  checklist: { icon: '☑️', label: 'Extrair tarefas' },
+  explain:   { icon: '💡', label: 'Explicar' },
+  continue:  { icon: '➡️', label: 'Continuar escrevendo' },
 }
 
 const PANEL_W = 340
@@ -124,7 +124,7 @@ export function AIInlineAssist({
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <Sparkles size={13} color="var(--primary)" />
           <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>
-            {activeOp ? OP_META[activeOp].label : 'AI Assist'}
+            {activeOp ? OP_META[activeOp].label : 'Assistente de IA'}
           </span>
           {streaming && (
             <Loader2 size={12} color="var(--muted-foreground)" style={{ animation: 'spin 1s linear infinite' }} />
@@ -182,7 +182,7 @@ export function AIInlineAssist({
               </p>
             ) : !error ? (
               <p style={{ margin: 0, fontSize: 13, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
-                Generating…
+                Gerando…
               </p>
             ) : null}
             {error && (
@@ -203,7 +203,7 @@ export function AIInlineAssist({
                 onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.color = 'var(--foreground)' }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--muted-foreground)' }}
               >
-                <RotateCcw size={11} /> Try another
+                <RotateCcw size={11} /> Tentar outra versão
               </button>
             ) : <div />}
             <div style={{ display: 'flex', gap: 6 }}>
@@ -212,7 +212,7 @@ export function AIInlineAssist({
                 onClick={() => { cancel(); onClose() }}
                 style={{ padding: '5px 12px', borderRadius: 7, border: '1px solid var(--border)', background: 'none', color: 'var(--foreground)', fontSize: 12, cursor: 'pointer' }}
               >
-                Discard
+                Descartar
               </button>
               <button
                 type="button"
@@ -229,7 +229,7 @@ export function AIInlineAssist({
                 }}
               >
                 <Check size={11} />
-                {streaming ? 'Generating…' : activeOp && REPLACE_OPS.has(activeOp) ? 'Replace' : 'Insert'}
+                {streaming ? 'Gerando…' : activeOp && REPLACE_OPS.has(activeOp) ? 'Substituir' : 'Inserir'}
               </button>
             </div>
           </div>

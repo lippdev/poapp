@@ -15,9 +15,9 @@ interface AIGraphIntelPanelProps {
 }
 
 const MODES: { key: IntelMode; label: string; icon: React.ElementType; hint: string }[] = [
-  { key: 'missing',  label: 'Missing links', icon: Link2,     hint: 'Highly similar notes with no wikilink between them' },
-  { key: 'clusters', label: 'Clusters',      icon: Layers,    hint: 'Orphaned notes grouped by semantic topic' },
-  { key: 'gaps',     label: 'Gap detection', icon: GitBranch, hint: 'Notes sharing many links but no direct bridge' },
+  { key: 'missing',  label: 'Vínculos ausentes', icon: Link2,     hint: 'Notas muito parecidas sem vínculo entre si' },
+  { key: 'clusters', label: 'Grupos',      icon: Layers,    hint: 'Notas sem vínculos agrupadas por assunto' },
+  { key: 'gaps',     label: 'Lacunas', icon: GitBranch, hint: 'Notas com vários vínculos em comum, mas sem ligação direta' },
 ]
 
 export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps) {
@@ -40,13 +40,13 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
         body:    JSON.stringify({ mode: m, limit: 8 }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Analysis failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível concluir a análise')
       const list = Array.isArray(data) ? data : []
       setResults(list)
       setCounts(prev => ({ ...prev, [m]: list.length }))
       setRan(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -100,7 +100,7 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
             backgroundColor: 'transparent', color: 'var(--muted-foreground)',
             fontSize: 11, cursor: 'pointer',
           }}>
-            <RefreshCw size={10} /> Refresh
+            <RefreshCw size={10} /> Atualizar
           </button>
         )}
       </div>
@@ -109,7 +109,7 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
       {loading && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0', color: 'var(--muted-foreground)', fontSize: 12 }}>
           <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
-          <span>Analysing your knowledge graph…</span>
+          <span>Analisando seu grafo de conhecimento…</span>
         </div>
       )}
 
@@ -128,7 +128,7 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
             <Sparkles size={18} color="var(--primary)" />
           </div>
           <p style={{ margin: 0, fontSize: 12, color: 'var(--muted-foreground)' }}>
-            Select a mode above to analyse your knowledge graph
+            Selecione um modo acima para analisar seu grafo de conhecimento
           </p>
         </div>
       )}
@@ -136,9 +136,9 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
       {/* Empty state — after run with 0 results */}
       {ran && !loading && results.length === 0 && (
         <div style={{ textAlign: 'center', padding: '16px 0', color: 'var(--muted-foreground)', fontSize: 12 }}>
-          {mode === 'missing'  ? '✓ No highly-similar unlinked note pairs found — your graph is well-linked!' :
-           mode === 'clusters' ? '✓ No orphaned notes to cluster — all your notes are connected!' :
-           '✓ No gap candidates found yet — keep adding notes to discover bridges.'}
+          {mode === 'missing'  ? '✓ Nenhum par de notas muito parecidas sem vínculo.' :
+           mode === 'clusters' ? '✓ Todas as notas estão conectadas.' :
+           '✓ Nenhuma lacuna encontrada. Continue adicionando notas para descobrir novas conexões.'}
         </div>
       )}
 
@@ -152,11 +152,11 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
               <div style={{ width: 32, height: 3, borderRadius: 2, backgroundColor: 'var(--border)', overflow: 'hidden' }}>
                 <div style={{ height: '100%', width: `${r.similarity}%`, backgroundColor: 'var(--primary)', borderRadius: 2 }} />
               </div>
-              <span style={{ fontSize: 8, color: 'var(--muted-foreground)' }}>similar</span>
+              <span style={{ fontSize: 8, color: 'var(--muted-foreground)' }}>de semelhança</span>
             </div>
             <NoteButton title={r.target.title} id={r.target.id} onOpen={onOpenNote} />
           </div>
-          <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>Consider adding a wikilink between these notes.</p>
+          <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>Considere vincular estas notas.</p>
         </div>
       ))}
 
@@ -166,7 +166,7 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
             <Layers size={11} color="var(--primary)" />
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>{c.label}</span>
-            <span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>{c.notes?.length ?? 0} notes</span>
+            <span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>{c.notes?.length ?? 0} {c.notes?.length === 1 ? 'nota' : 'notas'}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {(c.notes ?? []).map(n => (
@@ -188,7 +188,7 @@ export function AIGraphIntelPanel({ config, onOpenNote }: AIGraphIntelPanelProps
             <NoteButton title={g.b.title} id={g.b.id} onOpen={onOpenNote} />
           </div>
           <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>
-            {g.shared} common neighbours — a bridge note could connect them.
+            {g.shared} vizinhos em comum. Uma nota pode servir de ponte.
           </p>
         </div>
       ))}
@@ -220,7 +220,7 @@ function NoteButton({ title, id, onOpen, full }: { title: string; id: string; on
     >
       <FileText size={9} color="var(--primary)" style={{ flexShrink: 0 }} />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-        {title || 'Untitled'}
+        {title || 'Sem título'}
       </span>
       {onOpen && <ExternalLink size={8} style={{ flexShrink: 0, opacity: 0.4 }} />}
     </button>

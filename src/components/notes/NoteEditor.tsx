@@ -21,9 +21,9 @@ interface NoteEditorProps {
 }
 
 const TYPE_TABS: { value: NoteType; label: string }[] = [
-  { value: 'plain', label: 'Plain' },
+  { value: 'plain', label: 'Texto simples' },
   { value: 'markdown', label: 'Markdown' },
-  { value: 'checklist', label: 'Checklist' },
+  { value: 'checklist', label: 'Lista de verificação' },
 ]
 
 export function NoteEditor({ note, onChange }: NoteEditorProps) {
@@ -91,7 +91,7 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
 
       {/* Title */}
       <Input
-        placeholder="Note title..."
+        placeholder="Título da nota…"
         value={note.title ?? ''}
         onChange={e => onChange({ title: e.target.value })}
         className="text-base font-medium"
@@ -102,7 +102,7 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
         <div style={{ position: 'relative' }}>
           <Textarea
             ref={textareaRef}
-            placeholder="Start writing... (type @ to mention a person)"
+            placeholder="Comece a escrever… (digite @ para mencionar alguém)"
             value={note.content ?? ''}
             onChange={e => onChange({ content: e.target.value })}
             onKeyDown={mentionKeyDown}
@@ -110,7 +110,7 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
             <AtSign size={11} color="var(--muted-foreground)" />
-            <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Type @ to mention a person</span>
+            <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Digite @ para mencionar alguém</span>
           </div>
 
           {/* @mention dropdown */}
@@ -178,7 +178,7 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
                 }`}
                 value={item.text}
                 onChange={e => updateCheckItem(item.id, { text: e.target.value })}
-                placeholder="Item..."
+                placeholder="Item…"
                 onKeyDown={e => e.key === 'Enter' && addCheckItem()}
               />
               <button type="button" onClick={() => removeCheckItem(item.id)} className="text-[var(--muted-foreground)] hover:text-[var(--destructive)]">
@@ -187,7 +187,7 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
             </div>
           ))}
           <Button variant="ghost" size="sm" onClick={addCheckItem} className="text-[var(--muted-foreground)]">
-            <Plus size={14} /> Add item
+            <Plus size={14} /> Adicionar item
           </Button>
         </div>
       )}
@@ -203,13 +203,13 @@ export function NoteEditor({ note, onChange }: NoteEditorProps) {
         </div>
         <div className="flex gap-2">
           <Input
-            placeholder="Add tag..."
+            placeholder="Adicionar etiqueta…"
             value={tagInput}
             onChange={e => setTagInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && addTag()}
             className="text-xs"
           />
-          <Button variant="outline" size="sm" onClick={addTag}>Add</Button>
+          <Button variant="outline" size="sm" onClick={addTag}>Adicionar</Button>
         </div>
       </div>
 

@@ -39,7 +39,7 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
   const [phase, setPhase] = useState<'input' | 'working' | 'result'>('input')
   const [raw, setRaw] = useState('')
   // An unnamed note is called "Untitled"; that is a placeholder, not a meeting title.
-  const [title, setTitle] = useState(noteTitle && noteTitle !== 'Untitled' ? noteTitle : '')
+  const [title, setTitle] = useState(noteTitle && noteTitle !== 'Sem título' ? noteTitle : '')
   const [progress, setProgress] = useState<[number, number]>([0, 1])
   const [error, setError] = useState<string | null>(null)
   const [digest, setDigest] = useState<MeetingDigest | null>(null)
@@ -60,7 +60,7 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
 
   const target = useMemo(() => transcriptionTarget(config, own), [config, own])
   const recorder = useRecorder({
-    transcribe: audio => (target ? transcribeAudio(audio, target) : Promise.reject(new Error('Choose a speech service in the recording box to transcribe recordings.'))),
+    transcribe: audio => (target ? transcribeAudio(audio, target) : Promise.reject(new Error('Escolha um serviço de transcrição na área de gravação.'))),
     onText: text => setRaw(prev => prev + text),
   })
   const recording = recorder.status !== 'idle'
@@ -79,7 +79,7 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
   }
 
   function close() {
-    if (recording && !window.confirm('A recording is in progress. Stop it and close?')) return
+    if (recording && !window.confirm('Há uma gravação em andamento. Parar e fechar?')) return
     onClose()
   }
 
@@ -93,8 +93,8 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
   async function loadFile(file: File | undefined) {
     if (!file) return
     setError(null)
-    if (file.size > MAX_FILE_BYTES) { setError('That file is over 2 MB. Transcripts are plain text and are normally much smaller.'); return }
-    if (!/\.(vtt|srt|txt|md)$/i.test(file.name)) { setError('Choose a transcript file: .vtt, .srt or .txt.'); return }
+    if (file.size > MAX_FILE_BYTES) { setError('O arquivo ultrapassa 2 MB. As transcrições são arquivos de texto simples e costumam ser menores.'); return }
+    if (!/\.(vtt|srt|txt|md)$/i.test(file.name)) { setError('Escolha uma transcrição em .vtt, .srt ou .txt.'); return }
     setRaw(await file.text())
     if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim())
   }
@@ -120,7 +120,7 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
     } catch (err) {
       setPhase('input')
       if (ctl.signal.aborted) return
-      setError(err instanceof Error ? err.message : 'Could not summarise the meeting.')
+      setError(err instanceof Error ? err.message : 'Não foi possível resumir a reunião.')
     }
   }
 
@@ -151,7 +151,7 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
       if (!picked.has(index)) continue
       const person = matchPerson(item.owner, people)
       const due = isoDue(item.due, parsed?.text)
-      const notes = [title.trim() && `From the meeting "${title.trim()}".`, item.owner && !person && `Owner: ${item.owner}.`, item.due && !due && `Due: ${item.due}.`].filter(Boolean).join(' ')
+      const notes = [title.trim() && `Da reunião “${title.trim()}”.`, item.owner && !person && `Owner: ${item.owner}.`, item.due && !due && `Due: ${item.due}.`].filter(Boolean).join(' ')
       try {
         const res = await fetch('/api/tasks', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -173,14 +173,14 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
     }
     setCreating(false)
     setCreated(made)
-    if (made < picked.size) setError(`Created ${made} of ${picked.size} tasks. The rest could not be saved; try again.`)
+    if (made < picked.size) setError(`Tarefas criadas: ${made} de ${picked.size}. Não foi possível salvar as demais. Tente novamente.`)
   }
 
   const [done, total] = progress
   const canRun = !!parsed?.text.trim() && !busyTranscribing
 
   return (
-    <div role="dialog" aria-label="Meeting assistant" style={{
+    <div role="dialog" aria-label="Assistente de reunião" style={{
       position: 'fixed', right: 0, top: 0, bottom: 0, zIndex: 200,
       width: '100%', maxWidth: 400, backgroundColor: 'var(--card)',
       borderLeft: '1px solid var(--border)', boxShadow: '-12px 0 40px rgba(0,0,0,0.18)',
@@ -192,11 +192,11 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
             <Users size={14} color="var(--primary)" />
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Meeting assistant</p>
-            <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>Summary, decisions and action items</p>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Assistente de reunião</p>
+            <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>Resumo, decisões e próximos passos</p>
           </div>
         </div>
-        <button type="button" onClick={close} aria-label="Close meeting assistant" style={iconBtn}><X size={14} /></button>
+        <button type="button" onClick={close} aria-label="Fechar assistente de reunião" style={iconBtn}><X size={14} /></button>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -207,44 +207,44 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
         {phase === 'input' && (
           <>
             <label style={labelStyle}>
-              Meeting title
-              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Weekly security sync" style={inputStyle} />
+              Título da reunião
+              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Ex.: reunião semanal de segurança" style={inputStyle} />
             </label>
 
             <label style={labelStyle}>
-              Transcript
+              Transcrição
               <textarea
                 value={raw} onChange={e => setRaw(e.target.value)} rows={9}
-                placeholder="Paste a transcript or your rough notes, or choose a file below."
+                placeholder="Cole uma transcrição ou suas anotações, ou escolha um arquivo abaixo."
                 style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5 }}
               />
             </label>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <input ref={fileRef} type="file" accept=".vtt,.srt,.txt,.md,text/plain,text/vtt" hidden onChange={e => { loadFile(e.target.files?.[0]); e.target.value = '' }} />
-              <button type="button" onClick={() => fileRef.current?.click()} style={secondaryBtn}><Upload size={13} /> Choose a file</button>
-              <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>.vtt, .srt or .txt, up to 2 MB. Zoom, Teams and Meet transcripts work.</span>
+              <button type="button" onClick={() => fileRef.current?.click()} style={secondaryBtn}><Upload size={13} /> Escolher arquivo</button>
+              <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Arquivos .vtt, .srt ou .txt de até 2 MB, incluindo transcrições do Zoom, Teams e Google Meet.</span>
             </div>
 
             {recorder.supported && (
               <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, backgroundColor: 'var(--muted)' }}>
-                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>Record a meeting</p>
+                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--foreground)' }}>Gravar reunião</p>
                 {!target || setup ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.5 }}>
                       {!target
-                        ? `Recording is turned into text by a speech service, and ${PROVIDER_NAMES[config.provider]} cannot do that. `
-                        : 'Choose the speech service to use for recordings. '}
-                      Pick one and paste its key; it stays in this browser. Groq and Google AI Studio offer free keys with limits. Pasting a transcript, choosing a file and dictation need no key.
+                        ? `A transcrição requer um serviço de reconhecimento de fala. ${PROVIDER_NAMES[config.provider]} não oferece esse recurso. `
+                        : 'Escolha o serviço para transcrever as gravações.'}
+                      Escolha um serviço e cole a chave. Ela fica neste navegador. Groq e Google AI Studio oferecem chaves gratuitas com limites de uso. Para colar uma transcrição, enviar um arquivo ou ditar, não é preciso usar chave.
                     </p>
-                    <select value={setupProvider} onChange={e => setSetupProvider(e.target.value as SpeechProvider)} aria-label="Speech service" style={{ ...inputStyle, padding: '6px 8px' }}>
+                    <select value={setupProvider} onChange={e => setSetupProvider(e.target.value as SpeechProvider)} aria-label="Serviço de transcrição" style={{ ...inputStyle, padding: '6px 8px' }}>
                       {(Object.keys(SPEECH_PROVIDER_NAMES) as SpeechProvider[]).map(k => <option key={k} value={k}>{SPEECH_PROVIDER_NAMES[k]}</option>)}
                     </select>
-                    <input type="password" value={setupKey} onChange={e => setSetupKey(e.target.value)} placeholder="API key" aria-label="Speech service API key" autoComplete="off" style={inputStyle} />
+                    <input type="password" value={setupKey} onChange={e => setSetupKey(e.target.value)} placeholder="Chave de API" aria-label="Chave de API do serviço de transcrição" autoComplete="off" style={inputStyle} />
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button type="button" onClick={saveSetup} disabled={!setupKey.trim()} style={{ ...secondaryBtn, opacity: setupKey.trim() ? 1 : 0.5 }}>Save key</button>
-                      {target && <button type="button" onClick={() => setSetup(false)} style={secondaryBtn}>Cancel</button>}
-                      {own && <button type="button" onClick={clearSetup} style={{ ...secondaryBtn, marginLeft: 'auto' }}>Remove saved key</button>}
+                      <button type="button" onClick={saveSetup} disabled={!setupKey.trim()} style={{ ...secondaryBtn, opacity: setupKey.trim() ? 1 : 0.5 }}>Salvar chave</button>
+                      {target && <button type="button" onClick={() => setSetup(false)} style={secondaryBtn}>Cancelar</button>}
+                      {own && <button type="button" onClick={clearSetup} style={{ ...secondaryBtn, marginLeft: 'auto' }}>Remover chave salva</button>}
                     </div>
                   </div>
                 ) : (
@@ -253,34 +253,34 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <span aria-hidden className="animate-pulse" style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: '#ef4444', flexShrink: 0 }} />
                         <span role="status" aria-live="polite" style={{ flex: 1, fontSize: 12, color: 'var(--foreground)' }}>
-                          {recorder.status === 'finishing' ? 'Finishing…' : `Recording ${String(Math.floor(recorder.seconds / 60)).padStart(2, '0')}:${String(recorder.seconds % 60).padStart(2, '0')}`}
-                          {recorder.inFlight > 0 && <span style={{ color: 'var(--muted-foreground)' }}> · transcribing</span>}
+                          {recorder.status === 'finishing' ? 'Finalizando…' : `Gravando ${String(Math.floor(recorder.seconds / 60)).padStart(2, '0')}:${String(recorder.seconds % 60).padStart(2, '0')}`}
+                          {recorder.inFlight > 0 && <span style={{ color: 'var(--muted-foreground)' }}> · transcrevendo</span>}
                         </span>
                         <button type="button" onClick={recorder.stop} disabled={recorder.status === 'finishing'} style={{ ...primaryBtn, width: 'auto', backgroundColor: '#dc2626', padding: '6px 12px', fontSize: 12 }}>
-                          <Square size={12} /> Stop
+                          <Square size={12} /> Parar
                         </button>
                       </div>
                     ) : (
                       <>
                         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--foreground)' }}>
                           <input type="checkbox" checked={tabAudio} onChange={e => setTabAudio(e.target.checked)} style={{ marginTop: 2 }} />
-                          <span>Also capture an online meeting in another browser tab<span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>Zoom, Teams or Meet in the browser. Choose the tab and tick &quot;Also share tab audio&quot;.</span></span>
+                          <span>Capturar também uma reunião on-line em outra aba<span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>Para Zoom, Teams ou Google Meet no navegador, selecione a aba e marque &quot;Também compartilhar o áudio da aba&quot;.</span></span>
                         </label>
                         <button type="button" onClick={() => recorder.start({ includeTabAudio: tabAudio })} style={{ ...secondaryBtn, justifyContent: 'center', padding: '8px 12px' }}>
-                          <Mic size={13} /> Start recording
+                          <Mic size={13} /> Iniciar gravação
                         </button>
                       </>
                     )}
                     {recorder.failedCount > 0 && recorder.inFlight === 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#f87171' }}>
-                        <span style={{ flex: 1 }}>{recorder.failedCount} {recorder.failedCount === 1 ? 'part' : 'parts'} could not be transcribed.</span>
-                        <button type="button" onClick={recorder.retryFailed} style={secondaryBtn}>Try again</button>
+                        <span style={{ flex: 1 }}>{recorder.failedCount} {recorder.failedCount === 1 ? 'trecho não pôde ser transcrito' : 'trechos não puderam ser transcritos'}.</span>
+                        <button type="button" onClick={recorder.retryFailed} style={secondaryBtn}>Tentar novamente</button>
                       </div>
                     )}
                     {recorder.error && <p role="alert" style={{ margin: 0, fontSize: 12, color: '#f87171' }}>{recorder.error}</p>}
                     <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.5 }}>
-                      Tell everyone you are recording. The sound is sent to {SPEECH_PROVIDER_NAMES[target.provider]} with your key to be turned into text. dotstell does not receive or keep the audio.
-                      {!recording && <> <button type="button" onClick={() => { setSetupProvider(target.provider); setSetup(true) }} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--primary)', textDecoration: 'underline', fontSize: 11 }}>Change speech service</button></>}
+                      Avise aos participantes que você está gravando. O áudio é enviado para {SPEECH_PROVIDER_NAMES[target.provider]} com a sua chave para ser transcrito. O Synapse não recebe nem guarda o áudio.
+                      {!recording && <> <button type="button" onClick={() => { setSetupProvider(target.provider); setSetup(true) }} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--primary)', textDecoration: 'underline', fontSize: 11 }}>Alterar serviço de transcrição</button></>}
                     </p>
                   </>
                 )}
@@ -289,19 +289,19 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
 
             {parsed && (
               <p style={{ margin: 0, fontSize: 12, color: 'var(--muted-foreground)' }}>
-                {parsed.speakers.length > 0 ? `${parsed.speakers.length} ${parsed.speakers.length === 1 ? 'speaker' : 'speakers'} found: ${parsed.speakers.slice(0, 6).join(', ')}${parsed.speakers.length > 6 ? '…' : ''}. ` : ''}
-                {parsed.text.length.toLocaleString()} characters.
-                {parsed.truncated && ` Only the first ${MAX_TRANSCRIPT_CHARS.toLocaleString()} characters will be used.`}
+                {parsed.speakers.length > 0 ? `${parsed.speakers.length} ${parsed.speakers.length === 1 ? 'participante identificado' : 'participantes identificados'}: ${parsed.speakers.slice(0, 6).join(', ')}${parsed.speakers.length > 6 ? '…' : ''}. ` : ''}
+                {parsed.text.length.toLocaleString('pt-BR')} caracteres.
+                {parsed.truncated && ` Só serão usados os primeiros ${MAX_TRANSCRIPT_CHARS.toLocaleString('pt-BR')} caracteres.`}
               </p>
             )}
 
             <button type="button" disabled={!canRun} onClick={run} style={{ ...primaryBtn, opacity: canRun ? 1 : 0.5, cursor: canRun ? 'pointer' : 'default' }}>
-              <ListChecks size={13} /> {busyTranscribing ? 'Waiting for the recording…' : 'Summarise meeting'}
+              <ListChecks size={13} /> {busyTranscribing ? 'Aguardando a gravação…' : 'Resumir reunião'}
             </button>
             <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.5 }}>
               {config.provider === 'ollama'
-                ? 'Your transcript is processed by Ollama on your own computer.'
-                : `Your transcript is sent to ${PROVIDER_NAMES[config.provider]} using your API key, through the dotstell server, and is not stored.`}
+                ? 'O Ollama processa a transcrição no seu computador.'
+                : `A transcrição passa pelo servidor até ${PROVIDER_NAMES[config.provider]} usando sua chave de API. O aplicativo não guarda a transcrição.`}
             </p>
           </>
         )}
@@ -310,29 +310,29 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
           <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '24px 0', alignItems: 'center' }}>
             <Loader2 size={22} color="var(--primary)" style={{ animation: 'spin 1s linear infinite' }} />
             <p style={{ margin: 0, fontSize: 13, color: 'var(--foreground)' }}>
-              {total > 1 ? (done >= total ? 'Finishing…' : `Working through the meeting… step ${done + 1} of ${total}`) : 'Reading the transcript…'}
+              {total > 1 ? (done >= total ? 'Finalizando…' : `Analisando a reunião… Etapa ${done + 1} de ${total}`) : 'Lendo a transcrição…'}
             </p>
             <div style={{ width: '100%', height: 4, borderRadius: 4, backgroundColor: 'var(--muted)' }}>
               <div style={{ width: `${Math.round((done / total) * 100)}%`, height: '100%', borderRadius: 4, backgroundColor: 'var(--primary)', transition: 'width 0.3s' }} />
             </div>
-            <button type="button" onClick={() => abortRef.current?.abort()} style={secondaryBtn}>Cancel</button>
+            <button type="button" onClick={() => abortRef.current?.abort()} style={secondaryBtn}>Cancelar</button>
           </div>
         )}
 
         {phase === 'result' && digest && (
           <>
             <button type="button" onClick={() => { setPhase('input'); setDigest(null); setCreated(null) }} style={{ ...iconBtn, alignSelf: 'flex-start', gap: 4, fontSize: 12 }}>
-              <ChevronLeft size={14} /> Back
+              <ChevronLeft size={14} /> Voltar
             </button>
 
-            <Section title="Summary">
-              <textarea value={digest.summary} onChange={e => setDigest({ ...digest, summary: e.target.value })} rows={4} aria-label="Summary" style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5 }} />
+            <Section title="Resumo">
+              <textarea value={digest.summary} onChange={e => setDigest({ ...digest, summary: e.target.value })} rows={4} aria-label="Resumo" style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.5 }} />
             </Section>
-            <Editable title="Key points" items={digest.keyPoints} onRemove={i => removeFrom('keyPoints', i)} />
-            <Editable title="Decisions" items={digest.decisions} onRemove={i => removeFrom('decisions', i)} />
+            <Editable title="Pontos principais" items={digest.keyPoints} onRemove={i => removeFrom('keyPoints', i)} />
+            <Editable title="Decisões" items={digest.decisions} onRemove={i => removeFrom('decisions', i)} />
 
             {digest.actionItems.length > 0 && (
-              <Section title="Action items">
+              <Section title="Próximas ações">
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {digest.actionItems.map((a: ActionItem, i) => {
                     const person = matchPerson(a.owner, people)
@@ -343,29 +343,29 @@ export function AIMeetingPanel({ config, noteTitle, noteId, onInsert, onClose }:
                           {a.text}
                           {(a.owner || a.due) && (
                             <span style={{ display: 'block', fontSize: 11, color: 'var(--muted-foreground)' }}>
-                              {a.owner && <>{a.owner}{person ? ' (in People)' : ''}</>}{a.owner && a.due ? ' · ' : ''}{a.due && `due ${a.due}`}
+                              {a.owner && <>{a.owner}{person ? '(em Pessoas)' : ''}</>}{a.owner && a.due ? ' · ' : ''}{a.due && `due ${a.due}`}
                             </span>
                           )}
                         </span>
-                        <button type="button" onClick={() => removeAction(i)} aria-label={`Remove action item: ${a.text}`} style={iconBtn}><X size={12} /></button>
+                        <button type="button" onClick={() => removeAction(i)} aria-label={`Remover ação: ${a.text}`} style={iconBtn}><X size={12} /></button>
                       </li>
                     )
                   })}
                 </ul>
               </Section>
             )}
-            <Editable title="Open questions" items={digest.openQuestions} onRemove={i => removeFrom('openQuestions', i)} />
+            <Editable title="Perguntas em aberto" items={digest.openQuestions} onRemove={i => removeFrom('openQuestions', i)} />
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <button type="button" onClick={insert} style={primaryBtn}><Check size={13} /> Insert into note</button>
+              <button type="button" onClick={insert} style={primaryBtn}><Check size={13} /> Inserir na nota</button>
               {digest.actionItems.length > 0 && (
                 <button type="button" onClick={createTasks} disabled={creating || picked.size === 0 || created !== null} style={{ ...secondaryBtn, justifyContent: 'center', padding: '8px 14px', opacity: picked.size === 0 || created !== null ? 0.5 : 1 }}>
-                  {creating ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Creating…</>
+                  {creating ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Criando…</>
                     : created !== null ? `${created} ${created === 1 ? 'task' : 'tasks'} created`
                       : `Create ${picked.size} ${picked.size === 1 ? 'task' : 'tasks'}`}
                 </button>
               )}
-              {!noteId && digest.actionItems.length > 0 && <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>Save the note first if you want the tasks linked to it.</p>}
+              {!noteId && digest.actionItems.length > 0 && <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>Salve a nota primeiro para vincular as tarefas a ela.</p>}
             </div>
           </>
         )}

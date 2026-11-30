@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { formatRelative } from '@/lib/utils'
 
 const TYPE_ICON  = { plain: AlignLeft, markdown: FileText, checklist: CheckSquare }
-const TYPE_LABEL = { plain: 'Plain', markdown: 'Rich text', checklist: 'List' }
+const TYPE_LABEL = { plain: 'Texto simples', markdown: 'Texto formatado', checklist: 'Lista' }
 const TYPE_COLOR = { plain: 'var(--muted-foreground)', markdown: 'var(--primary)', checklist: '#10b981' }
 
 const LINK_ICON: Record<string, React.ElementType> = { person: Users, bookmark: Bookmark, task: CheckSquare, note: FileText }
@@ -44,7 +44,7 @@ export function NoteCard({ note, onClick, onDelete, onContextMenu, onPin, linked
   if (note.type === 'checklist') {
     const done  = note.checklist_items?.filter(i => i.checked).length ?? 0
     const total = note.checklist_items?.length ?? 0
-    preview = `${done}/${total} items done`
+    preview = `${done} de ${total} itens concluídos`
   } else {
     const raw = htmlToText(note.content)
     preview = raw.length > 120 ? raw.slice(0, 120) + '…' : raw
@@ -84,7 +84,7 @@ export function NoteCard({ note, onClick, onDelete, onContextMenu, onPin, linked
             <Icon size={12} style={{ color }} />
           </div>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {note.title || 'Untitled'}
+            {note.title || 'Sem título'}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
@@ -94,7 +94,7 @@ export function NoteCard({ note, onClick, onDelete, onContextMenu, onPin, linked
               className="hover-reveal touch-target-sm h-6 w-6 flex-shrink-0"
               style={{ color: note.pinned ? 'var(--primary)' : 'var(--muted-foreground)' }}
               onClick={e => { e.stopPropagation(); onPin() }}
-              title={note.pinned ? 'Unpin' : 'Pin'}
+              title={note.pinned ? 'Desafixar' : 'Fixar'}
             >
               <Pin size={11} />
             </Button>
@@ -129,7 +129,7 @@ export function NoteCard({ note, onClick, onDelete, onContextMenu, onPin, linked
           </span>
           {note.pinned && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: 10, color: 'var(--primary)', backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)', padding: '1px 6px', borderRadius: 99 }}>
-              <Pin size={9} /> Pinned
+              <Pin size={9} /> Fixada
             </span>
           )}
           {note.tags.filter(t => !t.startsWith('nb:')).slice(0, 2).map(tag => (

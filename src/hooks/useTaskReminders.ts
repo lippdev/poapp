@@ -21,7 +21,7 @@ export function useTaskReminders() {
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
 
       const dueSoon = tasks.filter((t: { status: string; due_date: string | null; title: string }) => {
-        if (t.status === 'done' || !t.due_date) return false
+        if (t.status === 'concluídas' || !t.due_date) return false
         const due = new Date(t.due_date)
         const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate())
         const diffDays = Math.ceil((dueDay.getTime() - today.getTime()) / 86400000)
@@ -41,10 +41,10 @@ export function useTaskReminders() {
       const dueToday = dueSoon.filter((t: { due_date: string }) => new Date(t.due_date) >= now)
 
       let body = ''
-      if (overdue.length > 0)  body += `${overdue.length} overdue. `
-      if (dueToday.length > 0) body += `${dueToday.length} due today.`
+      if (overdue.length > 0)  body += `Em atraso: ${overdue.length}. `
+      if (dueToday.length > 0) body += `Vencem hoje: ${dueToday.length}.`
 
-      new Notification('Dotstell — Task reminder', {
+      new Notification('Synapse — Lembrete de tarefas', {
         body: body.trim(),
         icon: '/favicon.svg',
         tag: 'dotstell-tasks',

@@ -53,22 +53,22 @@ export default function SearchPage() {
   return (
     <AppLayout>
       <PageContainer narrow>
-        <h1 className="text-xl font-semibold mb-6">Search</h1>
+        <h1 className="text-xl font-semibold mb-6">Buscar</h1>
         <div className="relative mb-6">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" />
           <Input
             className="pl-9 text-base"
-            placeholder="Search notes, people, bookmarks, tasks..."
+            placeholder="Buscar notas, pessoas, favoritos e tarefas…"
             value={query}
             onChange={e => setQuery(e.target.value)}
             autoFocus
           />
         </div>
 
-        {loading && <p className="text-sm text-[var(--muted-foreground)]">Searching...</p>}
+        {loading && <p className="text-sm text-[var(--muted-foreground)]">Buscando…</p>}
 
         {!loading && results.length === 0 && debouncedQuery.length >= 2 && (
-          <p className="text-sm text-[var(--muted-foreground)]">No results for &quot;{debouncedQuery}&quot;</p>
+          <p className="text-sm text-[var(--muted-foreground)]">Nenhum resultado para &quot;{debouncedQuery}&quot;</p>
         )}
 
         {results.length > 0 && (
@@ -96,7 +96,7 @@ export default function SearchPage() {
 
         {!query && (
           <p className="text-sm text-[var(--muted-foreground)] text-center mt-10">
-            Type to search across all your knowledge
+            Digite para buscar em todos os seus registros
           </p>
         )}
       </PageContainer>

@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from 'react'
 import ReactFlow, { Background, BackgroundVariant, Handle, Position, type Edge, type Node, type NodeProps } from 'reactflow'
 import { ExternalLink } from 'lucide-react'
 import 'reactflow/dist/style.css'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { GraphControls } from '@/components/ui/graph-controls'
 import { formatCount } from '@/lib/format-pt-br'
 import { ENTITY_LABEL } from '@/lib/synapse/context'
@@ -115,6 +116,7 @@ function layoutGraph(view: ReturnType<typeof buildProductGraph>, hasProductFilte
 
 export function ProductGraph({ records, edges }: ProductGraphProps) {
   const titleId = useId()
+  const statusId = useId()
   const { tier } = useBreakpoint()
   const columns = tier === 'compact' ? 2 : tier === 'medium' ? 3 : 5
   const [filters, setFilters] = useState<ProductGraphFilters>({})
@@ -154,11 +156,11 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
         </label>
         <label className={LABEL_CLASS}>
           Editado a partir de (UTC)
-          <input className={FILTER_CLASS} type="date" aria-invalid={invalidDates} value={filters.editedFrom ?? ''} onChange={event => filter('editedFrom', event.target.value)} />
+          <DateTimePicker dateOnly className={FILTER_CLASS} ariaLabel="Editado a partir de (UTC)" describedBy={invalidDates ? statusId : undefined} value={filters.editedFrom ?? null} onChange={value => filter('editedFrom', value ?? '')} />
         </label>
         <label className={LABEL_CLASS}>
           Editado até (UTC)
-          <input className={FILTER_CLASS} type="date" aria-invalid={invalidDates} value={filters.editedTo ?? ''} onChange={event => filter('editedTo', event.target.value)} />
+          <DateTimePicker dateOnly className={FILTER_CLASS} ariaLabel="Editado até (UTC)" describedBy={invalidDates ? statusId : undefined} value={filters.editedTo ?? null} onChange={value => filter('editedTo', value ?? '')} />
         </label>
         <label className={LABEL_CLASS}>
           Profundidade
@@ -180,7 +182,7 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)]">
-        <p role="status">
+        <p id={statusId} role="status">
           {invalidDates ? 'A data final não pode ser anterior à data inicial.' : (
             <>{formatCount(graph.nodes.length, 'registro', 'registros')} · {formatCount(graph.edges.length, 'relação', 'relações')}{view.truncated && ' · Limite de exibição atingido. Refine os filtros para ver mais.'}</>
           )}

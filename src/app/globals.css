@@ -531,7 +531,7 @@ body {
 /* ── Scrollbars ── */
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 
-:where(button, input, select, textarea) { font-family: inherit; }
+:where(button, input, select, textarea, kbd, code, pre, samp) { font-family: inherit; }
 [data-sonner-toaster][data-sonner-toaster] { font-family: inherit; }
 .w-md-editor.w-md-editor {
   font-family: inherit;

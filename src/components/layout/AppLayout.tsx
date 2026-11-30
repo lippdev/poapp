@@ -58,7 +58,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
   const synapse = variant === 'synapse'
   const router   = useRouter()
   const pathname = usePathname()
-  const isEditorRoute = /^\/notes(?:\/|$)/.test(pathname)
+  const isEditorRoute = /^\/notes\/[^/]+/.test(pathname)
   const location = synapse ? getWorkspaceLocation(pathname) : undefined
   const [collapsed, setCollapsed]           = useState(false)
   const [paletteOpen, setPaletteOpen]       = useState(false)
@@ -399,7 +399,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
       {!synapse && <OnboardingFlow />}
       {!synapse && <TaskReminders />}
       {/* Hide on the note editor — its status bar occupies the same bottom-right corner */}
-      {!synapse && !/^\/notes\/.+/.test(pathname) && (
+      {!synapse && !isEditorRoute && (
         <div style={{
           position: 'fixed',
           // On mobile the BottomNav is 56px tall at bottom:0 with zIndex:60.

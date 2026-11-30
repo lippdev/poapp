@@ -48,9 +48,9 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
       const data = await res.json()
       if (!res.ok) {
         if (res.status === 404 && data.error?.includes('not found')) {
-          throw new Error('This note has no embedding yet. Run "Build search index" in AI Settings.')
+          throw new Error('Esta nota ainda não foi indexada. Use "Criar índice de busca" nas configurações de IA.')
         }
-        throw new Error(data.error ?? 'Failed to load related items')
+        throw new Error(data.error ?? 'Não foi possível carregar itens relacionados')
       }
       if (!controller.signal.aborted) setResult({ request, inputs, items: data, error: null })
     }).catch(err => {
@@ -59,7 +59,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
         request,
         inputs,
         items: manual && previous?.inputs === inputs ? previous.items : null,
-        error: err instanceof Error ? err.message : 'Network error',
+        error: err instanceof Error ? err.message : 'Erro de conexão',
       }))
     })
     return () => controller.abort()
@@ -68,7 +68,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
   if (loading && !loaded) {
     return (
       <div style={{ padding: '12px 0', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted-foreground)', fontSize: 12 }}>
-        <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Finding related items…
+        <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Buscando itens relacionados…
       </div>
     )
   }
@@ -81,7 +81,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
           {error}
         </div>
         <button type="button" onClick={() => setRefresh({ inputs })} style={{ marginTop: 6, fontSize: 11, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <RefreshCw size={10} /> Retry
+          <RefreshCw size={10} /> Tentar novamente
         </button>
       </div>
     )
@@ -90,7 +90,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
   if (loaded && items.length === 0) {
     return (
       <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: '8px 0 0', lineHeight: 1.5 }}>
-        No closely related items found yet. Add more content or run Build search index in AI Settings.
+        Nenhum item semelhante encontrado. Adicione conteúdo ou crie o índice de busca nas configurações de IA.
       </p>
     )
   }
@@ -99,9 +99,9 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.07em', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <Sparkles size={10} /> Related items
+          <Sparkles size={10} /> Itens relacionados
         </p>
-        <button type="button" onClick={() => setRefresh({ inputs })} disabled={loading} title="Refresh" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
+        <button type="button" onClick={() => setRefresh({ inputs })} disabled={loading} title="Atualizar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, display: 'flex' }}>
           <RefreshCw size={11} style={loading ? { animation: 'spin 1s linear infinite' } : {}} />
         </button>
       </div>
@@ -124,7 +124,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
             <div style={{ flex: 1, overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 6 }}>
               <TypeBadge type={item.type} />
               <p style={{ margin: 0, fontSize: 12, color: 'var(--foreground)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {item.title || 'Untitled'}
+                {item.title || 'Sem título'}
               </p>
             </div>
             <SimilarityBadge value={item.similarity} />
@@ -136,7 +136,7 @@ export function AIRelatedPanel({ config, noteId, isConfigured, onOpen }: AIRelat
 }
 
 function TypeBadge({ type }: { type: 'note' | 'task' }) {
-  const label = type === 'task' ? 'Task' : 'Note'
+  const label = type === 'task' ? 'Tarefa' : 'Nota'
   const color = type === 'task' ? 'rgba(99,102,241,0.15)' : 'rgba(148,163,184,0.15)'
   const text  = type === 'task' ? '#818cf8' : 'var(--muted-foreground)'
   return (

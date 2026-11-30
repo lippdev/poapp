@@ -15,9 +15,9 @@ interface Template {
 export const NOTE_TEMPLATES: Template[] = [
   {
     id: 'blank',
-    label: 'Blank note',
+    label: 'Nota em branco',
     icon: '📄',
-    description: 'Start from scratch',
+    description: 'Começar do zero',
     title: '',
     content: '<p></p>',
   },
@@ -25,206 +25,206 @@ export const NOTE_TEMPLATES: Template[] = [
     id: '1on1',
     label: '1-on-1',
     icon: '👥',
-    description: 'Structured notes for 1-on-1 meetings',
-    title: '1-on-1 — ',
-    content: `<h2>1-on-1 Notes</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>With:</strong> </p>
-<p><strong>Energy check:</strong> 🟢 High  ·  🟡 Medium  ·  🔴 Low</p>
-<h3>What's top of mind?</h3>
+    description: 'Notas estruturadas para conversas individuais',
+    title: 'Conversa individual — ',
+    content: `<h2>Notas de conversa individual</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Com:</strong> </p>
+<p><strong>Nível de energia:</strong> 🟢 Alto  ·  🟡 Médio  ·  🔴 Baixo</p>
+<h3>O que mais preocupa você agora?</h3>
 <p></p>
-<h3>Updates &amp; progress</h3>
+<h3>Novidades e andamento</h3>
 <ul><li><p></p></li><li><p></p></li></ul>
-<h3>Challenges &amp; blockers</h3>
+<h3>Desafios e impedimentos</h3>
 <ul><li><p></p></li></ul>
-<h3>Career &amp; growth</h3>
-<p>Goals, skills to develop, or opportunities to discuss:</p>
-<h3>Feedback (both ways)</h3>
+<h3>Carreira e desenvolvimento</h3>
+<p>Metas, habilidades a desenvolver ou oportunidades para discutir:</p>
+<h3>Feedback mútuo</h3>
 <ul>
-  <li><p><strong>For them:</strong> </p></li>
-  <li><p><strong>For me:</strong> </p></li>
+  <li><p><strong>Para a outra pessoa:</strong> </p></li>
+  <li><p><strong>Para mim:</strong> </p></li>
 </ul>
-<h3>Action items</h3>
+<h3>Próximas ações</h3>
 <ul data-type="taskList">
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
 </ul>
-<p><strong>Next 1-on-1:</strong> </p>`,
+<p><strong>Próxima conversa individual:</strong> </p>`,
   },
   {
     id: 'meeting',
-    label: 'Meeting notes',
+    label: 'Notas de reunião',
     icon: '📋',
-    description: 'Agenda, decisions and action items',
-    title: 'Meeting — ',
-    content: `<h2>Meeting Notes</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>Attendees:</strong> </p>
-<p><strong>Goal:</strong> What decision or outcome do we need from this meeting?</p>
-<h3>Agenda</h3>
+    description: 'Pauta, decisões e próximas ações',
+    title: 'Reunião — ',
+    content: `<h2>Notas de reunião</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Participantes:</strong> </p>
+<p><strong>Objetivo:</strong> Qual decisão ou resultado esperamos desta reunião?</p>
+<h3>Pauta</h3>
 <ol><li><p></p></li><li><p></p></li></ol>
-<h3>Discussion highlights</h3>
+<h3>Pontos principais da discussão</h3>
 <p></p>
-<h3>Decisions made</h3>
+<h3>Decisões tomadas</h3>
 <ul><li><p></p></li></ul>
-<h3>Parking lot</h3>
-<ul><li><p>Topics to revisit later:</p></li></ul>
-<h3>Action items</h3>
+<h3>Assuntos adiados</h3>
+<ul><li><p>Assuntos para retomar depois:</p></li></ul>
+<h3>Próximas ações</h3>
 <ul data-type="taskList">
-  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Owner:</strong>  ·  <strong>Due:</strong> </p></div></li>
-  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Owner:</strong>  ·  <strong>Due:</strong> </p></div></li>
+  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Responsável:</strong>  ·  <strong>Prazo:</strong> </p></div></li>
+  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Responsável:</strong>  ·  <strong>Prazo:</strong> </p></div></li>
 </ul>
-<p><strong>Next meeting:</strong> </p>`,
+<p><strong>Próxima reunião:</strong> </p>`,
   },
   {
     id: 'decision',
-    label: 'Decision log',
+    label: 'Registro de decisão',
     icon: '⚖️',
-    description: 'Document options, reasoning and outcomes',
-    title: 'Decision — ',
-    content: `<h2>Decision Log</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>Status:</strong> ✅ Decided  ·  🔄 In review  ·  ⏸ On hold</p>
-<p><strong>Confidence:</strong> High  ·  Medium  ·  Low</p>
-<p><strong>Stakeholders:</strong> </p>
-<h3>Context &amp; problem</h3>
-<p>Why does this decision need to be made? What happens if we don't?</p>
-<h3>Options considered</h3>
+    description: 'Registre opções, justificativas e resultados',
+    title: 'Decisão — ',
+    content: `<h2>Registro de decisão</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Situação:</strong> ✅ Decidido  ·  🔄 Em revisão  ·  ⏸ Em espera</p>
+<p><strong>Confiança:</strong> Alta  ·  Média  ·  Baixa</p>
+<p><strong>Partes interessadas:</strong> </p>
+<h3>Contexto e problema</h3>
+<p>Por que precisamos decidir? O que acontece se não decidirmos?</p>
+<h3>Opções consideradas</h3>
 <ul>
-  <li><p><strong>Option A:</strong>  — pros: , cons: </p></li>
-  <li><p><strong>Option B:</strong>  — pros: , cons: </p></li>
+  <li><p><strong>Opção A:</strong>  — prós: , contras: </p></li>
+  <li><p><strong>Opção B:</strong>  — prós: , contras: </p></li>
 </ul>
-<h3>Decision</h3>
+<h3>Decisão</h3>
 <blockquote><p></p></blockquote>
-<h3>Rationale</h3>
+<h3>Justificativa</h3>
 <p></p>
-<h3>Risks &amp; trade-offs</h3>
+<h3>Riscos e contrapartidas</h3>
 <ul><li><p></p></li></ul>
-<h3>Next steps</h3>
+<h3>Próximos passos</h3>
 <ul data-type="taskList">
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
 </ul>`,
   },
   {
     id: 'standup',
-    label: 'Daily standup',
+    label: 'Reunião diária',
     icon: '☀️',
-    description: 'Yesterday · Today · Blockers',
-    title: 'Daily standup — ',
-    content: `<h2>Daily Standup</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>Focus:</strong> 🟢 High  ·  🟡 Medium  ·  🔴 Low</p>
-<h3>Yesterday</h3>
+    description: 'Ontem · Hoje · Impedimentos',
+    title: 'Reunião diária — ',
+    content: `<h2>Reunião diária</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Foco:</strong> 🟢 Alto  ·  🟡 Médio  ·  🔴 Baixo</p>
+<h3>Ontem</h3>
 <ul><li><p></p></li><li><p></p></li></ul>
-<h3>Today's focus</h3>
+<h3>Foco de hoje</h3>
 <ul data-type="taskList">
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
 </ul>
-<h3>Blockers</h3>
+<h3>Impedimentos</h3>
 <ul><li><p></p></li></ul>`,
   },
   {
     id: 'project',
-    label: 'Project plan',
+    label: 'Plano de projeto',
     icon: '🗂',
-    description: 'Goals, milestones, risks and team',
-    title: 'Project — ',
-    content: `<h2>Project Plan</h2>
-<p><strong>Status:</strong> 🟡 In progress  ·  ✅ Done  ·  🔴 Blocked  ·  💡 Planning</p>
-<p><strong>Owner:</strong> </p>
-<p><strong>Target date:</strong> </p>
-<h3>Overview</h3>
-<p>What are we building and why? What problem does it solve?</p>
-<h3>Goals &amp; success criteria</h3>
+    description: 'Metas, marcos, riscos e equipe',
+    title: 'Projeto — ',
+    content: `<h2>Plano de projeto</h2>
+<p><strong>Situação:</strong> 🟡 Em andamento  ·  ✅ Concluído  ·  🔴 Bloqueado  ·  💡 Em planejamento</p>
+<p><strong>Responsável:</strong> </p>
+<p><strong>Data prevista:</strong> </p>
+<h3>Visão geral</h3>
+<p>O que estamos criando e por quê? Qual problema isso resolve?</p>
+<h3>Metas e critérios de sucesso</h3>
 <ul><li><p></p></li><li><p></p></li></ul>
-<h3>Milestones</h3>
+<h3>Marcos</h3>
 <ol><li><p></p></li><li><p></p></li><li><p></p></li></ol>
-<h3>Risks &amp; mitigations</h3>
-<ul><li><p><strong>Risk:</strong>  — <strong>Mitigation:</strong> </p></li></ul>
-<h3>Open questions</h3>
+<h3>Riscos e medidas de mitigação</h3>
+<ul><li><p><strong>Risco:</strong>  — <strong>Mitigação:</strong> </p></li></ul>
+<h3>Questões em aberto</h3>
 <ul><li><p></p></li></ul>
-<h3>Action items</h3>
+<h3>Próximas ações</h3>
 <ul data-type="taskList">
-  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Owner:</strong>  ·  <strong>Due:</strong> </p></div></li>
+  <li data-checked="false"><label><input type="checkbox"></label><div><p><strong>Responsável:</strong>  ·  <strong>Prazo:</strong> </p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
 </ul>`,
   },
   {
     id: 'weekly',
-    label: 'Weekly review',
+    label: 'Revisão semanal',
     icon: '📅',
-    description: 'Wins, challenges and next week priorities',
-    title: 'Weekly review — ',
-    content: `<h2>Weekly Review</h2>
-<p><strong>Week of:</strong> {{DATE}}</p>
-<p><strong>Week rating:</strong> ⭐⭐⭐⭐⭐  (delete stars to rate 1–5)</p>
-<h3>✅ Wins this week</h3>
+    description: 'Conquistas, desafios e prioridades da próxima semana',
+    title: 'Revisão semanal — ',
+    content: `<h2>Revisão semanal</h2>
+<p><strong>Semana de:</strong> {{DATE}}</p>
+<p><strong>Avaliação da semana:</strong> ⭐⭐⭐⭐⭐  (remova estrelas para dar uma nota de 1 a 5)</p>
+<h3>✅ Conquistas da semana</h3>
 <ul><li><p></p></li><li><p></p></li></ul>
-<h3>⚠️ Challenges &amp; learnings</h3>
+<h3>⚠️ Desafios e aprendizados</h3>
 <ul><li><p></p></li></ul>
-<h3>🎯 Top 3 priorities for next week</h3>
+<h3>🎯 Três prioridades da próxima semana</h3>
 <ul data-type="taskList">
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
   <li data-checked="false"><label><input type="checkbox"></label><div><p></p></div></li>
 </ul>
-<h3>📊 Numbers &amp; metrics</h3>
+<h3>📊 Números e métricas</h3>
 <p></p>
-<h3>🙏 Grateful for</h3>
+<h3>🙏 Motivos para agradecer</h3>
 <p></p>`,
   },
   {
     id: 'bug',
-    label: 'Bug report',
+    label: 'Relato de erro',
     icon: '🐛',
-    description: 'Steps to reproduce, expected vs actual',
-    title: 'Bug — ',
-    content: `<h2>Bug Report</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>Severity:</strong> 🔴 Critical  ·  🟠 High  ·  🟡 Medium  ·  🟢 Low</p>
-<p><strong>Status:</strong> 🆕 New  ·  🔄 In progress  ·  ✅ Fixed</p>
-<h3>Summary</h3>
-<p>One-line description of the bug:</p>
-<h3>Steps to reproduce</h3>
+    description: 'Passos para reproduzir e comparação com o esperado',
+    title: 'Erro — ',
+    content: `<h2>Relato de erro</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Gravidade:</strong> 🔴 Crítica  ·  🟠 Alta  ·  🟡 Média  ·  🟢 Baixa</p>
+<p><strong>Situação:</strong> 🆕 Novo  ·  🔄 Em andamento  ·  ✅ Corrigido</p>
+<h3>Resumo</h3>
+<p>Descreva o erro em uma linha:</p>
+<h3>Passos para reproduzir</h3>
 <ol><li><p></p></li><li><p></p></li><li><p></p></li></ol>
-<h3>Expected behaviour</h3>
+<h3>Comportamento esperado</h3>
 <p></p>
-<h3>Actual behaviour</h3>
+<h3>Comportamento observado</h3>
 <p></p>
-<h3>Environment</h3>
+<h3>Ambiente</h3>
 <ul>
-  <li><p><strong>OS:</strong> </p></li>
-  <li><p><strong>Browser / version:</strong> </p></li>
-  <li><p><strong>App version / commit:</strong> </p></li>
+  <li><p><strong>Sistema operacional:</strong> </p></li>
+  <li><p><strong>Navegador e versão:</strong> </p></li>
+  <li><p><strong>Versão ou commit do aplicativo:</strong> </p></li>
 </ul>
-<h3>Proposed fix</h3>
+<h3>Correção proposta</h3>
 <p></p>`,
   },
   {
     id: 'feedback',
     label: 'Feedback',
     icon: '💬',
-    description: 'Situation · Behaviour · Impact framework',
+    description: 'Método situação · comportamento · impacto',
     title: 'Feedback — ',
-    content: `<h2>Feedback Notes</h2>
-<p><strong>Date:</strong> {{DATE}}</p>
-<p><strong>For:</strong> </p>
-<p><strong>Type:</strong> ⭐ Positive  ·  🔧 Constructive  ·  📋 Performance review</p>
-<h3>Context</h3>
-<p>Which project, sprint, or situation does this relate to?</p>
-<h3>Situation</h3>
-<p>When and where did it happen? Be specific about the event or timeframe.</p>
-<h3>Behaviour observed</h3>
-<p>What exact actions did you observe? Focus on behaviour, not personality or assumptions.</p>
-<h3>Impact</h3>
-<p>What was the effect on the team, project, customers, or stakeholders?</p>
-<h3>Desired outcome</h3>
-<p>What would you like to see continue, stop, or change? Be specific and actionable.</p>
-<h3>Follow-up</h3>
+    content: `<h2>Notas de feedback</h2>
+<p><strong>Data:</strong> {{DATE}}</p>
+<p><strong>Para:</strong> </p>
+<p><strong>Tipo:</strong> ⭐ Positivo  ·  🔧 Construtivo  ·  📋 Avaliação de desempenho</p>
+<h3>Contexto</h3>
+<p>A qual projeto, ciclo ou situação isso se refere?</p>
+<h3>Situação</h3>
+<p>Quando e onde aconteceu? Indique o evento ou período.</p>
+<h3>Comportamento observado</h3>
+<p>Quais ações você observou? Foque no comportamento, não na personalidade nem em suposições.</p>
+<h3>Impacto</h3>
+<p>Qual foi o efeito na equipe, no projeto, nos clientes ou nas partes interessadas?</p>
+<h3>Resultado desejado</h3>
+<p>O que você gostaria de manter, interromper ou mudar? Sugira ações específicas.</p>
+<h3>Acompanhamento</h3>
 <ul data-type="taskList">
-  <li data-checked="false"><label><input type="checkbox"></label><div><p> — by </p></div></li>
+  <li data-checked="false"><label><input type="checkbox"></label><div><p> — até </p></div></li>
 </ul>`,
   },
 ]
@@ -271,10 +271,10 @@ export function NoteTemplateModal({ open, onClose, onSelect }: Props) {
         }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--foreground)' }}>
-              Choose a template
+              Escolher um modelo
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--muted-foreground)' }}>
-              Pick a starting point for your note
+              Escolha um ponto de partida para a nota
             </p>
           </div>
           <button

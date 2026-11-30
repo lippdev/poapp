@@ -151,7 +151,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
           const parts: string[] = []
           if (recentNotes?.length) {
             parts.push(...recentNotes.map(n =>
-              `## Note: ${n.title || 'Untitled'}\n${n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)}`
+              `## Note: ${n.title || 'Sem título'}\n${n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)}`
             ))
           }
           if (recentTasks?.length) {
@@ -173,7 +173,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
           const freshNotes = (recentNotes ?? []).filter(n => !ragNoteIds.has(n.id))
           if (freshNotes.length) {
             const noteContext = freshNotes.map(n =>
-              `## Note: ${n.title || 'Untitled'}\n${n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)}`
+              `## Note: ${n.title || 'Sem título'}\n${n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)}`
             ).join('\n\n')
             context = `${context}\n\n${noteContext}`
           }
@@ -206,7 +206,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
         // Inject context as a system message the same way the server route does.
         const ollamaMessages: AIMessage[] = context
           // Wrap context in XML tags to prevent user content from overriding instructions.
-          ? [{ role: 'system', content: `You are a helpful personal assistant with access to the user's knowledge base.\n\nFormatting rules:\n- Use markdown: **bold** for labels, numbered or bullet lists for multiple items\n- For tasks: show title in bold, then Status, Priority, Due Date as sub-bullets\n- Write field values in title case (e.g. "In Progress" not "in_progress", "High" not "high")\n- Be concise and structured\n\nCite specific notes, bookmarks, or tasks by name when relevant.\n\n<context>\n${context}\n</context>` }, ...history]
+          ? [{ role: 'system', content: `You are a helpful personal assistant with access to the user's knowledge base.\n\nFormatting rules:\n- Respond in Brazilian Portuguese unless the user asks for another content language\n- Use markdown: **bold** for labels, numbered or bullet lists for multiple items\n- For tasks: show title in bold, then Status, Priority, Due Date as sub-bullets\n- Write field values in title case (e.g. "In Progress" not "in_progress", "High" not "high")\n- Be concise and structured\n\nCite specific notes, bookmarks, or tasks by name when relevant.\n\n<context>\n${context}\n</context>` }, ...history]
           : history
         finalText = await streamDirect(() => streamOllamaBrowser(config, ollamaMessages))
       } else {
@@ -277,7 +277,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
             </div>
             <div>
               <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>
-                {activeTab === 'people' ? 'Person Intelligence' : 'AI Chat'}
+                {activeTab === 'people' ? 'Análise de pessoas' : 'Conversa com IA'}
               </p>
               {activeTab === 'chat' && mode === 'note' && noteTitle && (
                 <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>{noteTitle}</p>
@@ -286,7 +286,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
             {activeTab === 'chat' && messages.length > 0 && (
-              <button type="button" title="Clear history" onClick={clearHistory} style={iconBtn}>
+              <button type="button" title="Limpar histórico" onClick={clearHistory} style={iconBtn}>
                 <Trash2 size={13} />
               </button>
             )}
@@ -296,7 +296,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
 
         {/* Tab bar — Chat / People */}
         <div style={{ display: 'flex', gap: 0 }}>
-          {([['chat', 'Chat', Sparkles], ['people', 'People', Users]] as const).map(([tab, label, Icon]) => (
+          {([['chat', 'Conversar', Sparkles], ['people', 'Pessoas', Users]] as const).map(([tab, label, Icon]) => (
             <button
               key={tab}
               type="button"
@@ -326,7 +326,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
       {/* Mode switcher (only shown when noteId is available, chat tab only) */}
       {activeTab === 'chat' && noteId && (
         <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 4, flexShrink: 0 }}>
-          {([['note', 'This note', FileText], ['global', 'All knowledge', Globe]] as const).map(([m, label, Icon]) => (
+          {([['note', 'Esta nota', FileText], ['global', 'Todos os registros', Globe]] as const).map(([m, label, Icon]) => (
             <button key={m} type="button" onClick={() => setMode(m)} style={{
               flex: 1, padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border)',
               backgroundColor: mode === m ? 'var(--primary)' : 'transparent',
@@ -371,7 +371,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
                 {msg.role === 'assistant' && msg.content && !isStreaming && (
                   <button
                     type="button"
-                    title="Copy response"
+                    title="Copiar resposta"
                     onClick={() => copyMessage(msg.content, i)}
                     style={{
                       display: 'flex', alignItems: 'center', gap: 3,
@@ -383,7 +383,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
                     onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = '1' }}
                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = '0.6' }}
                   >
-                    {copiedIdx === i ? <><Check size={10} /> Copied</> : <><Copy size={10} /> Copy</>}
+                    {copiedIdx === i ? <><Check size={10} /> Copiado</> : <><Copy size={10} /> Copiar</>}
                   </button>
                 )}
               </div>
@@ -407,7 +407,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
                   onClick={() => { clearError(); setTimeout(() => { const ta = document.querySelector<HTMLTextAreaElement>('[data-chat-input]'); ta?.focus() }, 50) }}
                   style={{ display: 'block', marginTop: 6, fontSize: 11, color: 'var(--primary)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}
                 >
-                  Dismiss
+                  Dispensar
                 </button>
               </div>
             </div>
@@ -423,10 +423,10 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
           onClick={() => setRagActive(v => !v)}
           style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '3px 8px', borderRadius: 20, border: '1px solid var(--border)', backgroundColor: ragActive ? 'color-mix(in srgb, var(--primary) 12%, transparent)' : 'transparent', color: ragActive ? 'var(--primary)' : 'var(--muted-foreground)', fontSize: 10, cursor: 'pointer', fontWeight: 500, transition: 'all 0.15s' }}
         >
-          <Globe size={9} /> {ragActive ? 'RAG on' : 'RAG off'}
+          <Globe size={9} /> {ragActive ? 'RAG ativado' : 'RAG desativado'}
         </button>
         <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>
-          {ragActive ? 'Answers grounded in your notes, tasks & bookmarks' : 'Direct model answers only'}
+          {ragActive ? 'Respostas com base nas suas notas, tarefas e favoritos' : 'Respostas diretas do modelo'}
         </p>
       </div>}
 
@@ -438,7 +438,7 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKey}
-          placeholder="Ask anything… (Enter to send, Shift+Enter for newline)"
+          placeholder="Faça uma pergunta… (Enter para enviar, Shift+Enter para nova linha)"
           rows={2}
           style={{
             flex: 1, resize: 'none', padding: '8px 10px', borderRadius: 8,
@@ -463,8 +463,8 @@ export function AIChatPanel({ config, noteId, noteTitle, noteContent, onClose }:
   )
 }
 
-const NOTE_PROMPTS   = ['Summarize this note', 'What are the key tasks?', 'Explain the main concepts']
-const GLOBAL_PROMPTS = ['What have I been working on?', 'What are my high-priority tasks?', "What's overdue or needs attention?", 'Summarize recent activity', 'Find connections between my notes']
+const NOTE_PROMPTS   = ['Resuma esta nota', 'Quais são as tarefas principais?', 'Explique os conceitos principais']
+const GLOBAL_PROMPTS = ['Em que tenho trabalhado?', 'Quais são minhas tarefas de alta prioridade?', "O que está atrasado ou precisa de atenção?", 'Resuma a atividade recente', 'Encontre conexões entre minhas notas']
 
 function WelcomeMessage({ mode, noteTitle, onPrompt }: { mode: ChatMode; noteTitle?: string; onPrompt: (p: string) => void }) {
   const prompts = mode === 'note' ? NOTE_PROMPTS : GLOBAL_PROMPTS
@@ -475,12 +475,12 @@ function WelcomeMessage({ mode, noteTitle, onPrompt }: { mode: ChatMode; noteTit
       </div>
       <div>
         <p style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600, color: 'var(--foreground)' }}>
-          {mode === 'note' && noteTitle ? `Chat about "${noteTitle}"` : 'Chat with your knowledge base'}
+          {mode === 'note' && noteTitle ? `Converse sobre “${noteTitle}”` : 'Converse com sua base de conhecimento'}
         </p>
         <p style={{ margin: 0, fontSize: 12, maxWidth: 260, lineHeight: 1.5 }}>
           {mode === 'note'
-            ? 'Ask questions, explore ideas, or get summaries about this note.'
-            : 'Ask anything about your notes, bookmarks, tasks, or ideas. RAG finds relevant context automatically.'}
+            ? 'Faça perguntas, explore ideias ou peça um resumo desta nota.'
+            : 'Faça perguntas sobre suas notas, favoritos, tarefas ou ideias. O RAG encontra o contexto relevante automaticamente.'}
         </p>
       </div>
       {/* Suggested prompts */}

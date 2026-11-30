@@ -40,7 +40,7 @@ export default function PeoplePage() {
         return res.json()
       })
       .then(data => setPeople(Array.isArray(data) ? data : []))
-      .catch(() => { toast.error('Failed to load contacts') })
+      .catch(() => { toast.error('Não foi possível carregar os contatos') })
       .finally(() => setLoading(false))
   }, [search])
 
@@ -66,7 +66,7 @@ export default function PeoplePage() {
   }
 
   async function savePerson() {
-    if (!editingPerson.name?.trim()) { toast.error('Name is required'); return }
+    if (!editingPerson.name?.trim()) { toast.error('Informe o nome'); return }
     setSaving(true)
     try {
       const isEdit = !!(editingPerson as Person).id
@@ -78,11 +78,11 @@ export default function PeoplePage() {
         body: JSON.stringify(editingPerson),
       })
       if (!res.ok) throw new Error()
-      toast.success(isEdit ? 'Contact updated' : 'Contact added')
+      toast.success(isEdit ? 'Contato atualizado' : 'Contato adicionado')
       setDialogOpen(false)
       fetchPeople()
     } catch {
-      toast.error('Failed to save')
+      toast.error('Não foi possível salvar')
     } finally {
       setSaving(false)
     }
@@ -92,7 +92,7 @@ export default function PeoplePage() {
     const res = await fetch(`/api/people/${id}`, { method: 'DELETE' })
     if (res.ok) {
       setPeople(prev => prev.filter(p => p.id !== id))
-      toast.success('Contact deleted')
+      toast.success('Contato excluído')
     }
   }
 
@@ -100,14 +100,14 @@ export default function PeoplePage() {
     <AppLayout>
       <PageContainer>
         <PageHeader
-          title="People"
-          description="Your team, colleagues, and contacts"
-          action={<Button onClick={openNew}><Plus size={16} /> Add person</Button>}
+          title="Pessoas"
+          description="Sua equipe, colegas e contatos"
+          action={<Button onClick={openNew}><Plus size={16} /> Adicionar pessoa</Button>}
         />
 
         <div className="mb-6">
           <Input
-            placeholder="Search people..."
+            placeholder="Buscar pessoas…"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full sm:max-w-sm"
@@ -115,13 +115,13 @@ export default function PeoplePage() {
         </div>
 
         {loading ? (
-          <div className="text-[var(--muted-foreground)] text-sm">Loading...</div>
+          <div className="text-[var(--muted-foreground)] text-sm">Carregando…</div>
         ) : people.length === 0 ? (
           <EmptyState
             icon="👥"
-            title="No contacts yet"
-            description="Add people you work with and attach 1-on-1 notes, tasks, and context directly to them."
-            action="Add your first contact"
+            title="Nenhum contato"
+            description="Adicione as pessoas com quem você trabalha e vincule notas de conversas individuais, tarefas e informações a elas."
+            action="Adicione seu primeiro contato"
             onAction={openNew}
           />
         ) : (
@@ -174,7 +174,7 @@ export default function PeoplePage() {
                       className="touch-target-sm h-8 gap-1 px-2 text-xs text-[var(--primary)]"
                       onClick={e => { e.stopPropagation(); openEdit(person) }}
                     >
-                      <Pencil size={12} /> Edit
+                      <Pencil size={12} /> Editar
                     </Button>
                     <Button
                       variant="ghost"
@@ -196,14 +196,14 @@ export default function PeoplePage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{(editingPerson as Person).id ? 'Edit contact' : 'Add contact'}</DialogTitle>
+            <DialogTitle>{(editingPerson as Person).id ? 'Editar contato' : 'Adicionar contato'}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <Input autoFocus placeholder="Full name *" value={editingPerson.name ?? ''} onChange={e => setEditingPerson(p => ({ ...p, name: e.target.value }))} />
-            <Input placeholder="Role / Title" value={editingPerson.role ?? ''} onChange={e => setEditingPerson(p => ({ ...p, role: e.target.value }))} />
-            <Input placeholder="Company" value={editingPerson.company ?? ''} onChange={e => setEditingPerson(p => ({ ...p, company: e.target.value }))} />
-            <Input placeholder="Email" type="email" value={editingPerson.email ?? ''} onChange={e => setEditingPerson(p => ({ ...p, email: e.target.value }))} />
-            <Input placeholder="Phone" value={editingPerson.phone ?? ''} onChange={e => setEditingPerson(p => ({ ...p, phone: e.target.value }))} />
+            <Input autoFocus placeholder="Nome completo *" value={editingPerson.name ?? ''} onChange={e => setEditingPerson(p => ({ ...p, name: e.target.value }))} />
+            <Input placeholder="Cargo ou função" value={editingPerson.role ?? ''} onChange={e => setEditingPerson(p => ({ ...p, role: e.target.value }))} />
+            <Input placeholder="Empresa" value={editingPerson.company ?? ''} onChange={e => setEditingPerson(p => ({ ...p, company: e.target.value }))} />
+            <Input placeholder="E-mail" type="email" value={editingPerson.email ?? ''} onChange={e => setEditingPerson(p => ({ ...p, email: e.target.value }))} />
+            <Input placeholder="Telefone" value={editingPerson.phone ?? ''} onChange={e => setEditingPerson(p => ({ ...p, phone: e.target.value }))} />
             <div>
               <div className="flex flex-wrap gap-1 mb-2">
                 {(editingPerson.tags ?? []).map(tag => (
@@ -213,27 +213,27 @@ export default function PeoplePage() {
                 ))}
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Add tag..." value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
-                <Button variant="outline" size="sm" onClick={addTag}>Add</Button>
+                <Input placeholder="Adicionar etiqueta…" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
+                <Button variant="outline" size="sm" onClick={addTag}>Adicionar</Button>
               </div>
             </div>
           </div>
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={savePerson} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={savePerson} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </DialogContent>
       </Dialog>
       <Dialog open={!!confirmPerson} onOpenChange={open => { if (!open) setConfirmPerson(null) }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Delete contact?</DialogTitle>
+            <DialogTitle>Excluir contato?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-[var(--muted-foreground)]">
-            <strong>{confirmPerson?.name}</strong> and all linked notes and tasks will be permanently deleted. This cannot be undone.
+            <strong>{confirmPerson?.name}</strong> e as notas e tarefas vinculadas serão excluídas definitivamente. Essa ação não pode ser desfeita.
           </p>
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setConfirmPerson(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setConfirmPerson(null)}>Cancelar</Button>
             <Button
               variant="destructive"
               onClick={async () => {
@@ -242,7 +242,7 @@ export default function PeoplePage() {
                 setConfirmPerson(null)
               }}
             >
-              Delete
+              Excluir
             </Button>
           </div>
         </DialogContent>

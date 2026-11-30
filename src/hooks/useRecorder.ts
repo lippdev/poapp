@@ -70,7 +70,7 @@ export function useRecorder({ transcribe, onText }: Options) {
       setFailed(list => list.filter(p => p.index !== piece.index))
       flush()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transcription failed.')
+      setError(err instanceof Error ? err.message : 'Não foi possível transcrever.')
       setFailed(list => (list.some(p => p.index === piece.index) ? list : [...list, piece]))
     } finally {
       setInFlight(n => n - 1)
@@ -111,8 +111,8 @@ export function useRecorder({ transcribe, onText }: Options) {
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
     } catch (err) {
       const denied = err instanceof DOMException && (err.name === 'NotAllowedError' || err.name === 'SecurityError')
-      setError(denied ? 'Microphone access is blocked. Allow it for this site in your browser settings, then try again.'
-        : err instanceof DOMException && err.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone could not be started.')
+      setError(denied ? 'O acesso ao microfone está bloqueado. Permita o acesso a este site nas configurações do navegador e tente novamente.'
+        : err instanceof DOMException && err.name === 'NotFoundError' ? 'Nenhum microfone encontrado.' : 'Não foi possível iniciar o microfone.')
       return
     }
     streamsRef.current = [mic]
@@ -124,7 +124,7 @@ export function useRecorder({ transcribe, onText }: Options) {
         display.getVideoTracks().forEach(t => t.stop()) // only the sound is wanted
         streamsRef.current.push(display)
         if (display.getAudioTracks().length === 0) {
-          setError('No tab audio was shared. Choose a browser tab and tick "Also share tab audio". Recording your microphone only.')
+          setError('O áudio da aba não foi compartilhado. Escolha uma aba e marque "Também compartilhar o áudio da aba". Gravando apenas o microfone.')
         } else {
           const ctx = new AudioContext()
           const dest = ctx.createMediaStreamDestination()
@@ -134,7 +134,7 @@ export function useRecorder({ transcribe, onText }: Options) {
           stream = dest.stream
         }
       } catch {
-        setError('Tab audio was not shared. Recording your microphone only.')
+        setError('O áudio da aba não foi compartilhado. Gravando apenas o microfone.')
       }
     }
 

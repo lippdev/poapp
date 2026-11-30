@@ -43,15 +43,15 @@ export function ImportCard() {
       const { files, oversized } = await readVaultFiles(input)
       const next = planImport(files)
       if (next.notes.length === 0 && next.contacts.length === 0) {
-        setError(['Nothing to import was found in that selection: no Markdown, Evernote, Google Keep or contacts files.', ...next.report.warnings].join(' '))
+        setError(['Nenhum arquivo importável na seleção: não encontramos arquivos do Markdown, Evernote, Google Keep ou de contatos.', ...next.report.warnings].join(' '))
         setPhase('error')
         return
       }
-      setExtraIssues(oversized ? [`${oversized} file(s) over 25 MB were skipped.`] : [])
+      setExtraIssues(oversized ? [`Arquivos ignorados por exceder 25 MB: ${oversized}.`] : [])
       setPlan(next)
       setPhase('preview')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read that file.')
+      setError(e instanceof Error ? e.message : 'Não foi possível ler o arquivo.')
       setPhase('error')
     }
   }
@@ -69,7 +69,7 @@ export function ImportCard() {
     } catch (e) {
       const saved = e instanceof ImportError ? e.savedNotes : 0
       setResult(saved ? { created: saved, linked: 0, contacts: 0, skippedContacts: 0 } : null)
-      setError(e instanceof Error ? e.message : 'Import failed.')
+      setError(e instanceof Error ? e.message : 'Não foi possível importar.')
       setPhase('error')
     }
   }
@@ -77,9 +77,9 @@ export function ImportCard() {
   async function handleUndo() {
     try {
       setUndone(await undoImport(importTag))
-      toast.success('Import undone')
+      toast.success('Importação desfeita')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not undo the import')
+      toast.error(e instanceof Error ? e.message : 'Não foi possível desfazer a importação')
     }
   }
 
@@ -104,16 +104,15 @@ export function ImportCard() {
       onDrop={handleDrop}
     >
       <CardHeader>
-        <CardTitle>Import</CardTitle>
+        <CardTitle>Importar</CardTitle>
         <p className="text-sm text-[var(--muted-foreground)]">
-          Bring in Markdown notes (Obsidian, Notion, Bear …), Evernote (<code>.enex</code>), Google Keep
-          (Takeout) and contacts (<code>.vcf</code>, <code>.csv</code>). Notebooks, tags, dates and links are kept.{' '}
+          Importe notas em Markdown (Obsidian, Notion, Bear…), do Evernote (<code>.enex</code>), do Google Keep (Takeout) e contatos (<code>.vcf</code>, <code>.csv</code>). Os cadernos, as etiquetas, as datas e os links são preservados.{' '}
           <a
             href="https://github.com/dotstell/dotstell/blob/main/docs/IMPORT.md"
             target="_blank" rel="noopener noreferrer"
             className="underline text-[var(--primary)]"
           >
-            How to export from each app
+            Como exportar de cada aplicativo
           </a>
         </p>
       </CardHeader>
@@ -134,21 +133,20 @@ export function ImportCard() {
             </span>
             <div>
               <p className="text-sm font-medium text-[var(--foreground)]">
-                {phase === 'reading' ? 'Reading your files…' : dragging ? 'Drop to preview' : 'Drop files, a zip or a folder here'}
+                {phase === 'reading' ? 'Lendo seus arquivos…' : dragging ? 'Solte para ver a prévia' : 'Solte arquivos, um ZIP ou uma pasta aqui'}
               </p>
-              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">or choose one below. You will see a preview before anything is saved.</p>
+              <p className="text-xs text-[var(--muted-foreground)] mt-0.5">ou escolha uma opção abaixo. Você verá uma prévia antes de salvar.</p>
             </div>
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <Button onClick={() => zipInput.current?.click()} disabled={busy} className="touch-target-sm">
-                <Upload size={16} /> Choose files
+                <Upload size={16} /> Escolher arquivos
               </Button>
               <Button variant="outline" onClick={() => folderInput.current?.click()} disabled={busy} className="touch-target-sm">
-                <FolderOpen size={16} /> Choose a folder
+                <FolderOpen size={16} /> Escolher pasta
               </Button>
             </div>
             <p className="text-xs text-[var(--muted-foreground)] max-w-xs">
-              Your browser asks you to confirm before sharing a folder. Files are read on your device;
-              only the cleaned-up notes are saved to your account.
+              O navegador pede confirmação antes de compartilhar uma pasta. Os arquivos são lidos no seu dispositivo; só as notas processadas são salvas na conta.
             </p>
             {phase === 'error' && (
               <span className="inline-flex items-start gap-1.5 text-sm text-[var(--destructive)] text-left" role="alert">
@@ -168,19 +166,19 @@ export function ImportCard() {
         {phase === 'preview' && plan && (
           <div className="flex flex-col gap-4">
             <ul className="grid gap-2 text-sm" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
-              {plan.report.notes > 0 && <Stat icon={FileText} value={plan.report.notes} one="note" many="notes" />}
-              {plan.report.notebooks > 0 && <Stat icon={Folder} value={plan.report.notebooks} one="notebook" many="notebooks" />}
-              {plan.report.links.resolved > 0 && <Stat icon={Link2} value={plan.report.links.resolved} one="link kept" many="links kept" />}
-              {plan.report.images.embedded > 0 && <Stat icon={ImageIcon} value={plan.report.images.embedded} one="image" many="images" />}
-              {plan.report.contacts > 0 && <Stat icon={Users} value={plan.report.contacts} one="contact" many="contacts" />}
+              {plan.report.notes > 0 && <Stat icon={FileText} value={plan.report.notes} one="nota" many="notas" />}
+              {plan.report.notebooks > 0 && <Stat icon={Folder} value={plan.report.notebooks} one="caderno" many="cadernos" />}
+              {plan.report.links.resolved > 0 && <Stat icon={Link2} value={plan.report.links.resolved} one="vínculo mantido" many="vínculos mantidos" />}
+              {plan.report.images.embedded > 0 && <Stat icon={ImageIcon} value={plan.report.images.embedded} one="imagem" many="imagens" />}
+              {plan.report.contacts > 0 && <Stat icon={Users} value={plan.report.contacts} one="contato" many="contatos" />}
             </ul>
 
             {plan.notes.length > 0 && (
               <div>
-                <p className="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Includes</p>
+                <p className="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Inclui</p>
                 <p className="text-sm text-[var(--foreground)]">
-                  {plan.notes.slice(0, 5).map(n => n.title || 'Untitled').join(' · ')}
-                  {plan.notes.length > 5 && ` · and ${plan.notes.length - 5} more`}
+                  {plan.notes.slice(0, 5).map(n => n.title || 'Sem título').join(' · ')}
+                  {plan.notes.length > 5 && ` · e mais ${plan.notes.length - 5}`}
                 </p>
               </div>
             )}
@@ -188,31 +186,31 @@ export function ImportCard() {
             {plan.contacts.length > 0 && plan.notes.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-[var(--foreground)] cursor-pointer">
                 <input type="checkbox" checked={includeContacts} onChange={e => setIncludeContacts(e.target.checked)} />
-                Also add the {plan.contacts.length} {plan.contacts.length === 1 ? 'contact' : 'contacts'} to People
+                Adicionar também {plan.contacts.length} {plan.contacts.length === 1 ? 'contato' : 'contatos'} em Pessoas
               </label>
             )}
 
             {plan.report.warnings.length > 0 && (
               <div role="alert" className="rounded-md border border-amber-500/60 bg-amber-500/10 p-3">
                 <p className="text-xs font-medium text-[var(--foreground)] mb-1.5 inline-flex items-center gap-1.5">
-                  <AlertTriangle size={14} className="text-amber-500 flex-shrink-0" /> Safety checks
+                  <AlertTriangle size={14} className="text-amber-500 flex-shrink-0" /> Verificações de segurança
                 </p>
                 <ul className="flex flex-col gap-1 text-sm">
                   {plan.report.warnings.map(line => <li key={line} className="text-[var(--foreground)]">{line}</li>)}
                 </ul>
-                <p className="text-xs text-[var(--muted-foreground)] mt-2">Anything refused was not opened or saved. The rest can still be imported.</p>
+                <p className="text-xs text-[var(--muted-foreground)] mt-2">Os itens recusados não foram abertos nem salvos. Você ainda pode importar os demais.</p>
               </div>
             )}
 
             {issues.length > 0 && (
               <div className="rounded-md border border-[var(--border)] p-3">
-                <p className="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Worth knowing</p>
+                <p className="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Antes de importar</p>
                 <ul className="flex flex-col gap-1 text-sm">
                   {shownIssues.map(line => <li key={line} className="text-[var(--foreground)]">{line}</li>)}
                 </ul>
                 {issues.length > VISIBLE_ISSUES && (
                   <button type="button" onClick={() => setShowAllIssues(s => !s)} className="text-xs underline text-[var(--primary)] mt-2 hit-slop">
-                    {showAllIssues ? 'Show less' : `Show all ${issues.length}`}
+                    {showAllIssues ? 'Mostrar menos' : `Mostrar todos (${issues.length})`}
                   </button>
                 )}
               </div>
@@ -220,12 +218,12 @@ export function ImportCard() {
 
             <div className="flex items-center gap-3 flex-wrap">
               <Button onClick={handleImport} className="touch-target-sm">
-                <Upload size={16} /> Import {summarise(plan.report.notes, includeContacts || plan.notes.length === 0 ? plan.report.contacts : 0, false)}
+                <Upload size={16} /> Importar {summarise(plan.report.notes, includeContacts || plan.notes.length === 0 ? plan.report.contacts : 0, false)}
               </Button>
-              <Button variant="outline" onClick={reset} className="touch-target-sm">Cancel</Button>
+              <Button variant="outline" onClick={reset} className="touch-target-sm">Cancelar</Button>
             </div>
             <p className="text-xs text-[var(--muted-foreground)]">
-              Nothing is saved until you import, and the whole import can be undone afterwards.
+              Nada é salvo antes da importação. Você poderá desfazê-la depois.
             </p>
           </div>
         )}
@@ -234,8 +232,8 @@ export function ImportCard() {
           <div aria-live="polite" className="flex flex-col gap-2">
             <p className="text-sm text-[var(--foreground)] inline-flex items-center gap-2">
               <Loader2 size={15} className="animate-spin" />
-              {progress ? (progress.phase === 'notes' ? 'Saving notes' : progress.phase === 'links' ? 'Connecting notes' : 'Adding contacts') : 'Starting'}
-              {progress && ` — ${progress.done} of ${progress.total}`}
+              {progress ? (progress.phase === 'notes' ? 'Salvando notas' : progress.phase === 'links' ? 'Vinculando notas' : 'Adicionando contatos') : 'Iniciando'}
+              {progress && ` — ${progress.done} de ${progress.total}`}
             </p>
             <div
               role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
@@ -243,7 +241,7 @@ export function ImportCard() {
             >
               <div className="h-full bg-[var(--primary)] transition-all" style={{ width: `${pct}%` }} />
             </div>
-            <p className="text-xs text-[var(--muted-foreground)]">Keep this page open until it finishes.</p>
+            <p className="text-xs text-[var(--muted-foreground)]">Mantenha a página aberta até o fim do processo.</p>
           </div>
         )}
 
@@ -256,42 +254,41 @@ export function ImportCard() {
                     ? <CheckCircle2 size={15} className="text-green-500 flex-shrink-0" />
                     : <Info size={15} className="text-[var(--muted-foreground)] flex-shrink-0" />}
                   {savedAnything
-                    ? <>{summarise(result.created, result.contacts, true)}{result.linked > 0 && `, with ${result.linked} links`}.</>
-                    : 'Nothing new was added.'}
+                    ? <>{summarise(result.created, result.contacts, true)}{result.linked > 0 && `, com ${result.linked} ${result.linked === 1 ? 'vínculo' : 'vínculos'}`}.</>
+                    : 'Nenhum item novo foi adicionado.'}
                 </p>
                 {result.skippedContacts > 0 && (
                   <p className="text-xs text-[var(--muted-foreground)]">
-                    {result.skippedContacts} {result.skippedContacts === 1 ? 'contact was' : 'contacts were'} already in People
-                    (same email or name) and {result.skippedContacts === 1 ? 'was' : 'were'} skipped.
+                    {result.skippedContacts} {result.skippedContacts === 1 ? 'contato já existia e foi ignorado' : 'contatos já existiam e foram ignorados'} (mesmo e-mail ou nome).
                   </p>
                 )}
               </div>
             ) : (
               <p className="text-sm text-[var(--foreground)]">
-                {undone.trashed > 0 && `Moved ${undone.trashed} notes to the trash; you can restore them from the Notes page.`}{undone.trashed > 0 && undone.removedPeople > 0 && ' '}{undone.removedPeople > 0 && `Removed ${undone.removedPeople} imported contacts.`}
+                {undone.trashed > 0 && `${undone.trashed} ${undone.trashed === 1 ? 'nota movida' : 'notas movidas'} para a lixeira. Recupere em Notas.`}{undone.trashed > 0 && undone.removedPeople > 0 && ' '}{undone.removedPeople > 0 && `${undone.removedPeople} ${undone.removedPeople === 1 ? 'contato importado removido' : 'contatos importados removidos'}.`}
               </p>
             )}
             <div className="flex items-center gap-3 flex-wrap">
               {undone === null && result.created > 0 && (
-                <Link href="/notes" className="inline-flex"><Button className="touch-target-sm">View notes</Button></Link>
+                <Link href="/notes" className="inline-flex"><Button className="touch-target-sm">Ver notas</Button></Link>
               )}
               {undone === null && result.contacts > 0 && (
                 <Link href="/people" className="inline-flex">
-                  <Button variant={result.created > 0 ? 'outline' : 'default'} className="touch-target-sm">View people</Button>
+                  <Button variant={result.created > 0 ? 'outline' : 'default'} className="touch-target-sm">Ver pessoas</Button>
                 </Link>
               )}
               {undone === null && savedAnything && (
-                <Button variant="outline" onClick={handleUndo} className="touch-target-sm"><Undo2 size={16} /> Undo import</Button>
+                <Button variant="outline" onClick={handleUndo} className="touch-target-sm"><Undo2 size={16} /> Desfazer importação</Button>
               )}
-              <Button variant="outline" onClick={reset} className="touch-target-sm">Import more</Button>
+              <Button variant="outline" onClick={reset} className="touch-target-sm">Importar mais</Button>
             </div>
           </div>
         )}
 
         {phase === 'error' && result && result.created > 0 && (
           <div className="flex items-center gap-3 flex-wrap mt-3">
-            <span className="text-sm text-[var(--muted-foreground)]">{result.created} notes were saved before the problem.</span>
-            <Button variant="outline" onClick={handleUndo} className="touch-target-sm"><Undo2 size={16} /> Undo what was saved</Button>
+            <span className="text-sm text-[var(--muted-foreground)]">{result.created} notas foram salvas antes da falha.</span>
+            <Button variant="outline" onClick={handleUndo} className="touch-target-sm"><Undo2 size={16} /> Desfazer o que foi salvo</Button>
           </div>
         )}
       </CardContent>
@@ -302,10 +299,10 @@ export function ImportCard() {
 /** "3 notes and 2 contacts"; with `past`, "Imported 3 notes and 2 contacts". */
 function summarise(notes: number, contacts: number, past = true): string {
   const parts = [
-    notes > 0 ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : '',
-    contacts > 0 ? `${contacts} ${contacts === 1 ? 'contact' : 'contacts'}` : '',
+    notes > 0 ? `${notes} ${notes === 1 ? 'nota' : 'notas'}` : '',
+    contacts > 0 ? `${contacts} ${contacts === 1 ? 'contato' : 'contatos'}` : '',
   ].filter(Boolean)
-  return `${past ? 'Imported ' : ''}${parts.join(' and ') || 'nothing'}`
+  return `${past ? 'Itens importados: ' : ''}${parts.join(' e ') || 'nenhum item'}`
 }
 
 function Stat({ icon: Icon, value, one, many }: { icon: typeof FileText; value: number; one: string; many: string }) {

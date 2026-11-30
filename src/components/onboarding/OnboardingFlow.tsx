@@ -9,23 +9,23 @@ function storageKey(userId: string) { return `dotstell-onboarding-done:${userId}
 const STEPS = [
   {
     emoji: '👋',
-    title: 'Welcome to Dotstell',
-    body: 'Your personal knowledge graph — connect your notes, tasks, people, and bookmarks in one place. Nothing siloed. Everything linked.',
-    cta: 'Get started',
+    title: 'Boas-vindas ao Synapse',
+    body: 'Conecte suas notas, tarefas, pessoas e favoritos em um só lugar.',
+    cta: 'Começar',
     skip: true,
   },
   {
     emoji: '📝',
-    title: 'Start with a note',
-    body: 'Notes are the heart of Dotstell. Write anything — ideas, research, meeting notes. Use [[ to link notes together and build your knowledge graph.',
-    cta: 'Create my first note',
+    title: 'Comece com uma nota',
+    body: 'Registre ideias, pesquisas e reuniões em notas. Digite [[ para vincular uma nota a outra e construir seu grafo de conhecimento.',
+    cta: 'Continuar',
     skip: true,
   },
   {
     emoji: '🗂️',
-    title: 'Organise with notebooks',
-    body: 'Group related notes into notebooks. Pin important ones to the top. Use bookmarks to save anything from the web, and tasks to track what needs doing.',
-    cta: "I'm ready — let's go",
+    title: 'Organize em cadernos',
+    body: 'Agrupe notas relacionadas em cadernos e fixe as mais importantes no topo. Salve links da web nos favoritos e acompanhe o que precisa fazer nas tarefas.',
+    cta: 'Criar minha primeira nota',
     skip: false,
   },
 ]
@@ -66,7 +66,7 @@ export function OnboardingFlow() {
       const res = await fetch('/api/notes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: 'My first note', content: '<p>Start writing here…</p>', type: 'markdown', tags: [] }),
+        body: JSON.stringify({ title: 'Minha primeira nota', content: '<p>Comece a escrever aqui…</p>', type: 'markdown', tags: [] }),
       })
       if (res.ok) {
         const note = await res.json()
@@ -119,7 +119,7 @@ export function OnboardingFlow() {
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--foreground)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
           >
-            Skip
+            Pular
           </button>
         )}
 
@@ -172,7 +172,7 @@ export function OnboardingFlow() {
         onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'translateY(0)' }}
         >
           {current.cta}
-          {step < STEPS.length - 1 && <span style={{ marginLeft: 6, opacity: 0.75 }}>→</span>}
+          {step < STEPS.length - 1 && <span aria-hidden style={{ marginLeft: 6, opacity: 0.75 }}>→</span>}
         </button>
 
         {/* Step counter */}
@@ -180,7 +180,7 @@ export function OnboardingFlow() {
           textAlign: 'center', marginTop: 14,
           fontSize: 12, color: 'var(--muted-foreground)',
         }}>
-          {step + 1} of {STEPS.length}
+          {step + 1} de {STEPS.length}
         </p>
       </div>
     </div>
