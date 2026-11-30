@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import { Maximize, Minus, Plus, Lock, LockOpen } from 'lucide-react'
-import { ControlButton, Panel, useReactFlow, useStore, useStoreApi, type FitViewOptions } from 'reactflow'
+import { ControlButton, Panel, useReactFlow, useStore, useStoreApi, type FitViewOptions } from '@xyflow/react'
 
 export function GraphControls({ className, style, fitViewOptions, showInteractive = true }: {
   className?: string
@@ -17,7 +17,7 @@ export function GraphControls({ className, style, fitViewOptions, showInteractiv
   const interactive = useStore(s => s.nodesDraggable || s.nodesConnectable || s.elementsSelectable)
   const toggle = interactive ? 'Bloquear interações' : 'Desbloquear interações'
   return (
-    <Panel position="bottom-left" className={`react-flow__controls ${className ?? ''}`} style={style}>
+    <Panel position="bottom-left" role="group" aria-label="Controles do grafo" className={`react-flow__controls ${className ?? ''}`} style={style}>
       <ControlButton aria-label="Ampliar" title="Ampliar" disabled={maxZoomReached} onClick={() => zoomIn()}><Plus aria-hidden /></ControlButton>
       <ControlButton aria-label="Reduzir" title="Reduzir" disabled={minZoomReached} onClick={() => zoomOut()}><Minus aria-hidden /></ControlButton>
       <ControlButton aria-label="Ajustar à tela" title="Ajustar à tela" onClick={() => fitView(fitViewOptions)}><Maximize aria-hidden /></ControlButton>

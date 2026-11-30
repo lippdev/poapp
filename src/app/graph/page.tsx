@@ -4,14 +4,14 @@ import { GraphControls } from '@/components/ui/graph-controls'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import ReactFlow, {
-  Node, Background, MiniMap,
+import {
+  ReactFlow, Node, Edge, Background, MiniMap,
   useNodesState, useEdgesState, BackgroundVariant,
   MarkerType, Connection, NodeTypes,
   Handle, Position, EdgeTypes, EdgeProps,
-  getBezierPath, BaseEdge, useReactFlow, ReactFlowProvider,
-} from 'reactflow'
-import 'reactflow/dist/style.css'
+  getBezierPath, BaseEdge, useReactFlow, ReactFlowProvider, type AriaLabelConfig,
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
 import { X, ExternalLink, Link2, Trash2, FileText, Users, Bookmark, CheckSquare, Sparkles } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LinkableType } from '@/types'
@@ -35,6 +35,20 @@ interface GLink {
   label?: string
 }
 
+type KnowledgeNode = Node<{ label: string; type: string; selected: boolean }>
+type KnowledgeEdge = Edge<{ onDelete: (id: string) => void }>
+
+const DIRECTIONS: Partial<Record<string, string>> = {
+  up: 'para cima', down: 'para baixo', left: 'para a esquerda', right: 'para a direita',
+}
+const GRAPH_ARIA_LABELS = {
+  'node.a11yDescription.default': 'Nó do grafo de conhecimento.',
+  'node.a11yDescription.keyboardDisabled': 'Com as interações desbloqueadas, pressione Enter ou Espaço para selecionar o nó. Use as setas para movê-lo e Esc para cancelar a seleção.',
+  'edge.a11yDescription.default': 'Com as interações desbloqueadas, pressione Enter ou Espaço para selecionar o vínculo e Esc para cancelar a seleção.',
+  'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
+    `Nó selecionado movido ${DIRECTIONS[direction] ?? 'com as setas'}. Posição anterior: x ${x}, y ${y}.`,
+} satisfies Partial<AriaLabelConfig>
+
 const TYPE_COLOR: Record<string, string> = {
   note: 'var(--primary)', person: '#10b981', bookmark: '#f59e0b', task: '#ef4444',
 }
@@ -52,7 +66,7 @@ const TYPE_HREF: Record<string, (id: string) => string> = {
 }
 
 // ── Custom Node ──────────────────────────────────────────────
-function GraphNode({ data }: { data: { label: string; type: string; selected: boolean } }) {
+function GraphNode({ data }: Pick<KnowledgeNode, 'data'>) {
   const color = TYPE_COLOR[data.type] ?? 'var(--primary)'
   return (
     <div style={{
@@ -78,7 +92,7 @@ function GraphNode({ data }: { data: { label: string; type: string; selected: bo
 }
 
 // ── Custom Edge with delete button ───────────────────────────
-function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps) {
+function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps<KnowledgeEdge>) {
   const [edgePath, labelX, labelY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   return (
     <>
@@ -146,8 +160,8 @@ function GraphPageInner() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(obj))
   }
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const [nodes, setNodes, onNodesChange] = useNodesState<KnowledgeNode>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<KnowledgeEdge>([])
 
   // Persist node positions after any drag. useEffect reads the committed nodes list
   // rather than calling savePositions inside the setState updater — state updaters
@@ -203,10 +217,18 @@ function GraphPageInner() {
     })
 
     let gridSlot = 0
-    const newNodes = sorted.map(item => {
+    const newNodes = sorted.map((item): KnowledgeNode => {
       const saved = savedPos.get(item.id)
+      const node = {
+        id: item.id,
+        type: 'graphNode',
+        data: { label: item.title, type: item.type, selected: false },
+        ariaRole: 'button',
+        ariaLabel: `${TYPE_LABEL[item.type] ?? 'registro'}: ${item.title || 'Sem título'}`,
+        domAttributes: { 'aria-roledescription': 'nó' },
+      } satisfies Omit<KnowledgeNode, 'position'>
       if (saved) {
-        return { id: item.id, type: 'graphNode', position: saved, data: { label: item.title, type: item.type, selected: false } }
+        return { ...node, position: saved }
       }
       // Advance the grid slot until it doesn't collide with any claimed position
       let pos: { x: number; y: number }
@@ -215,7 +237,7 @@ function GraphPageInner() {
         gridSlot++
       } while (claimed.some(p => Math.abs(p.x - pos.x) < xGap * 0.6 && Math.abs(p.y - pos.y) < yGap * 0.6))
       claimed.push(pos)
-      return { id: item.id, type: 'graphNode', position: pos, data: { label: item.title, type: item.type, selected: false } }
+      return { ...node, position: pos }
     })
 
     setNodes(newNodes)
@@ -233,7 +255,9 @@ function GraphPageInner() {
           id: l.id,
           source: l.source_id,
           target: l.target_id,
+          ariaRole: 'button',
           ariaLabel: `Vínculo de ${visibleTitles.get(l.source_id)} com ${visibleTitles.get(l.target_id)}`,
+          domAttributes: { 'aria-roledescription': 'vínculo' },
           type: 'deletable',
           animated: true,
           style: { stroke: 'var(--border)', strokeWidth: 1.5 },
@@ -436,6 +460,8 @@ function GraphPageInner() {
               </div>
             ) : (
               <ReactFlow
+                aria-label="Grafo de conhecimento"
+                ariaLabelConfig={GRAPH_ARIA_LABELS}
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={NODE_TYPES}
@@ -445,6 +471,7 @@ function GraphPageInner() {
                 onConnect={handleConnect}
                 onNodeClick={handleNodeClick}
                 onPaneClick={() => setSelected(null)}
+                autoPanOnNodeFocus={false}
                 fitView
                 fitViewOptions={{ padding: 0.15 }}
                 proOptions={{ hideAttribution: true }}
@@ -452,9 +479,9 @@ function GraphPageInner() {
               >
                 <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />
                 <GraphControls style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }} />
-                <MiniMap
+                <MiniMap<KnowledgeNode>
                   ariaLabel="Minimapa do grafo"
-                  nodeColor={node => TYPE_COLOR[(node.data as { type: string }).type] ?? 'var(--primary)'}
+                  nodeColor={node => TYPE_COLOR[node.data.type] ?? 'var(--primary)'}
                   maskColor="rgba(10,10,15,0.85)"
                   style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }}
                 />

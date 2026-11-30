@@ -1,9 +1,9 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import ReactFlow, { Background, BackgroundVariant, Handle, Position, type Edge, type Node, type NodeProps } from 'reactflow'
+import { ReactFlow, Background, BackgroundVariant, Handle, Position, type AriaLabelConfig, type Edge, type Node, type NodeProps } from '@xyflow/react'
 import { ExternalLink } from 'lucide-react'
-import 'reactflow/dist/style.css'
+import '@xyflow/react/dist/style.css'
 import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { GraphControls } from '@/components/ui/graph-controls'
 import { formatCount } from '@/lib/format-pt-br'
@@ -33,12 +33,16 @@ const CONTROLS_CLASS = [
 ].join(' ')
 const HANDLE_STYLE = { opacity: 0, pointerEvents: 'none' } as const
 const FIT_OPTIONS = { padding: 0.18, maxZoom: 1.25 }
+const GRAPH_ARIA_LABELS = {
+  'node.a11yDescription.keyboardDisabled': 'Nó somente para consulta. Use Tab para navegar pelos links do Notion disponíveis.',
+  'edge.a11yDescription.default': 'Relação somente para consulta. A lista de relações em texto fica após o grafo.',
+} satisfies Partial<AriaLabelConfig>
 
 function kindLabel(kind: string) {
   return Object.hasOwn(ENTITY_LABEL, kind) ? ENTITY_LABEL[kind as EntityKind] : kind
 }
 
-function NotionNode({ data: { title, kind, href } }: NodeProps<CardData>) {
+function NotionNode({ data: { title, kind, href } }: NodeProps<Node<CardData>>) {
   return (
     <div
       className="w-52 rounded-lg border border-l-[3px] bg-[var(--card)] px-3 py-2.5 text-[var(--card-foreground)] shadow-sm"
@@ -90,6 +94,8 @@ function layoutGraph(view: ReturnType<typeof buildProductGraph>, hasProductFilte
         type: 'notion',
         position: { x: (index % columns - (rowSize - 1) / 2) * 240, y: nextY + Math.floor(index / columns) * 128 },
         data: { title: record.title || 'Sem título', kind: record.kind, href: getNotionSourceUrl(record.source_url) },
+        ariaRole: 'group',
+        domAttributes: { 'aria-roledescription': 'nó' },
       })
     }
     nextY += Math.ceil(row.length / columns) * 128
@@ -108,6 +114,7 @@ function layoutGraph(view: ReturnType<typeof buildProductGraph>, hasProductFilte
       sourceHandle: goesDown ? 'bottom' : 'top',
       targetHandle: goesDown ? 'top' : 'bottom',
       ariaLabel: `${label}: ${source.data.title} → ${target.data.title}`,
+      domAttributes: { 'aria-roledescription': 'relação' },
       style: { stroke: role === 'product' ? GOLD : GRAY, strokeWidth: 1.5 },
     } satisfies Edge
   })
@@ -204,12 +211,14 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
         {graph.nodes.length ? (
           <ReactFlow
             key={viewportKey}
+            aria-label="Grafo de produtos"
+            ariaLabelConfig={GRAPH_ARIA_LABELS}
             nodes={graph.nodes}
             edges={graph.edges}
             nodeTypes={NODE_TYPES}
             nodesDraggable={false}
             nodesConnectable={false}
-            edgesUpdatable={false}
+            edgesReconnectable={false}
             elementsSelectable={false}
             nodesFocusable={false}
             edgesFocusable={false}
