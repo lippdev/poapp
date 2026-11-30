@@ -20,12 +20,12 @@ const TYPE_ICON: Record<string, typeof FileText> = {
 }
 
 const QUICK_ACTIONS = [
-  { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard', shortcut: 'G D' },
-  { label: 'Notes', icon: FileText, href: '/notes', shortcut: 'G N' },
-  { label: 'People', icon: Users, href: '/people', shortcut: 'G P' },
-  { label: 'Bookmarks', icon: Bookmark, href: '/bookmarks', shortcut: 'G B' },
-  { label: 'Tasks', icon: CheckSquare, href: '/tasks', shortcut: 'G T' },
-  { label: 'Graph', icon: Network, href: '/graph', shortcut: 'G G' },
+  { label: 'Painel', icon: LayoutDashboard, href: '/dashboard', shortcut: 'G D' },
+  { label: 'Notas', icon: FileText, href: '/notes', shortcut: 'G N' },
+  { label: 'Pessoas', icon: Users, href: '/people', shortcut: 'G P' },
+  { label: 'Favoritos', icon: Bookmark, href: '/bookmarks', shortcut: 'G B' },
+  { label: 'Tarefas', icon: CheckSquare, href: '/tasks', shortcut: 'G T' },
+  { label: 'Grafo', icon: Network, href: '/graph', shortcut: 'G G' },
 ]
 
 interface CommandPaletteProps {
@@ -122,13 +122,13 @@ export function CommandPalette({ synapse, trigger, onClose }: CommandPaletteProp
           trigger.current?.focus()
         }}
       >
-        <Dialog.Title className="sr-only">{synapse ? 'Find a workspace page' : 'Command palette'}</Dialog.Title>
+        <Dialog.Title className="sr-only">{synapse ? 'Buscar uma página do espaço de trabalho' : 'Paleta de comandos'}</Dialog.Title>
         <div className="app-command-input-row">
           <Search size={17} aria-hidden="true" />
           <input
             ref={inputRef}
             id="command-palette-search"
-            aria-label={synapse ? 'Find a workspace page' : 'Search or jump to'}
+            aria-label={synapse ? 'Buscar uma página do espaço de trabalho' : 'Buscar ou ir para'}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded="true"
@@ -138,15 +138,15 @@ export function CommandPalette({ synapse, trigger, onClose }: CommandPaletteProp
             value={query}
             onChange={event => { setQuery(event.target.value); setSelected(0) }}
             onKeyDown={handleKeyDown}
-            placeholder={synapse ? 'Find a workspace page…' : 'Search or jump to…'}
+            placeholder={synapse ? 'Buscar uma página do espaço de trabalho…' : 'Buscar ou ir para…'}
           />
-          <Dialog.Close aria-label="Close command palette"><kbd>Esc</kbd></Dialog.Close>
+          <Dialog.Close aria-label="Fechar paleta de comandos"><kbd>Esc</kbd></Dialog.Close>
         </div>
         <div className="app-command-results">
           <p role="status">
-            {loading ? 'Searching…' : !items.length ? 'No results' : isContentSearch ? 'Search results' : 'Quick navigation'}
+            {loading ? 'Buscando…' : !items.length ? 'Nenhum resultado' : isContentSearch ? 'Resultados da busca' : 'Navegação rápida'}
           </p>
-          <div ref={listRef} id={listId} role="listbox" aria-label={isContentSearch ? 'Search results' : 'Pages'}>
+          <div ref={listRef} id={listId} role="listbox" aria-label={isContentSearch ? 'Resultados da busca' : 'Páginas'}>
             {items.map((item, index) => {
               const isResult = '_type' in item
               const Icon = isResult ? (TYPE_ICON[item._type] ?? FileText) : item.icon
@@ -174,8 +174,8 @@ export function CommandPalette({ synapse, trigger, onClose }: CommandPaletteProp
           </div>
         </div>
         <div className="app-command-footer" aria-hidden="true">
-          <span><kbd>↑ ↓</kbd> Navigate</span>
-          <span><kbd>↵</kbd> Open</span>
+          <span><kbd>↑ ↓</kbd> Navegar</span>
+          <span><kbd>↵</kbd> Abrir</span>
         </div>
       </Dialog.Content>
     </Dialog.Root>

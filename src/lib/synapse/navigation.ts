@@ -34,44 +34,44 @@ function page(
 
 export const WORKSPACE_SECTIONS: ReadonlyArray<{ label: string; items: readonly WorkspacePage[] }> = [
   {
-    label: 'Workspace',
+    label: 'Espaço de trabalho',
     items: [
-      { slug: null, href: WORKSPACE_HOME, label: 'Overview', icon: LayoutDashboard, description: 'Find your way around Synapse.' },
-      page('inbox', 'Inbox', Inbox, 'Review incoming items that need your attention.'),
-      page('search', 'Search', Search, 'Find information across your workspace.', { href: '/search', label: 'Search existing content' }),
+      { slug: null, href: WORKSPACE_HOME, label: 'Visão geral', icon: LayoutDashboard, description: 'Encontre o que precisa no Synapse.' },
+      page('inbox', 'Caixa de entrada', Inbox, 'Veja os itens que precisam da sua atenção.'),
+      page('search', 'Buscar', Search, 'Encontre informações em todo o espaço de trabalho.', { href: '/search', label: 'Buscar no conteúdo existente' }),
     ],
   },
   {
-    label: 'Product Management',
+    label: 'Gestão de produtos',
     items: [
-      page('products', 'Products', Boxes, 'Organize your work by product.'),
-      page('discovery', 'Discovery', Compass, 'Explore customer problems and product opportunities.'),
-      page('backlog', 'Backlog', ListTodo, 'Keep track of work to consider and prioritize.'),
-      page('feedbacks', 'Feedbacks', MessageSquareText, 'Review input from customers and stakeholders.'),
-      page('decisions', 'Decisions', GitPullRequest, 'Keep a record of what was decided and why.'),
+      page('products', 'Produtos', Boxes, 'Organize seu trabalho por produto.'),
+      page('discovery', 'Descoberta', Compass, 'Explore problemas dos clientes e oportunidades para seus produtos.'),
+      page('backlog', 'Backlog', ListTodo, 'Acompanhe o trabalho a avaliar e priorizar.'),
+      page('feedbacks', 'Feedback', MessageSquareText, 'Revise as contribuições de clientes e partes interessadas.'),
+      page('decisions', 'Decisões', GitPullRequest, 'Registre o que foi decidido e por quê.'),
     ],
   },
   {
-    label: 'Knowledge',
+    label: 'Conhecimento',
     items: [
-      page('meetings', 'Meetings', AudioLines, 'Review meeting notes and follow-ups.'),
-      page('memory', 'Memory', BookOpen, 'Revisit context and knowledge captured by your team.', { href: '/notes', label: 'Open Editor' }),
-      page('graph', 'Knowledge Graph', Network, 'Explore connections between pieces of knowledge.', { href: '/graph', label: 'Open existing graph' }),
+      page('meetings', 'Reuniões', AudioLines, 'Consulte anotações de reuniões e acompanhe os próximos passos.'),
+      page('memory', 'Memória', BookOpen, 'Consulte o contexto e o conhecimento registrados pela equipe.', { href: '/notes', label: 'Abrir editor' }),
+      page('graph', 'Grafo de conhecimento', Network, 'Explore as conexões entre os registros de conhecimento.', { href: '/graph', label: 'Abrir grafo existente' }),
     ],
   },
   {
-    label: 'Automation',
+    label: 'Automação',
     items: [
-      page('agents', 'Agents', Bot, 'Find the agents available to your workspace.'),
-      page('activity', 'Activity', Activity, 'Review what your workspace automations have done.'),
+      page('agents', 'Agentes', Bot, 'Veja os agentes disponíveis no espaço de trabalho.'),
+      page('activity', 'Atividade', Activity, 'Veja o que as automações do espaço de trabalho fizeram.'),
     ],
   },
   {
-    label: 'Settings',
+    label: 'Configurações',
     items: [
-      page('integrations', 'Integrations', Plug, 'Manage the tools connected to your workspace.'),
-      page('ai-providers', 'AI Providers', Sparkles, 'Configure the providers and models used for AI features.'),
-      page('workspace', 'Workspace', Settings2, 'Manage your workspace preferences.', { href: '/dashboard', label: 'Open existing app and settings' }),
+      page('integrations', 'Integrações', Plug, 'Gerencie as ferramentas conectadas ao espaço de trabalho.'),
+      page('ai-providers', 'Provedores de IA', Sparkles, 'Configure os provedores e modelos usados nos recursos de IA.'),
+      page('workspace', 'Espaço de trabalho', Settings2, 'Gerencie as preferências do espaço de trabalho.', { href: '/dashboard', label: 'Abrir o painel e as configurações existentes' }),
     ],
   },
 ]
@@ -79,9 +79,9 @@ export const WORKSPACE_SECTIONS: ReadonlyArray<{ label: string; items: readonly 
 export const WORKSPACE_BOTTOM_NAV = WORKSPACE_SECTIONS[0].items
 
 export const WORKSPACE_LEGACY_TOOLS = [
-  { href: '/notes', label: 'Editor', icon: FileText, description: 'Create and edit notes.' },
-  { href: '/bookmarks', label: 'Bookmarks', icon: Bookmark, description: 'Open your saved links.' },
-  { href: '/dashboard', label: 'Legacy workspace', icon: LayoutDashboard, description: 'Open the existing dashboard and settings.' },
+  { href: '/notes', label: 'Editor', icon: FileText, description: 'Crie e edite notas.' },
+  { href: '/bookmarks', label: 'Favoritos', icon: Bookmark, description: 'Abra seus links salvos.' },
+  { href: '/dashboard', label: 'Espaço de trabalho anterior', icon: LayoutDashboard, description: 'Abra o painel e as configurações existentes.' },
 ]
 
 const locations = WORKSPACE_SECTIONS.flatMap(section => section.items.map(page => ({ section, page })))
@@ -100,10 +100,12 @@ export function getWorkspaceLocation(pathname: string) {
 }
 
 export function searchWorkspacePages(query: string) {
-  const words = query.toLowerCase().trim().split(/\s+/)
+  const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR')
+  const words = normalize(query).trim().split(/\s+/)
   return locations.filter(({ section, page }) => {
-    const text = `${section.label} ${page.label} ${page.slug ?? ''}`.toLowerCase()
-    return words.every(word => text.includes(word))
+    const text = `${section.label} ${page.label} ${page.slug ?? ''}`
+    const normalized = normalize(text)
+    return words.every(word => normalized.includes(word))
   }).map(({ page }) => page)
 }
 

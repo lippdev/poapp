@@ -74,7 +74,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
       })
       if (res.ok) {
         const note = await res.json()
-        openTab(note.id, 'Untitled')
+        openTab(note.id, 'Sem título')
         router.push(`/notes/${note.id}`)
       }
     } finally {
@@ -132,7 +132,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
     }}>
 
       {/* Panel toggle */}
-      <IconBtn title={paneOpen ? 'Hide panel' : 'Show panel'} onClick={onTogglePane} active={paneOpen} borderRight>
+      <IconBtn title={paneOpen ? 'Ocultar painel' : 'Mostrar painel'} onClick={onTogglePane} active={paneOpen} borderRight>
         {paneOpen ? <SidebarClose size={15} /> : <SidebarOpen size={15} />}
       </IconBtn>
 
@@ -169,7 +169,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
             color: 'var(--muted-foreground)',
             whiteSpace: 'nowrap',
           }}>
-            Open a note to start
+            Abra uma nota para começar
           </div>
         ) : tabs.map(tab => {
           const isActive  = tab.id === active
@@ -200,7 +200,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
               onPointerMove={() => {
                 if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null }
               }}
-              title={tab.title || 'Untitled'}
+              title={tab.title || 'Sem título'}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '0 8px 0 12px',
@@ -228,7 +228,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
                 color: isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}>
-                {tab.title || 'Untitled'}
+                {tab.title || 'Sem título'}
               </span>
 
               {/* Modified dot (unsaved) — shown when not hovered/active */}
@@ -241,7 +241,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
                 <div
                   onMouseDown={e => e.stopPropagation()}
                   onClick={e => handleClose(e, tab.id)}
-                  title="Close"
+                  title="Fechar"
                   style={{
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     width: 20, height: 20, borderRadius: 4, flexShrink: 0,
@@ -287,7 +287,7 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
       )}
 
       {/* New note — creates immediately, no template modal */}
-      <IconBtn title="New note (Ctrl+N / Alt+N)" onClick={handleNewNote} borderLeft primary disabled={creating}>
+      <IconBtn title="Nova nota (Ctrl+N / Alt+N)" onClick={handleNewNote} borderLeft primary disabled={creating}>
         <Plus size={15} style={{ opacity: creating ? 0.4 : 1 }} />
       </IconBtn>
 
@@ -301,9 +301,9 @@ export function NoteTabBar({ currentId, paneOpen, onTogglePane }: Props) {
           boxShadow: '0 8px 32px rgba(0,0,0,0.45)', fontSize: 13,
         }}>
           {([
-            { label: 'Close tab',        action: () => { const n = closeTab(ctxMenu.id); router.push(n ? `/notes/${n}` : '/notes') } },
-            { label: 'Close other tabs', action: () => { closeOtherTabs(ctxMenu.id); router.push(`/notes/${ctxMenu.id}`) } },
-            { label: 'Close all tabs',   action: () => { closeAllTabs(); router.push('/notes') } },
+            { label: 'Fechar aba',        action: () => { const n = closeTab(ctxMenu.id); router.push(n ? `/notes/${n}` : '/notes') } },
+            { label: 'Fechar outras abas', action: () => { closeOtherTabs(ctxMenu.id); router.push(`/notes/${ctxMenu.id}`) } },
+            { label: 'Fechar todas as abas',   action: () => { closeAllTabs(); router.push('/notes') } },
           ] as { label: string; action: () => void }[]).map(({ label, action }) => (
             <div key={label}
               onClick={() => { action(); setCtxMenu(null) }}

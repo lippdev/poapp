@@ -109,7 +109,7 @@ Key Action Items
 RULES:
 - Replace the **bold label** with the actual subject from the data — never write "Topic" as the label.
 - One line per distinct topic. Group closely related notes into one line.
-- The "Key Action Items" section must always appear.
+- Write the content in Brazilian Portuguese. Keep the exact heading "Key Action Items" as the section marker.
 - No intro sentence, no closing remarks.`,
       },
       {

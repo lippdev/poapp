@@ -550,7 +550,7 @@ function MCPMock() {
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
         <div style={{ flex: 1, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 9, overflow: 'hidden' }}>
           <ChatBubble role="user" text="Use dotstell to list my meetings from this week." />
-          <div style={{ fontSize: 10, fontFamily: 'ui-monospace, monospace', color: '#38bdf8', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.3)', background: 'rgba(56,189,248,0.08)', alignSelf: 'flex-start' }}>🔌 dotstell · list_meetings</div>
+          <div style={{ fontSize: 10, color: '#38bdf8', padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.3)', background: 'rgba(56,189,248,0.08)', alignSelf: 'flex-start' }}>🔌 dotstell · list_meetings</div>
           <ChatBubble role="ai" text="3 meetings: Sprint planning (Mon), 1:1 with Marcus (Wed), Design review (Thu). The sign-in launch was decided on Monday." />
         </div>
         <div style={{ padding: '8px 14px', borderTop: `1px solid ${C.border}`, display: 'flex', justifyContent: 'space-between', fontSize: 10, color: C.dim }}>

@@ -1,3 +1,4 @@
+import { formatMappedDate, formatUtcDate } from '@/lib/format-pt-br'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AlertCircle, Database, ExternalLink, Search } from 'lucide-react'
@@ -28,7 +29,7 @@ export function WorkspacePanel({ title, description, children }: { title: string
   return (
     <div className="synapse-data">
       <header className="synapse-heading">
-        <p>Synapse workspace</p>
+        <p>Espaço de trabalho do Synapse</p>
         <h1>{title}</h1>
         <div>{description}</div>
       </header>
@@ -38,16 +39,16 @@ export function WorkspacePanel({ title, description, children }: { title: string
 }
 
 export function WorkspaceUnavailable({ scope, requested }: { scope: LoadedWorkspace | null; requested?: string }) {
-  if (scope === null) return <WorkspaceNotice title="Workspace unavailable">Check the Supabase configuration and apply the Synapse migrations.</WorkspaceNotice>
+  if (scope === null) return <WorkspaceNotice title="Espaço de trabalho indisponível">Verifique a configuração do Supabase e aplique as migrações do Synapse.</WorkspaceNotice>
   if (scope.workspace) return null
   if (requested && scope.workspaces.length) return (
-    <WorkspaceNotice title="Workspace unavailable">
-      You do not have access to this workspace. <Link className="synapse-text-link" href="/workspace">Go to an available workspace</Link>.
+    <WorkspaceNotice title="Espaço de trabalho indisponível">
+      Você não tem acesso a este espaço de trabalho. <Link className="synapse-text-link" href="/workspace">Ir para um espaço de trabalho disponível</Link>.
     </WorkspaceNotice>
   )
   return (
-    <WorkspaceNotice title="Create your first workspace">
-      <p>A workspace separates your product context and Notion connection from other accounts.</p>
+    <WorkspaceNotice title="Crie seu primeiro espaço de trabalho">
+      <p>Um espaço de trabalho mantém o contexto de produto e a conexão com o Notion separados de outras contas.</p>
       <CreateWorkspace next="/workspace/integrations" />
     </WorkspaceNotice>
   )
@@ -69,33 +70,28 @@ export function WorkspaceFilters({ scope, records = [], product, query, search =
   const products = records.filter(record => record.kind === 'product')
   return (
     <form method="get" className="synapse-workspace-filters">
-      <label>Workspace
+      <label>Espaço de trabalho
         <select name="workspace" defaultValue={scope.workspace.id} className="synapse-input">
           {scope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
       {products.length > 0 && (
-        <label>Product
+        <label>Produto
           <select name="product" defaultValue={product ?? ''} className="synapse-input">
-            <option value="">All products</option>
+            <option value="">Todos os produtos</option>
             {products.map(record => <option key={record.notion_id} value={record.notion_id}>{record.title}</option>)}
           </select>
         </label>
       )}
-      {search && <label>Search<input name="q" defaultValue={query} type="search" maxLength={160} placeholder="Title or mapped content" className="synapse-input" /></label>}
-      <button type="submit" className="synapse-button">{search ? <><Search size={14} aria-hidden /> Search</> : 'Apply'}</button>
+      {search && <label>Buscar<input name="q" defaultValue={query} type="search" maxLength={160} placeholder="Título ou conteúdo mapeado" className="synapse-input" /></label>}
+      <button type="submit" className="synapse-button">{search ? <><Search size={14} aria-hidden /> Buscar</> : 'Aplicar'}</button>
     </form>
   )
 }
 
-export function NotionPageLink({ record, label = 'Open in Notion' }: { record: SynapseRecord; label?: string }) {
+export function NotionPageLink({ record, label = 'Abrir no Notion' }: { record: SynapseRecord; label?: string }) {
   if (!/^https:\/\/www\.notion\.so\/[a-f0-9]{32}$/.test(record.source_url)) return null
   return <a className="synapse-source-link" href={record.source_url} target="_blank" rel="noreferrer">{label}<ExternalLink size={12} aria-hidden /></a>
-}
-
-function editedDate(value: string) {
-  const date = new Date(value)
-  return Number.isFinite(date.valueOf()) ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(date) : ''
 }
 
 export function WorkspaceRecords({ records, workspace }: { records: SynapseRecord[]; workspace: string }) {
@@ -112,13 +108,13 @@ export function WorkspaceRecords({ records, workspace }: { records: SynapseRecor
             <div className="synapse-record-meta">
               {record.fields.status && <span>{record.fields.status}</span>}
               {record.fields.priority && <span>{record.fields.priority}</span>}
-              {record.fields.due_date && <span>Due {record.fields.due_date}</span>}
-              {record.fields.occurred_at && <span>{record.fields.occurred_at}</span>}
+              {record.fields.due_date && <span>Vencimento: {formatMappedDate(record.fields.due_date)}</span>}
+              {record.fields.occurred_at && <span>{formatMappedDate(record.fields.occurred_at)}</span>}
             </div>
-            {record.fields.acceptance_criteria && <details className="synapse-acceptance"><summary>Acceptance criteria</summary><p>{record.fields.acceptance_criteria}</p></details>}
+            {record.fields.acceptance_criteria && <details className="synapse-acceptance"><summary>Critérios de aceitação</summary><p>{record.fields.acceptance_criteria}</p></details>}
           </div>
           <div className="synapse-record-source">
-            <time dateTime={record.edited_at}>{editedDate(record.edited_at)}</time>
+            <time dateTime={record.edited_at}>{formatUtcDate(record.edited_at)}</time>
             <NotionPageLink record={record} />
           </div>
         </li>
@@ -129,7 +125,7 @@ export function WorkspaceRecords({ records, workspace }: { records: SynapseRecor
 
 export function WorkspaceCoverage({ truncated }: { truncated: boolean }) {
   return truncated ? (
-    <p className="synapse-coverage"><AlertCircle size={14} aria-hidden /> Showing a limited slice of cached records. Check the source in Notion for the complete list.</p>
+    <p className="synapse-coverage"><AlertCircle size={14} aria-hidden /> Mostrando apenas parte dos registros em cache. Consulte a fonte no Notion para ver a lista completa.</p>
   ) : null
 }
 
@@ -140,31 +136,31 @@ export function NotionUnavailable({ workspace, connection, mappings = [], active
   activeSourceCount?: number
 }) {
   if (!connection?.connected_at) return (
-    <WorkspaceNotice title="Notion is not connected">
-      <p>Connect your own Notion account to view records you have authorized.</p>
-      <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Open integrations</Link>
+    <WorkspaceNotice title="Notion não conectado">
+      <p>Conecte sua conta do Notion para consultar os registros que você autorizou.</p>
+      <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Abrir integrações</Link>
     </WorkspaceNotice>
   )
   if (mappings.length === 0) return (
-    <WorkspaceNotice title="No sources mapped"><Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Map existing data sources</Link> to start viewing product context.</WorkspaceNotice>
+    <WorkspaceNotice title="Nenhuma fonte mapeada"><Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Mapeie as fontes de dados existentes</Link> para começar a consultar o contexto dos produtos.</WorkspaceNotice>
   )
   if (activeSourceCount === 0) return (
-    <WorkspaceNotice title="No current snapshot">
-      The cache is empty or its access window expired. <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Sync mapped sources</Link> to recheck access.
+    <WorkspaceNotice title="Nenhuma cópia atual disponível">
+      O cache está vazio ou o prazo de acesso expirou. <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace)}>Sincronize as fontes mapeadas</Link> para verificar o acesso novamente.
     </WorkspaceNotice>
   )
   return null
 }
 
 export const RECORD_SECTIONS: Record<string, { title: string; description: string; kinds?: EntityKind[] }> = {
-  overview: { title: 'Overview', description: 'Products, recent changes and source status in one workspace.' },
-  products: { title: 'Products', description: 'Open a product to review its objectives, decisions and related work.', kinds: ['product'] },
-  discovery: { title: 'Discovery', description: 'Research and opportunities linked to your products.', kinds: ['discovery'] },
-  backlog: { title: 'Backlog', description: 'User stories, tasks and acceptance criteria from your mapped sources.', kinds: ['user_story', 'task', 'acceptance_criterion'] },
-  feedbacks: { title: 'Feedbacks', description: 'Customer and stakeholder feedback, with the original context.', kinds: ['feedback'] },
-  decisions: { title: 'Decisions', description: 'Trace decisions to the original product record.', kinds: ['decision'] },
-  meetings: { title: 'Meetings', description: 'Meeting records and links to their original notes or transcripts.', kinds: ['meeting'] },
-  memory: { title: 'Memory', description: 'Product context your team can retrieve without duplicating its source.', kinds: ['memory'] },
-  search: { title: 'Search', description: 'Search titles and mapped fields in your visible Notion cache.' },
-  workspace: { title: 'Workspace settings', description: 'Choose the workspace you want to work in, or create a separate one.' },
+  overview: { title: 'Visão geral', description: 'Produtos, alterações recentes e estado das fontes em um só lugar.' },
+  products: { title: 'Produtos', description: 'Abra um produto para consultar seus objetivos, decisões e trabalho relacionado.', kinds: ['product'] },
+  discovery: { title: 'Descoberta', description: 'Pesquisas e oportunidades ligadas aos seus produtos.', kinds: ['discovery'] },
+  backlog: { title: 'Backlog', description: 'Histórias de usuário, tarefas e critérios de aceitação das fontes mapeadas.', kinds: ['user_story', 'task', 'acceptance_criterion'] },
+  feedbacks: { title: 'Feedback', description: 'Feedback de clientes e partes interessadas, com o contexto original.', kinds: ['feedback'] },
+  decisions: { title: 'Decisões', description: 'Consulte as decisões e acesse o registro original do produto.', kinds: ['decision'] },
+  meetings: { title: 'Reuniões', description: 'Registros de reuniões e links para as notas ou transcrições originais.', kinds: ['meeting'] },
+  memory: { title: 'Memória', description: 'Contexto de produto que a equipe pode consultar sem duplicar a fonte.', kinds: ['memory'] },
+  search: { title: 'Buscar', description: 'Busque por títulos e campos mapeados nos registros do Notion visíveis para você.' },
+  workspace: { title: 'Configurações do espaço de trabalho', description: 'Escolha em qual espaço quer trabalhar ou crie um novo.' },
 }

@@ -4,8 +4,9 @@ import * as Popover from '@radix-ui/react-popover'
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
   isSameDay, isToday, addMonths, subMonths,
-  startOfWeek, endOfWeek, isSameMonth,
+  startOfWeek, endOfWeek, isSameMonth, parseISO,
 } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import { Button } from './button'
 import { cn } from '@/lib/utils'
@@ -14,45 +15,48 @@ interface Props {
   value: string | null
   onChange: (iso: string | null) => void
   placeholder?: string
+  dateOnly?: boolean
+  ariaLabel?: string
+  describedBy?: string
+  className?: string
 }
 
-export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time' }: Props) {
-  const parsed = value ? new Date(value) : null
+export function DateTimePicker({ value, onChange, dateOnly = false, placeholder = dateOnly ? 'Escolher data' : 'Escolher data e hora', ariaLabel, describedBy, className }: Props) {
+  const parsed = value ? parseISO(value) : null
 
   const [open, setOpen] = useState(false)
   const [viewMonth, setViewMonth] = useState<Date>(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
-  const [hour, setHour] = useState(12)
+  const [hour, setHour] = useState(0)
   const [minute, setMinute] = useState(0)
-  const [ampm, setAmpm] = useState<'AM' | 'PM'>('AM')
 
   // Reset internal state to current value each time popover opens
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
     if (!nextOpen || open) return
-    if (value) {
-      const d = new Date(value)
+    if (parsed) {
+      const d = parsed
       setSelectedDate(d)
       setViewMonth(d)
-      setHour(d.getHours() % 12 || 12)
+      setHour(d.getHours())
       setMinute(d.getMinutes())
-      setAmpm(d.getHours() >= 12 ? 'PM' : 'AM')
     } else {
       setSelectedDate(null)
       setViewMonth(new Date())
-      setHour(12)
+      setHour(0)
       setMinute(0)
-      setAmpm('AM')
     }
   }
 
   function confirm() {
     if (!selectedDate) { setOpen(false); return }
-    const h24 = ampm === 'PM'
-      ? (hour === 12 ? 12 : hour + 12)
-      : (hour === 12 ? 0 : hour)
+    if (dateOnly) {
+      onChange(format(selectedDate, 'yyyy-MM-dd'))
+      setOpen(false)
+      return
+    }
     const result = new Date(selectedDate)
-    result.setHours(h24, minute, 0, 0)
+    result.setHours(hour, minute, 0, 0)
     onChange(result.toISOString())
     setOpen(false)
   }
@@ -74,16 +78,19 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
       <Popover.Trigger asChild>
         <button
           type="button"
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
           className={cn(
             'w-full flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--input)] px-3 py-2 text-sm transition',
             'focus:outline-none focus:ring-2 focus:ring-[var(--ring)]',
             'hover:border-[var(--ring)]',
-            parsed ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'
+            parsed ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]',
+            className,
           )}
         >
-          <CalendarDays size={14} className="shrink-0 text-[var(--muted-foreground)]" />
+          <CalendarDays size={14} aria-hidden className={cn("shrink-0 text-[var(--muted-foreground)]", dateOnly && "order-last")} />
           <span className="flex-1 text-left">
-            {parsed ? format(parsed, 'MMM d, yyyy  hh:mm aa') : placeholder}
+            {parsed ? format(parsed, dateOnly ? 'dd/MM/yyyy' : "d 'de' MMM 'de' yyyy, HH:mm", { locale: ptBR }) : placeholder}
           </span>
         </button>
       </Popover.Trigger>
@@ -99,16 +106,18 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           <div className="flex items-center justify-between mb-2">
             <button
               type="button"
+              aria-label="Mês anterior"
               onClick={() => setViewMonth(m => subMonths(m, 1))}
               className="p-1.5 rounded-md hover:bg-[var(--accent)] text-[var(--muted-foreground)] transition-colors"
             >
               <ChevronLeft size={14} />
             </button>
             <span className="text-xs font-semibold text-[var(--foreground)]">
-              {format(viewMonth, 'MMMM yyyy')}
+              {format(viewMonth, "MMMM 'de' yyyy", { locale: ptBR })}
             </span>
             <button
               type="button"
+              aria-label="Próximo mês"
               onClick={() => setViewMonth(m => addMonths(m, 1))}
               className="p-1.5 rounded-md hover:bg-[var(--accent)] text-[var(--muted-foreground)] transition-colors"
             >
@@ -118,7 +127,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
 
           {/* Day-of-week headers */}
           <div className="grid grid-cols-7 mb-1">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+            {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => (
               <div key={d} className="text-center text-[10px] font-medium text-[var(--muted-foreground)] py-0.5">
                 {d}
               </div>
@@ -135,6 +144,8 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
                 <button
                   key={day.toISOString()}
                   type="button"
+                  aria-label={format(day, 'PPPP', { locale: ptBR })}
+                  aria-pressed={sel}
                   onClick={() => setSelectedDate(day)}
                   className={cn(
                     'h-7 w-full rounded-md text-[11px] transition-colors',
@@ -153,41 +164,36 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
             })}
           </div>
 
-          {/* Time row */}
-          <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-[var(--border)]">
-            <span className="text-[11px] text-[var(--muted-foreground)] w-8 shrink-0">Time</span>
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={String(hour).padStart(2, '0')}
-              onChange={e => {
-                const v = parseInt(e.target.value)
-                if (!isNaN(v)) setHour(Math.min(12, Math.max(1, v)))
-              }}
-              className="w-10 text-center text-sm rounded-md border border-[var(--border)] bg-[var(--input)] text-[var(--foreground)] py-1 focus:outline-none focus:ring-1 focus:ring-[var(--ring)]"
-            />
-            <span className="text-[var(--muted-foreground)] font-semibold text-sm">:</span>
-            <input
-              type="number"
-              min={0}
-              max={59}
-              value={String(minute).padStart(2, '0')}
-              onChange={e => {
-                const v = parseInt(e.target.value)
-                if (!isNaN(v)) setMinute(Math.min(59, Math.max(0, v)))
-              }}
-              className="w-10 text-center text-sm rounded-md border border-[var(--border)] bg-[var(--input)] text-[var(--foreground)] py-1 focus:outline-none focus:ring-1 focus:ring-[var(--ring)]"
-            />
-            <select
-              value={ampm}
-              onChange={e => setAmpm(e.target.value as 'AM' | 'PM')}
-              className="ml-0.5 text-xs rounded-md border border-[var(--border)] bg-[var(--input)] text-[var(--foreground)] py-1 px-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--ring)]"
-            >
-              <option>AM</option>
-              <option>PM</option>
-            </select>
-          </div>
+          {!dateOnly && (
+            <div className="flex items-center gap-1.5 mt-3 pt-3 border-t border-[var(--border)]">
+              <span className="text-[11px] text-[var(--muted-foreground)] w-8 shrink-0">Hora</span>
+              <input
+                type="number"
+                aria-label="Horas"
+                min={0}
+                max={23}
+                value={String(hour).padStart(2, '0')}
+                onChange={e => {
+                  const v = parseInt(e.target.value)
+                  if (!isNaN(v)) setHour(Math.min(23, Math.max(0, v)))
+                }}
+                className="w-10 text-center text-sm rounded-md border border-[var(--border)] bg-[var(--input)] text-[var(--foreground)] py-1 focus:outline-none focus:ring-1 focus:ring-[var(--ring)]"
+              />
+              <span className="text-[var(--muted-foreground)] font-semibold text-sm">:</span>
+              <input
+                type="number"
+                min={0}
+                max={59}
+                aria-label="Minutos"
+                value={String(minute).padStart(2, '0')}
+                onChange={e => {
+                  const v = parseInt(e.target.value)
+                  if (!isNaN(v)) setMinute(Math.min(59, Math.max(0, v)))
+                }}
+                className="w-10 text-center text-sm rounded-md border border-[var(--border)] bg-[var(--input)] text-[var(--foreground)] py-1 focus:outline-none focus:ring-1 focus:ring-[var(--ring)]"
+              />
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
@@ -198,7 +204,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
               className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               onClick={clear}
             >
-              Clear
+              Limpar
             </Button>
             <Button
               type="button"
@@ -208,7 +214,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
               onClick={confirm}
               disabled={!selectedDate}
             >
-              Confirm
+              Confirmar
             </Button>
           </div>
         </Popover.Content>

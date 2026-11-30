@@ -73,7 +73,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
       const sourceNote = await noteRes.json()
 
       // Append a wikilink as a new paragraph — works regardless of what block type the note ends with
-      const wikiLinkHtml = `<a data-wikilink data-note-id="${noteId}" data-note-title="${noteTitle ?? ''}">${'[['}${noteTitle ?? 'Untitled'}${']]'}</a>`
+      const wikiLinkHtml = `<a data-wikilink data-note-id="${noteId}" data-note-title="${noteTitle ?? ''}">${'[['}${noteTitle ?? 'Sem título'}${']]'}</a>`
       const trimmed = (sourceNote.content ?? '').trim()
       const newContent = trimmed && trimmed !== '<p></p>'
         ? `${trimmed}<p>${wikiLinkHtml}</p>`
@@ -106,7 +106,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
       setIncoming(prev => [...prev, { id: sourceId, title: sourceTitle, updated_at: new Date().toISOString() }])
       toast.success(`Linked from "${sourceTitle}"`)
     } catch {
-      toast.error('Could not create link — try again')
+      toast.error('Não foi possível criar o vínculo. Tente novamente.')
     } finally {
       setLinking(null)
     }
@@ -119,7 +119,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          Wikilinks
+          Links entre notas
         </span>
         {!loading && (
           <span style={{ fontSize: 10, color: 'var(--sidebar-muted)', background: 'var(--muted)', padding: '1px 6px', borderRadius: 10 }}>
@@ -129,7 +129,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
         <button
           type="button"
           onClick={() => setRefresh(n => n + 1)}
-          title="Refresh"
+          title="Atualizar"
           style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 4, display: 'flex' }}
           onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
           onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
@@ -139,21 +139,21 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
       </div>
 
       {loading ? (
-        <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>Loading…</p>
+        <p style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>Carregando…</p>
       ) : (
         <>
           {/* Outgoing */}
-          <SectionLabel icon={<ArrowUpRight size={11} />} label="Links to" count={outgoing.length} />
+          <SectionLabel icon={<ArrowUpRight size={11} />} label="Tem vínculos com" count={outgoing.length} />
           {outgoing.length === 0
-            ? <EmptyNote>Type [[ in the editor to link a note.</EmptyNote>
+            ? <EmptyNote>Digite [[ no editor para vincular uma nota.</EmptyNote>
             : <NoteList notes={outgoing} onOpen={id => router.push(`/notes/${id}`)} />
           }
 
           {/* Incoming */}
           <div style={{ marginTop: 10 }}>
-            <SectionLabel icon={<ArrowDownLeft size={11} />} label="Linked from" count={incoming.length} />
+            <SectionLabel icon={<ArrowDownLeft size={11} />} label="Recebe vínculos de" count={incoming.length} />
             {incoming.length === 0
-              ? <EmptyNote>No other notes link here yet.</EmptyNote>
+              ? <EmptyNote>Nenhuma outra nota tem um link para esta.</EmptyNote>
               : <NoteList notes={incoming} onOpen={id => router.push(`/notes/${id}`)} />
             }
           </div>
@@ -161,7 +161,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
           {/* Unlinked mentions */}
           {unlinked.length > 0 && (
             <div style={{ marginTop: 10 }}>
-              <SectionLabel icon={<Link2 size={11} />} label="Unlinked mentions" count={unlinked.length} accent />
+              <SectionLabel icon={<Link2 size={11} />} label="Menções sem vínculo" count={unlinked.length} accent />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {unlinked.map(note => (
                   <div
@@ -181,13 +181,13 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       }}
                     >
-                      {note.title || 'Untitled'}
+                      {note.title || 'Sem título'}
                     </button>
                     <button
                       type="button"
                       onClick={() => linkNote(note.id, note.title)}
                       disabled={linking === note.id}
-                      title="Convert to wikilink"
+                      title="Converter em link para nota"
                       style={{
                         flexShrink: 0, background: 'none', border: '1px solid var(--border)',
                         borderRadius: 4, cursor: linking === note.id ? 'wait' : 'pointer',
@@ -199,7 +199,7 @@ export function BacklinksPanel({ noteId, noteTitle, syncCount }: Props) {
                       onMouseEnter={e => { e.currentTarget.style.background = 'color-mix(in srgb, var(--primary) 12%, transparent)' }}
                       onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
                     >
-                      <Link2 size={9} /> Link
+                      <Link2 size={9} /> Vincular
                     </button>
                   </div>
                 ))}
@@ -248,7 +248,7 @@ function NoteList({ notes, onOpen }: { notes: LinkNote[]; onOpen: (id: string) =
         >
           <FileText size={11} color="var(--primary)" style={{ flexShrink: 0 }} />
           <span style={{ fontSize: 12, color: 'var(--secondary-foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-            {note.title || 'Untitled'}
+            {note.title || 'Sem título'}
           </span>
         </button>
       ))}

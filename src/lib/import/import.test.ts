@@ -103,7 +103,7 @@ describe('planMarkdownImport', () => {
 
   it('leaves unresolved links as visible text and reports them', () => {
     expect(alpha.html).toContain('[[Missing]]')
-    expect(result.report.issues.join(' ')).toMatch(/1 link\(s\) point at notes that are not in this import/)
+    expect(result.report.issues.join(' ')).toMatch(/Vínculos para notas fora desta importação, mantidos como \[\[texto\]\]: 1/)
   })
 
   it('turns relative Markdown links to notes into wikilinks', () => {
@@ -129,7 +129,7 @@ describe('planMarkdownImport', () => {
     expect((alpha.html.match(/<img src="data:image\/png;base64,/g) ?? []).length).toBe(2)
     expect(alpha.html).toContain('[image not imported: huge.png]')
     expect(result.report.images.embedded).toBe(2)
-    expect(result.report.issues.join(' ')).toMatch(/1 image\(s\) over 500 KB/)
+    expect(result.report.issues.join(' ')).toMatch(/Imagens ignoradas por exceder 500 KB: 1/)
   })
 
   it('neutralises scripts and unsafe links but keeps safe formatting tags', () => {
@@ -143,7 +143,7 @@ describe('planMarkdownImport', () => {
   })
 
   it('reports files it did not import', () => {
-    expect(result.report.issues.join(' ')).toMatch(/Unsupported files were skipped.*\.pdf ×1/)
+    expect(result.report.issues.join(' ')).toMatch(/Arquivos incompatíveis ignorados.*\.pdf ×1/)
   })
 })
 
@@ -200,7 +200,7 @@ describe('round trip with a dotstell export', () => {
 
   it('imports only the notes from an export', () => {
     expect(result.notes).toHaveLength(2)
-    expect(result.report.issues.join(' ')).toMatch(/looks like a dotstell export/)
+    expect(result.report.issues.join(' ')).toMatch(/parece uma exportação do Dotstell/)
   })
 
   it('restores titles, notebooks, tags, dates and pinned state', () => {
@@ -249,13 +249,13 @@ describe('untrusted input', () => {
     expect(warnings).toMatch(/\.html ×1/)
   })
   it('does not trust image file names or unsafe SVGs', () => {
-    expect(warnings).toMatch(/1 file\(s\) with an image name are not valid images/)
-    expect(warnings).toMatch(/1 SVG image\(s\) contain scripts/)
+    expect(warnings).toMatch(/Arquivos recusados por não serem imagens válidas: 1/)
+    expect(warnings).toMatch(/Imagens SVG recusadas por conter scripts ou referências externas: 1/)
   })
   it('refuses binary files named .md, nested archives and escaping paths', () => {
-    expect(warnings).toMatch(/not text files/)
-    expect(warnings).toMatch(/zip or archive file\(s\) inside the import/)
-    expect(warnings).toMatch(/2 file\(s\) with unsafe paths/)
+    expect(warnings).toMatch(/Arquivos \.md recusados por não conterem texto: 1/)
+    expect(warnings).toMatch(/Arquivos compactados dentro da importação que não foram abertos: 1/)
+    expect(warnings).toMatch(/Arquivos recusados por caminho inseguro.*: 2/)
   })
   it('reports unsupported-but-harmless files as plain notes, not warnings', () => {
     expect(evil.report.issues.join(' ')).toMatch(/\.pdf ×1/)
@@ -264,12 +264,12 @@ describe('untrusted input', () => {
   it('skips a note too large for the server instead of failing mid-import', () => {
     const r = plan([file('a.md', 'x'.repeat(2_000_000)), file('b.md', 'small')])
     expect(r.notes.map(n => n.title)).toEqual(['b'])
-    expect(r.report.warnings.join(' ')).toMatch(/too large/)
+    expect(r.report.warnings.join(' ')).toMatch(/Notas ignoradas por exceder 2 MB de conteúdo: 1/)
   })
   it('tells the user when a note had its code made harmless', () => {
     const r = plan([file('u.md', 'x <script>alert(1)</script>'), file('v.md', '[a](javascript:alert(1))'), file('w.md', 'clean')])
     expect(r.notes).toHaveLength(3)
-    expect(r.report.warnings.join(' ')).toMatch(/2 note\(s\) contained scripts or unsafe code/)
+    expect(r.report.warnings.join(' ')).toMatch(/Notas com scripts ou código inseguro: 2/)
   })
   it('never lets importer output trip the server-side check', () => {
     const r = plan([file('a.md', '<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[x](javascript:alert(1)) ![p](data:text/html;base64,AAAA)')])

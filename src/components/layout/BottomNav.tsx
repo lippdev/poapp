@@ -6,11 +6,11 @@ import { WORKSPACE_BOTTOM_NAV, workspacePageIsActive } from '@/lib/synapse/navig
 import { WorkspaceLink } from './WorkspaceLink'
 
 const NAV_ITEMS = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', exact: true  },
-  { href: '/notes',     icon: FileText,        label: 'Notes',     exact: false },
-  { href: '/bookmarks', icon: Bookmark,        label: 'Bookmarks', exact: false },
-  { href: '/tasks',     icon: CheckSquare,     label: 'Tasks',     exact: false },
-  { href: '/people',    icon: Users,           label: 'People',    exact: false },
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Painel', exact: true  },
+  { href: '/notes',     icon: FileText,        label: 'Notas',     exact: false },
+  { href: '/bookmarks', icon: Bookmark,        label: 'Favoritos', exact: false },
+  { href: '/tasks',     icon: CheckSquare,     label: 'Tarefas',     exact: false },
+  { href: '/people',    icon: Users,           label: 'Pessoas',    exact: false },
 ]
 
 export function BottomNav({ synapse, menuOpen, onMenuOpen }: {
@@ -23,7 +23,7 @@ export function BottomNav({ synapse, menuOpen, onMenuOpen }: {
   const NavLink = synapse ? WorkspaceLink : Link
 
   return (
-    <nav aria-label="Quick navigation" className="bottom-nav" style={{
+    <nav aria-label="Navegação rápida" className="bottom-nav" style={{
       position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 60,
       minHeight: 56, paddingBottom: 'env(safe-area-inset-bottom)',
       backgroundColor: 'var(--card)',
@@ -32,7 +32,7 @@ export function BottomNav({ synapse, menuOpen, onMenuOpen }: {
     }}>
       <button
           type="button"
-          aria-label={synapse ? 'Open navigation' : 'Open menu'}
+          aria-label={synapse ? 'Abrir navegação' : 'Abrir menu'}
           aria-haspopup={synapse ? 'dialog' : undefined}
           aria-expanded={menuOpen}
           onClick={onMenuOpen}

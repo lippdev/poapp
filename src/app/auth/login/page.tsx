@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { validateEmail } from '@/lib/auth-validation'
+import { authErrorMessage, validateEmail } from '@/lib/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { WORKSPACE_HOME } from '@/lib/synapse/navigation'
@@ -34,9 +34,9 @@ function LoginForm() {
   let confirmationError = ''
   if (searchParams.get('error') === 'confirmation_failed') {
     const type = searchParams.get('type')
-    if (type === 'recovery') confirmationError = 'That password reset link has expired or already been used. Use "Forgot password?" to request a new one.'
-    else if (type === 'signup') confirmationError = 'That confirmation link has expired or already been used. Try signing up again, or sign in below if you’ve already confirmed your account.'
-    else confirmationError = 'That link has expired or already been used.'
+    if (type === 'recovery') confirmationError = 'O link para redefinir a senha expirou ou já foi usado. Use "Esqueceu a senha?" para pedir outro.'
+    else if (type === 'signup') confirmationError = 'O link de confirmação expirou ou já foi usado. Cadastre-se novamente ou entre se já confirmou sua conta.'
+    else confirmationError = 'O link expirou ou já foi usado.'
   }
   const error = submissionError ?? confirmationError
 
@@ -47,13 +47,13 @@ function LoginForm() {
     // styled box instead of the browser's inconsistent native tooltip.
     const emailError = validateEmail(email)
     if (emailError) { setError(emailError); return }
-    if (!password) { setError('Please enter your password.'); return }
+    if (!password) { setError('Digite sua senha.'); return }
     setLoading(true)
     try {
       const supabase = createClient()
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) {
-        setError(error.message)
+        setError(authErrorMessage(error.code, 'Não foi possível entrar. Tente novamente.'))
         setLoading(false)
       } else {
         // Clear per-user localStorage state when a different user signs in
@@ -77,7 +77,7 @@ function LoginForm() {
       }
     } catch (err) {
       console.error('Login exception:', err)
-      setError('Connection failed. Check your Supabase keys.')
+      setError('Não foi possível conectar. Tente novamente.')
       setLoading(false)
     }
   }
@@ -90,13 +90,13 @@ function LoginForm() {
         </div>
 
         <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6">
-          <h1 className="text-lg font-semibold mb-4">Sign in</h1>
+          <h1 className="text-lg font-semibold mb-4">Entrar</h1>
           <form onSubmit={handleLogin} noValidate className="flex flex-col gap-3">
             <Input
               id="email"
               name="email"
               type="email"
-              placeholder="Email"
+              aria-label="E-mail" placeholder="E-mail"
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
@@ -107,7 +107,7 @@ function LoginForm() {
                 id="password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Password"
+                aria-label="Senha" placeholder="Senha"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
@@ -117,29 +117,28 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(v => !v)}
-                tabIndex={-1}
                 className="absolute right-0.5 top-1/2 -translate-y-1/2 p-2.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
               >
                 {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
             <Link href="/auth/forgot-password" className="text-sm text-[var(--primary)] underline underline-offset-2 py-2 -my-1 self-start">
-              Forgot password?
+              Esqueceu a senha?
             </Link>
             {error && (
-              <p className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">
+              <p role="alert" className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">
                 {error}
               </p>
             )}
             <Button type="submit" disabled={loading} className="w-full mt-1">
-              {loading ? 'Signing in...' : 'Sign in'}
+              {loading ? 'Entrando…' : 'Entrar'}
             </Button>
           </form>
           <p className="text-center text-sm text-[var(--muted-foreground)] mt-4">
-            No account?{' '}
+            Ainda não tem conta?{' '}
             <Link href="/auth/register" className="text-[var(--primary)] underline underline-offset-2">
-              Create one
+              Crie uma conta
             </Link>
           </p>
         </div>

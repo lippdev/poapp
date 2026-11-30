@@ -39,7 +39,7 @@ export function GitHubStarPrompt({ variant }: Props) {
   const inline = variant === 'inline'
   return (
     <aside
-      aria-label="Support dotstell"
+      aria-label="Apoiar o Dotstell"
       style={{
         display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
         padding: inline ? '10px 12px' : '12px 16px', borderRadius: 10, marginTop: inline ? 12 : 0, marginBottom: inline ? 0 : 20,
@@ -50,8 +50,8 @@ export function GitHubStarPrompt({ variant }: Props) {
       <Star size={16} color="var(--primary)" aria-hidden style={{ flexShrink: 0 }} />
       <p style={{ margin: 0, flex: '1 1 220px', fontSize: 13, lineHeight: 1.5, color: 'var(--foreground)' }}>
         {inline
-          ? 'Glad it worked. dotstell is free and open source; a star on GitHub helps other people find it.'
-          : 'Enjoying dotstell? It is free and open source, and a star on GitHub helps other people find it.'}
+          ? 'O Dotstell é gratuito e tem código aberto. Uma estrela no GitHub ajuda outras pessoas a encontrá-lo.'
+          : 'Gostou do Dotstell? O projeto é gratuito e de código aberto. Uma estrela no GitHub ajuda outras pessoas a encontrá-lo.'}
       </p>
       <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
         <a
@@ -59,13 +59,13 @@ export function GitHubStarPrompt({ variant }: Props) {
           className="touch-target-sm"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, textDecoration: 'none', backgroundColor: 'var(--primary)', color: 'white' }}
         >
-          <Star size={13} aria-hidden /> Star on GitHub
+          <Star size={13} aria-hidden /> Dar uma estrela no GitHub
         </a>
         <button
           type="button" onClick={finish} className="touch-target-sm"
           style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, border: '1px solid var(--border)', backgroundColor: 'transparent', color: 'var(--muted-foreground)', cursor: 'pointer' }}
         >
-          Not now
+          Agora não
         </button>
       </div>
     </aside>

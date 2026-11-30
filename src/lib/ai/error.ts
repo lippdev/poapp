@@ -4,36 +4,36 @@ interface HelpAction { url: string; label: string }
 
 const HELP: Partial<Record<ProviderName, Partial<Record<number, HelpAction>>>> = {
   OpenAI: {
-    401: { url: 'https://platform.openai.com/account/api-keys',  label: 'Check your OpenAI API key' },
-    403: { url: 'https://platform.openai.com/account/api-keys',  label: 'Check your OpenAI API key' },
-    429: { url: 'https://platform.openai.com/account/billing',   label: 'Add billing credits to your OpenAI account' },
+    401: { url: 'https://platform.openai.com/account/api-keys',  label: 'Confira sua chave de API da OpenAI' },
+    403: { url: 'https://platform.openai.com/account/api-keys',  label: 'Confira sua chave de API da OpenAI' },
+    429: { url: 'https://platform.openai.com/account/billing',   label: 'Adicione créditos à sua conta da OpenAI' },
   },
   Anthropic: {
-    401: { url: 'https://console.anthropic.com/settings/keys',    label: 'Check your Anthropic API key' },
-    403: { url: 'https://console.anthropic.com/settings/keys',    label: 'Check your Anthropic API key' },
-    429: { url: 'https://console.anthropic.com/settings/billing', label: 'View your Anthropic usage & billing' },
+    401: { url: 'https://console.anthropic.com/settings/keys',    label: 'Confira sua chave de API da Anthropic' },
+    403: { url: 'https://console.anthropic.com/settings/keys',    label: 'Confira sua chave de API da Anthropic' },
+    429: { url: 'https://console.anthropic.com/settings/billing', label: 'Confira uso e cobrança na Anthropic' },
   },
   Gemini: {
-    401: { url: 'https://aistudio.google.com/app/apikey', label: 'Check your Google AI Studio API key' },
-    403: { url: 'https://aistudio.google.com/app/apikey', label: 'Check your Google AI Studio API key' },
-    429: { url: 'https://ai.google.dev/pricing',           label: 'View Gemini API quotas & pricing' },
+    401: { url: 'https://aistudio.google.com/app/apikey', label: 'Confira sua chave de API do Google AI Studio' },
+    403: { url: 'https://aistudio.google.com/app/apikey', label: 'Confira sua chave de API do Google AI Studio' },
+    429: { url: 'https://ai.google.dev/pricing',           label: 'Veja os limites e preços da API do Gemini' },
   },
   Groq: {
-    401: { url: 'https://console.groq.com/keys',            label: 'Check your Groq API key' },
-    403: { url: 'https://console.groq.com/keys',            label: 'Check your Groq API key' },
-    429: { url: 'https://console.groq.com/settings/limits', label: 'View your Groq rate limits' },
+    401: { url: 'https://console.groq.com/keys',            label: 'Confira sua chave de API da Groq' },
+    403: { url: 'https://console.groq.com/keys',            label: 'Confira sua chave de API da Groq' },
+    429: { url: 'https://console.groq.com/settings/limits', label: 'Veja os limites de solicitações da Groq' },
   },
 }
 
 const STATUS_MESSAGES: Record<number, string> = {
-  400: 'Provider rejected the request',
-  401: 'Invalid API key — double-check what you pasted',
-  403: 'Invalid API key or insufficient permissions',
-  429: 'Rate limit or quota exceeded',
-  404: 'Model not found — update the model name in AI Settings',
-  500: 'Provider server error — try again later',
-  502: 'Provider unreachable — try again later',
-  503: 'Provider unavailable — try again later',
+  400: 'O provedor rejeitou a solicitação',
+  401: 'Chave de API inválida. Confira o valor que você colou',
+  403: 'Chave de API inválida ou permissões insuficientes',
+  429: 'Limite de uso ou de solicitações excedido',
+  404: 'Modelo não encontrado. Atualize o nome nas configurações de IA',
+  500: 'Erro no servidor do provedor. Tente novamente mais tarde',
+  502: 'Não foi possível acessar o provedor. Tente novamente mais tarde',
+  503: 'Provedor indisponível. Tente novamente mais tarde',
 }
 
 /**
@@ -67,7 +67,7 @@ function isOutOfCredits(rawMsg: string): boolean {
 // Provider-specific overrides for specific status codes
 const PROVIDER_STATUS_MESSAGES: Partial<Record<ProviderName, Partial<Record<number, string>>>> = {
   Gemini: {
-    429: 'Free tier daily limit reached (1M tokens/day) — quota resets at midnight PST. Try a different model or wait for the reset.',
+    429: 'Limite diário do plano gratuito atingido (1 milhão de tokens por dia). O limite é renovado à meia-noite no horário do Pacífico. Aguarde ou use outro modelo.',
   },
 }
 
@@ -99,7 +99,7 @@ export function providerError(label: string, status: number, rawMsg: string): Pr
   let msg: string
   if (creditsGone) {
     // Distinct from ordinary rate limiting: this only clears by topping up the account.
-    msg = 'Out of API credits — this key has no remaining balance, so retrying will not help'
+    msg = 'Créditos da API esgotados. Adicione créditos à conta antes de tentar novamente'
   } else if (status === 404 || status === 400) {
     // Include the raw provider text — it names the offending model/param, which is the
     // whole diagnostic value for these two (e.g. a model that rejects system messages).

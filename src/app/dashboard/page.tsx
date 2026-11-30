@@ -29,7 +29,7 @@ const STATUS_ICON = {
   done:        <CheckCircle2 size={12} color="#10b981" />,
 }
 const NOTE_TYPE_COLOR: Record<string, string> = { markdown: 'var(--primary)', plain: 'var(--muted-foreground)', checklist: '#10b981' }
-const NOTE_TYPE_LABEL: Record<string, string> = { markdown: 'Rich text', plain: 'Plain', checklist: 'Checklist' }
+const NOTE_TYPE_LABEL: Record<string, string> = { markdown: 'Texto formatado', plain: 'Texto simples', checklist: 'Lista de verificação' }
 
 // ── Tiny Sparkline (SVG) ─────────────────────────────────────
 function Sparkline({ data, color }: { data: number[]; color: string }) {
@@ -141,7 +141,7 @@ function DigestContent({ text }: { text: string }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
             <Zap size={11} color="var(--primary)" />
             <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--primary)' }}>
-              Key Action Items
+              Próximas ações
             </span>
           </div>
           <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -260,12 +260,12 @@ export default function DashboardPage() {
           return
         }
         const noteList = (recentNotes ?? []).map(n =>
-          `• ${n.title || 'Untitled'} (updated ${new Date(n.updated_at).toLocaleDateString()}): ${
+          `• ${n.title || 'Sem título'} (updated ${new Date(n.updated_at).toLocaleDateString('pt-BR')}): ${
             n.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300)
           }`
         ).join('\n')
         const taskContext = overdueTasks.length > 0
-          ? `\n\nOverdue tasks (${overdueTasks.length}): ${overdueTasks.map(t => `"${t.title}" (${t.priority} priority, was due ${new Date(t.due_date!).toLocaleDateString()})`).join(', ')}`
+          ? `\n\nOverdue tasks (${overdueTasks.length}): ${overdueTasks.map(t => `"${t.title}" (${t.priority} priority, was due ${new Date(t.due_date!).toLocaleDateString('pt-BR')})`).join(', ')}`
           : ''
         const inProgressContext = inProgress.length > 0
           ? `\nIn-progress tasks: ${inProgress.map(t => `"${t.title}"`).join(', ')}`
@@ -275,7 +275,7 @@ export default function DashboardPage() {
           : ''
         const organizeCtx = untaggedNotes > 0 ? `\n\n${untaggedNotes} notes and ${untaggedBmarks} bookmarks need organizing (no tags yet).` : ''
         const result = await completeOllamaBrowser(aiConfig, [
-          { role: 'system', content: `You are a personal knowledge assistant. Generate an AI digest.\n\nFORMAT — replace labels with real subjects from the data:\n**Project Alpha:** Three new risk metrics added this week covering deployment scope.\n**Team Sync:** Strategy doc needs completion before Thursday's meeting.\n[scale with the data: 1 line for a quiet day, as many as needed for a busy one]\n\nKey Action Items\n1. Concrete action derived from the data.\n[real next steps only — include as few as 1 or as many as needed]\n\nRULES:\n- Replace the **bold label** with the actual subject — never write "Topic" as the label.\n- One line per distinct topic. Group closely related notes into one line.\n- The "Key Action Items" section must always appear.\n- No intro sentence, no closing remarks.` },
+          { role: 'system', content: `You are a personal knowledge assistant. Generate an AI digest.\n\nFORMAT — replace labels with real subjects from the data:\n**Project Alpha:** Three new risk metrics added this week covering deployment scope.\n**Team Sync:** Strategy doc needs completion before Thursday's meeting.\n[scale with the data: 1 line for a quiet day, as many as needed for a busy one]\n\nKey Action Items\n1. Concrete action derived from the data.\n[real next steps only — include as few as 1 or as many as needed]\n\nRULES:\n- Replace the **bold label** with the actual subject — never write "Topic" as the label.\n- One line per distinct topic. Group closely related notes into one line.\n- Write the content in Brazilian Portuguese. Keep the exact heading "Key Action Items" as the section marker.\n- No intro sentence, no closing remarks.` },
           { role: 'user',   content: `Here are the notes I worked on in the last ${period === 'day' ? '24 hours' : 'week'}:\n\n${noteList}${taskContext}${inProgressContext}${bookmarkContext}${organizeCtx}` },
         ])
         setDigest(result)
@@ -289,14 +289,14 @@ export default function DashboardPage() {
       })
       const ct = res.headers.get('content-type') ?? ''
       if (!ct.includes('application/json')) {
-        throw new Error(`Digest request failed (${res.status})`)
+        throw new Error(`Não foi possível gerar o resumo (${res.status})`)
       }
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Digest failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar o resumo')
       if (data.empty) { setDigestEmpty(true); return }
       setDigest(data.digest)
     } catch (err) {
-      setDigestError(err instanceof Error ? err.message : 'Failed')
+      setDigestError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setDigestLoading(false)
     }
@@ -326,7 +326,7 @@ export default function DashboardPage() {
           if (aiConfig.provider === 'ollama' && !isLocalHostname()) {
             const result = await completeOllamaBrowser(aiConfig, [
               { role: 'system', content: sysPrompt },
-              { role: 'user', content: `Title: ${note.title || 'Untitled'}\n${plainText.slice(0, 500)}` },
+              { role: 'user', content: `Title: ${note.title || 'Sem título'}\n${plainText.slice(0, 500)}` },
             ])
             const match = result.match(/\[[\s\S]*?\]/)
             if (match) {
@@ -374,7 +374,7 @@ export default function DashboardPage() {
       }))
 
       if (Object.keys(results).length === 0) {
-        setTagSuggestError('No suggestions returned — check your AI connection or try again.')
+        setTagSuggestError('Nenhuma sugestão retornada. Verifique a conexão com a IA ou tente novamente.')
       } else {
         setTagSuggestions(prev => ({ ...prev, ...results }))
         setSelectedTags(prev => {
@@ -486,10 +486,10 @@ export default function DashboardPage() {
   const [clock] = useState(createDashboardClock)
   const clockSnapshot = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getServerSnapshot)
   const hour = clockSnapshot?.mountedAt.getHours()
-  const greeting = hour === undefined ? 'Hello' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const greeting = hour === undefined ? 'Olá' : hour < 12 ? 'Bom dia' : hour < 17 ? 'Boa tarde' : 'Boa noite'
   const clockDate = clockSnapshot?.current
-  const clockTime = clockDate?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) ?? ''
-  const clockDay  = clockDate?.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) ?? ''
+  const clockTime = clockDate?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) ?? ''
+  const clockDay  = clockDate?.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) ?? ''
 
   const now                = clockDate?.getTime()
   const STALE_MS           = 30 * 24 * 60 * 60 * 1000
@@ -525,19 +525,19 @@ export default function DashboardPage() {
 
   const STATS = [
     {
-      label: 'Notes',     count: notes.length,      icon: FileText,  href: '/notes',
+      label: 'Notas',     count: notes.length,      icon: FileText,  href: '/notes',
       color: 'var(--primary)',   spark: buildSparkline(notes),
     },
     {
-      label: 'People',    count: people.length,     icon: Users,     href: '/people',
+      label: 'Pessoas',    count: people.length,     icon: Users,     href: '/people',
       color: '#10b981',   spark: buildSparkline(people),
     },
     {
-      label: 'Bookmarks', count: bookmarks.length,  icon: Bookmark,  href: '/bookmarks',
+      label: 'Favoritos', count: bookmarks.length,  icon: Bookmark,  href: '/bookmarks',
       color: '#f59e0b',   spark: buildSparkline(bookmarks),
     },
     {
-      label: 'Open tasks',count: openTasks.length,  icon: CheckSquare, href: '/tasks',
+      label: 'Tarefas em aberto',count: openTasks.length,  icon: CheckSquare, href: '/tasks',
       color: overdueTasks.length > 0 ? '#ef4444' : 'var(--primary)',
       spark: buildSparkline(openTasks),
     },
@@ -552,8 +552,8 @@ export default function DashboardPage() {
           <div style={{ minWidth: 0 }}>
             <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>{greeting} 👋</h1>
             <p style={{ fontSize: 13, color: 'var(--muted-foreground)', marginTop: 4 }}>
-              {loading ? 'Loading your knowledge…' :
-                `${openTasks.length} open task${openTasks.length !== 1 ? 's' : ''}${overdueTasks.length > 0 ? ` · ${overdueTasks.length} overdue` : ' · all on track'} · ${notes.length} notes · ${bookmarks.length} bookmarks`}
+              {loading ? 'Carregando seus registros…' :
+                `${openTasks.length} ${openTasks.length === 1 ? 'tarefa em aberto' : 'tarefas em aberto'}${overdueTasks.length > 0 ? ` · ${overdueTasks.length} em atraso` : ' · tudo em dia'} · ${notes.length} ${notes.length === 1 ? 'nota' : 'notas'} · ${bookmarks.length} ${bookmarks.length === 1 ? 'favorito' : 'favoritos'}`}
             </p>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -576,11 +576,11 @@ export default function DashboardPage() {
           }}>
             <AlertCircle size={14} color="#ef4444" />
             <span style={{ fontSize: 13, color: '#ef4444', flex: 1 }}>
-              {overdueTasks.length} overdue task{overdueTasks.length > 1 ? 's' : ''}
+              {overdueTasks.length} tarefa atrasada{overdueTasks.length > 1 ? 's' : ''}
               {overdueTasks[0] && <span style={{ color: '#f87171', marginLeft: 8, fontStyle: 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160, display: 'inline-block', verticalAlign: 'bottom' }}>— &quot;{overdueTasks[0].title}&quot;</span>}
             </span>
             <Link href="/tasks" className="hit-slop" style={{ fontSize: 12, color: '#ef4444', textDecoration: 'underline', flexShrink: 0 }}>
-              View &amp; resolve →
+              Ver e resolver →
             </Link>
           </div>
         )}
@@ -624,7 +624,7 @@ export default function DashboardPage() {
             {/* Header */}
             <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--secondary)', display: 'flex', alignItems: 'center' }}>
               <TrendingUp size={14} color="var(--primary)" />
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)', marginLeft: 8 }}>Task progress</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)', marginLeft: 8 }}>Progresso das tarefas</span>
               <Link href="/tasks" className="touch-target-sm" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--muted-foreground)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}
                 onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
                 onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
@@ -655,16 +655,16 @@ export default function DashboardPage() {
               <div style={{ padding: '14px 18px' }}>
                 <div style={{ marginBottom: 10 }}>
                   <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em', margin: 0 }}>
-                    Focus next
+                    Próximas prioridades
                   </p>
                   <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '3px 0 0' }}>
-                    Overdue first · then due date · then priority
+                    Atrasadas primeiro · depois, por vencimento e prioridade
                   </p>
                 </div>
                 {focusTasks.length === 0 ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0' }}>
                     <CheckCircle2 size={14} color="#10b981" />
-                    <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>No open tasks — all caught up!</span>
+                    <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>Nenhuma tarefa em aberto</span>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -682,7 +682,7 @@ export default function DashboardPage() {
                               {task.title}
                             </p>
                             <p style={{ fontSize: 10, color: overdue ? '#ef4444' : 'var(--muted-foreground)', margin: '2px 0 0' }}>
-                              {overdue ? `⚠ Overdue · due ${formatDate(task.due_date!)}` : task.due_date ? `Due ${formatDate(task.due_date)}` : 'No deadline set'}
+                              {overdue ? `⚠ Em atraso · venceu em ${formatDate(task.due_date!)}` : task.due_date ? `Vence em ${formatDate(task.due_date)}` : 'Sem prazo'}
                             </p>
                           </div>
                           <span style={{ fontSize: 10, fontWeight: 700, color: PRIORITY_COLOR[task.priority] ?? 'var(--muted-foreground)', flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: 1 }}>
@@ -693,7 +693,7 @@ export default function DashboardPage() {
                     })}
                     {openTasks.length > 4 && (
                       <Link href="/tasks" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none', opacity: 0.75, padding: '4px 8px' }}>
-                        +{openTasks.length - 4} more tasks →
+                        +{openTasks.length - 4} mais tarefas →
                       </Link>
                     )}
                   </div>
@@ -713,8 +713,8 @@ export default function DashboardPage() {
                   <Sparkles size={13} color="var(--primary)" />
                 </div>
                 <div>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>AI Digest</span>
-                  <span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 7 }}>AI-powered briefing</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Resumo com IA</span>
+                  <span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 7 }}>Panorama gerado com IA</span>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: tier === 'compact' ? 'column' : 'row', alignItems: tier === 'compact' ? 'flex-start' : 'center', gap: 6 }}>
@@ -727,7 +727,7 @@ export default function DashboardPage() {
                       color: digestPeriod === p ? 'white' : 'var(--muted-foreground)',
                       transition: 'all 0.12s',
                     }}>
-                      {p === 'day' ? 'Today' : 'This week'}
+                      {p === 'day' ? 'Hoje' : 'Esta semana'}
                     </button>
                   ))}
                 </div>
@@ -741,10 +741,10 @@ export default function DashboardPage() {
                   cursor: digestLoading ? 'wait' : 'pointer', opacity: digestLoading ? 0.6 : 1,
                 }}>
                   {digestLoading
-                    ? <><Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} /> Generating…</>
+                    ? <><Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} /> Gerando…</>
                     : digest
-                    ? <><RefreshCw size={11} /> Regenerate</>
-                    : <><Sparkles size={11} /> Generate digest</>
+                    ? <><RefreshCw size={11} /> Gerar novamente</>
+                    : <><Sparkles size={11} /> Gerar resumo</>
                   }
                 </button>
               </div>
@@ -764,17 +764,17 @@ export default function DashboardPage() {
 
             {digestEmpty && !digestLoading && (
               <div style={{ padding: '20px 16px', fontSize: 12, color: 'var(--muted-foreground)', textAlign: 'center', lineHeight: 1.6 }}>
-                Nothing captured yet today — add a note, task, or bookmark to get your briefing.
+                Ainda não há registros de hoje. Adicione uma nota, tarefa ou favorito para gerar um resumo.
               </div>
             )}
 
             {!digest && !digestEmpty && !digestLoading && !digestError && (
               <div style={{ padding: '20px 16px', textAlign: 'center' }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)', margin: '0 0 6px' }}>
-                  Connect the dots. Discover what you missed.
+                  Descubra conexões entre seus registros
                 </p>
                 <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: '0 auto', lineHeight: 1.65, maxWidth: 420 }}>
-                  Dotstell AI connects the context across your knowledge to surface insights, relationships, and priorities you might otherwise overlook.
+                  A IA do Dotstell cruza informações dos seus registros para mostrar ideias, relações e prioridades que poderiam passar despercebidas.
                 </p>
               </div>
             )}
@@ -788,14 +788,14 @@ export default function DashboardPage() {
 
           {/* Recent Notes */}
           <Panel
-            title="Recent Notes"
+            title="Notas recentes"
             icon={<FileText size={13} color="var(--primary)" />}
             href="/notes"
-            action="New note"
+            action="Nova nota"
             actionHref="/notes/new"
           >
             {loading ? <PanelLoading /> : notes.length === 0
-              ? <PanelEmpty icon="📑" text="No notes yet" />
+              ? <PanelEmpty icon="📑" text="Nenhuma nota" />
               : notes.slice(0, 6).map(note => (
                 <Link key={note.id} href={`/notes/${note.id}`} style={rowStyle}
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--accent)')}
@@ -803,7 +803,7 @@ export default function DashboardPage() {
                 >
                   <div style={{ width: 7, height: 7, borderRadius: '50%', backgroundColor: NOTE_TYPE_COLOR[note.type] ?? 'var(--primary)', flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={rowTitleStyle} title={note.title || 'Untitled'}>{note.title || 'Untitled'}</p>
+                    <p style={rowTitleStyle} title={note.title || 'Sem título'}>{note.title || 'Sem título'}</p>
                     <p style={rowSubStyle}>{NOTE_TYPE_LABEL[note.type] ?? note.type}</p>
                   </div>
                   <span style={rowTimeStyle}>{formatRelative(note.updated_at)}</span>
@@ -813,15 +813,15 @@ export default function DashboardPage() {
 
           {/* Open Tasks */}
           <Panel
-            title="Open Tasks"
-            subtitle="All open · sorted by creation date"
+            title="Tarefas em aberto"
+            subtitle="Em aberto · por data de criação"
             icon={<CheckSquare size={13} color="var(--primary)" />}
             href="/tasks"
-            action="New task"
+            action="Nova tarefa"
             actionHref="/tasks"
           >
             {loading ? <PanelLoading /> : openTasks.length === 0
-              ? <PanelEmpty icon="🎉" text="All caught up!" />
+              ? <PanelEmpty icon="🎉" text="Tudo em dia!" />
               : openTasks.slice(0, 6).map(task => {
                 const overdue = task.due_date && new Date(task.due_date) < new Date()
                 return (
@@ -831,7 +831,7 @@ export default function DashboardPage() {
                       <p style={rowTitleStyle} title={task.title}>{task.title}</p>
                       {task.due_date && (
                         <p style={{ ...rowSubStyle, color: overdue ? '#ef4444' : 'var(--muted-foreground)' }}>
-                          {overdue ? '⚠ ' : ''}Due {formatDate(task.due_date)}
+                          {overdue ? '⚠ ' : ''}Vence em {formatDate(task.due_date)}
                         </p>
                       )}
                     </div>
@@ -845,14 +845,14 @@ export default function DashboardPage() {
 
           {/* Recent Bookmarks */}
           <Panel
-            title="Recent Bookmarks"
+            title="Favoritos recentes"
             icon={<Bookmark size={13} color="#f59e0b" />}
             href="/bookmarks"
-            action="Add bookmark"
+            action="Adicionar favorito"
             actionHref="/bookmarks"
           >
             {loading ? <PanelLoading /> : bookmarks.length === 0
-              ? <PanelEmpty icon="🔖" text="No bookmarks yet" />
+              ? <PanelEmpty icon="🔖" text="Nenhum favorito" />
               : bookmarks.slice(0, 6).map(bm => (
                 <a key={bm.id} href={bm.url} target="_blank" rel="noopener noreferrer" style={rowStyle}
                   onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--accent)')}
@@ -881,9 +881,9 @@ export default function DashboardPage() {
             <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Activity size={14} color="var(--muted-foreground)" />
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Knowledge health</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Qualidade da base de conhecimento</span>
               </div>
-              <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Last 14 days</span>
+              <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Últimos 14 dias</span>
             </div>
 
             {/* Activity area chart — full width */}
@@ -902,34 +902,34 @@ export default function DashboardPage() {
                 {
                   icon: <TrendingUp size={11} color="var(--primary)" />,
                   value: activityThisWeek,
-                  label: 'captured this week',
-                  sub: 'notes + bookmarks',
+                  label: 'registrados nesta semana',
+                  sub: 'notas e favoritos',
                   valueColor: 'var(--primary)',
-                  tip: 'Notes updated and bookmarks saved in the last 7 days',
+                  tip: 'Notas atualizadas e favoritos salvos nos últimos 7 dias',
                 },
                 {
                   icon: null,
                   value: `${activityThisWeek >= activityLastWeek ? '↑' : '↓'} ${activityLastWeek}`,
-                  label: 'last week',
-                  sub: activityThisWeek >= activityLastWeek ? 'trending up ✓' : 'quieter week',
+                  label: 'semana anterior',
+                  sub: activityThisWeek >= activityLastWeek ? 'atividade em alta ✓' : 'semana mais tranquila',
                   valueColor: 'var(--foreground)',
-                  tip: 'Items captured the previous 7 days — for comparison',
+                  tip: 'Itens registrados nos 7 dias anteriores, para comparação',
                 },
                 {
                   icon: <Tag size={11} color="var(--muted-foreground)" />,
                   value: uniqueTopics,
-                  label: 'unique topics',
-                  sub: 'distinct tags used',
+                  label: 'temas distintos',
+                  sub: 'etiquetas diferentes',
                   valueColor: 'var(--foreground)',
-                  tip: 'How many unique tags exist across all your notes',
+                  tip: 'Total de etiquetas diferentes em todas as suas notas',
                 },
                 {
                   icon: <CheckCircle2 size={11} color={pctOrganized >= 70 ? '#10b981' : '#f59e0b'} />,
                   value: `${pctOrganized}%`,
-                  label: 'notes organized',
-                  sub: `${notes.length - untaggedNotes} of ${notes.length} tagged`,
+                  label: 'notas organizadas',
+                  sub: `${notes.length - untaggedNotes} de ${notes.length} com etiqueta`,
                   valueColor: pctOrganized >= 70 ? '#10b981' : pctOrganized >= 40 ? 'var(--foreground)' : '#f59e0b',
-                  tip: `${notes.length - untaggedNotes} notes have at least one tag — ${100 - pctOrganized}% still need tagging`,
+                  tip: `Notas com pelo menos uma etiqueta: ${notes.length - untaggedNotes}. Ainda sem etiqueta: ${100 - pctOrganized}%.`,
                 },
               ] as { icon: React.ReactNode; value: string | number; label: string; sub: string; valueColor: string; tip: string }[]).map(({ icon, value, label, sub, valueColor, tip }, i) => {
                 const tipKey = `stat-${i}`
@@ -991,10 +991,10 @@ export default function DashboardPage() {
               <div style={{ padding: '6px 18px', borderBottom: '1px solid var(--secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Activity size={11} color="#f59e0b" style={{ flexShrink: 0, opacity: 0.8 }} />
                 <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
-                  <span style={{ color: '#f59e0b', fontWeight: 600 }}>{unindexedCount} items</span> not yet searchable via AI
+                  <span style={{ color: '#f59e0b', fontWeight: 600 }}>{unindexedCount} itens</span> ainda não podem ser buscados com IA
                 </span>
                 <span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>
-                  Open AI Settings → Build search index
+                  Abrir configurações de IA → Criar índice de busca
                 </span>
               </div>
             )}
@@ -1010,7 +1010,7 @@ export default function DashboardPage() {
                   onMouseLeave={() => !isTouch && setActiveTip(null)}
                   style={{ padding: '8px 18px', borderBottom: '1px solid var(--secondary)', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', position: 'relative' }}
                 >
-                  <span style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600 }}>{emoji} {activityStreak}-day capture streak</span>
+                  <span style={{ fontSize: 12, color: 'var(--primary)', fontWeight: 600 }}>{emoji} {activityStreak}dias seguidos de registros</span>
                   <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>— {message}</span>
                   {activeTip === 'streak' && (
                     <div style={{
@@ -1030,7 +1030,7 @@ export default function DashboardPage() {
                       boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                       pointerEvents: 'none',
                     }}>
-                      You&apos;ve added or updated at least one note or bookmark every day for {activityStreak} consecutive days
+                      Você adicionou ou atualizou pelo menos uma nota ou favorito por {activityStreak} dias seguidos
                     </div>
                   )}
                 </div>
@@ -1043,16 +1043,16 @@ export default function DashboardPage() {
                 <div style={{ marginBottom: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                      Needs a tag
+                      Sem etiqueta
                     </span>
                     {(untaggedNotes + untaggedBmarks) > 0 && (
                       <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
-                        {untaggedNotes + untaggedBmarks} items waiting
+                        {untaggedNotes + untaggedBmarks} itens aguardando
                       </span>
                     )}
                   </div>
                   <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '3px 0 0' }}>
-                    Notes → opens editor to add tags · Bookmarks → opens bookmarks manager
+                    Notas → abre o editor para adicionar etiquetas · Favoritos → abre o gerenciador de favoritos
                   </p>
                   {aiConfigured && queueNotes.length > 0 && (
                     <button type="button" onClick={generateTagSuggestions} disabled={suggestingTags}
@@ -1065,7 +1065,7 @@ export default function DashboardPage() {
                         cursor: suggestingTags ? 'wait' : 'pointer', opacity: suggestingTags ? 0.6 : 1,
                         marginTop: 6,
                       }}>
-                      {suggestingTags ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> Getting suggestions…</> : <><Sparkles size={10} /> AI suggest tags</>}
+                      {suggestingTags ? <><Loader2 size={10} style={{ animation: 'spin 1s linear infinite' }} /> Buscando sugestões…</> : <><Sparkles size={10} /> Sugerir etiquetas com IA</>}
                     </button>
                   )}
                   {tagSuggestError && !suggestingTags && (
@@ -1083,13 +1083,13 @@ export default function DashboardPage() {
                         <FileText size={13} color="var(--muted-foreground)" style={{ flexShrink: 0, marginTop: 1, opacity: 0.55 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <p style={{ fontSize: 12, fontWeight: 500, color: n.title ? 'var(--foreground)' : 'var(--muted-foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontStyle: n.title ? 'normal' : 'italic' }}>
-                            {n.title || 'Untitled note'}
+                            {n.title || 'Nota sem título'}
                           </p>
                           <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '2px 0 0' }}>
-                            {NOTE_TYPE_LABEL[n.type] ?? n.type} · captured {formatRelative(n.created_at)} · no tags yet
+                            {NOTE_TYPE_LABEL[n.type] ?? n.type} · registrado {formatRelative(n.created_at)} · sem etiquetas
                           </p>
                         </div>
-                        <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.7, whiteSpace: 'nowrap', marginTop: 1 }}>Add tags →</span>
+                        <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.7, whiteSpace: 'nowrap', marginTop: 1 }}>Adicionar etiquetas →</span>
                       </Link>
                       {tagSuggestions[n.id] && !dismissedSugs.has(n.id) && (() => {
                         const sel = selectedTags[n.id] ?? new Set(tagSuggestions[n.id])
@@ -1124,15 +1124,15 @@ export default function DashboardPage() {
                                   border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)',
                                   opacity: sel.size === 0 ? 0.35 : 1,
                                 }}>
-                                Apply {sel.size > 0 ? `(${sel.size})` : ''}
+                                Aplicar {sel.size > 0 ? `(${sel.size})` : ''}
                               </button>
                               <button type="button" onClick={() => applyTagSuggestion(n.id, true)}
                                 style={{ fontSize: 10, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 5px' }}>
-                                Accept all
+                                Aceitar todas
                               </button>
                               <button type="button" onClick={() => dismissTagSuggestion(n.id)}
                                 style={{ fontSize: 10, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 5px' }}>
-                                ✕ Dismiss
+                                ✕ Dispensar
                               </button>
                             </div>
                           </div>
@@ -1152,13 +1152,13 @@ export default function DashboardPage() {
                           <Bookmark size={13} color="var(--muted-foreground)" style={{ flexShrink: 0, marginTop: 1, opacity: 0.55 }} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {b.title || b.hostname || 'Bookmark'}
+                              {b.title || b.hostname || 'Favorito'}
                             </p>
                             <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '2px 0 0' }}>
-                              {b.hostname} · saved {formatRelative(b.created_at)} · needs tags
+                              {b.hostname} · salvo {formatRelative(b.created_at)} · sem etiquetas
                             </p>
                           </div>
-                          <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.7, whiteSpace: 'nowrap', marginTop: 1 }}>Add tags →</span>
+                          <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.7, whiteSpace: 'nowrap', marginTop: 1 }}>Adicionar etiquetas →</span>
                         </Link>
                         {tagSuggestions[b.id] && !dismissedSugs.has(b.id) && (
                           <div style={{ padding: '2px 8px 8px 30px' }}>
@@ -1185,15 +1185,15 @@ export default function DashboardPage() {
                               <button type="button" onClick={() => applyTagSuggestion(b.id)}
                                 disabled={bmSel.size === 0}
                                 style={{ fontSize: 10, fontWeight: 600, color: 'var(--primary)', cursor: bmSel.size === 0 ? 'default' : 'pointer', padding: '3px 9px', borderRadius: 5, background: 'none', border: '1px solid color-mix(in srgb, var(--primary) 30%, transparent)', opacity: bmSel.size === 0 ? 0.35 : 1 }}>
-                                Apply {bmSel.size > 0 ? `(${bmSel.size})` : ''}
+                                Aplicar {bmSel.size > 0 ? `(${bmSel.size})` : ''}
                               </button>
                               <button type="button" onClick={() => applyTagSuggestion(b.id, true)}
                                 style={{ fontSize: 10, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 5px' }}>
-                                Accept all
+                                Aceitar todas
                               </button>
                               <button type="button" onClick={() => dismissTagSuggestion(b.id)}
                                 style={{ fontSize: 10, color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 5px' }}>
-                                ✕ Dismiss
+                                ✕ Dispensar
                               </button>
                             </div>
                           </div>
@@ -1206,12 +1206,12 @@ export default function DashboardPage() {
                   <div style={{ display: 'flex', gap: 12, marginTop: 6, paddingLeft: 8 }}>
                     {untaggedNotes > queueNotes.length && (
                       <Link href="/notes" style={{ fontSize: 11, color: 'var(--primary)', textDecoration: 'none', opacity: 0.75 }}>
-                        +{untaggedNotes - queueNotes.length} more notes →
+                        +{untaggedNotes - queueNotes.length} mais notas →
                       </Link>
                     )}
                     {untaggedBmarks > queueBmarks.length && (
                       <Link href="/bookmarks" style={{ fontSize: 11, color: 'var(--muted-foreground)', textDecoration: 'none' }}>
-                        +{untaggedBmarks - queueBmarks.length} bookmarks →
+                        +{untaggedBmarks - queueBmarks.length} favoritos →
                       </Link>
                     )}
                   </div>
@@ -1219,7 +1219,7 @@ export default function DashboardPage() {
                 {(staleNotes > 0 || staleBookmarks > 0 || emptyNotes > 0) && (
                   <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--secondary)', display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em', padding: '0 8px 4px' }}>
-                      Worth a cleanup
+                      Itens para revisar
                     </span>
                     {staleNotes > 0 && (
                       <Link href="/notes"
@@ -1229,7 +1229,7 @@ export default function DashboardPage() {
                       >
                         <AlertCircle size={12} color="#f59e0b" style={{ flexShrink: 0 }} />
                         <span style={{ fontSize: 12, color: 'var(--muted-foreground)', flex: 1 }}>
-                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{staleNotes}</span> notes untouched 30+ days
+                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{staleNotes}</span> notas sem edição há mais de 30 dias
                         </span>
                         <ArrowRight size={10} color="var(--muted-foreground)" style={{ flexShrink: 0, opacity: 0.4 }} />
                       </Link>
@@ -1242,7 +1242,7 @@ export default function DashboardPage() {
                       >
                         <AlertCircle size={12} color="#f59e0b" style={{ flexShrink: 0 }} />
                         <span style={{ fontSize: 12, color: 'var(--muted-foreground)', flex: 1 }}>
-                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{staleBookmarks}</span> bookmarks saved 90+ days ago — still relevant?
+                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{staleBookmarks}</span> favoritos salvos há mais de 90 dias: ainda são úteis?
                         </span>
                         <ArrowRight size={10} color="var(--muted-foreground)" style={{ flexShrink: 0, opacity: 0.4 }} />
                       </Link>
@@ -1255,7 +1255,7 @@ export default function DashboardPage() {
                       >
                         <AlertCircle size={12} color="var(--muted-foreground)" style={{ flexShrink: 0, opacity: 0.55 }} />
                         <span style={{ fontSize: 12, color: 'var(--muted-foreground)', flex: 1 }}>
-                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{emptyNotes}</span> empty notes — fill them in or delete
+                          <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{emptyNotes}</span> notas vazias: preencha ou exclua
                         </span>
                         <ArrowRight size={10} color="var(--muted-foreground)" style={{ flexShrink: 0, opacity: 0.4 }} />
                       </Link>
@@ -1267,8 +1267,8 @@ export default function DashboardPage() {
               <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <CheckCircle2 size={15} color="#10b981" />
                 <div>
-                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--foreground)', margin: 0 }}>Knowledge base fully organized</p>
-                  <p style={{ fontSize: 11, color: 'var(--muted-foreground)', margin: '2px 0 0' }}>Every note and bookmark is tagged — great discipline!</p>
+                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--foreground)', margin: 0 }}>Base de conhecimento organizada</p>
+                  <p style={{ fontSize: 11, color: 'var(--muted-foreground)', margin: '2px 0 0' }}>Todas as notas e favoritos têm etiquetas.</p>
                 </div>
               </div>
             )}
@@ -1282,7 +1282,7 @@ export default function DashboardPage() {
             {/* position:relative on the header so the tooltip is inset relative to the full card width */}
             <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--secondary)', display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
               <Zap size={14} color="var(--primary)" />
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Connections to explore</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Conexões para explorar</span>
               {/* Info icon — hover on desktop, tap to toggle on mobile */}
               <div
                 style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
@@ -1310,14 +1310,14 @@ export default function DashboardPage() {
                   pointerEvents: 'none',
                   lineHeight: 1.55,
                 }}>
-                  Finds notes, tasks, and bookmarks that share topics with your most recently edited note — using AI semantic similarity, not just keyword matching. Helps you rediscover related thinking you might have forgotten.
+                  Encontra notas, tarefas e favoritos com temas em comum com a última nota editada. A IA compara o sentido do conteúdo, não só as palavras-chave.
                 </div>
               )}
-              <span style={{ fontSize: 11, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>based on your recent notes</span>
+              <span style={{ fontSize: 11, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>com base nas suas notas recentes</span>
             </div>
             <div style={{ padding: '12px 18px' }}>
               <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: '0 0 10px' }}>
-                Your note <strong style={{ color: 'var(--foreground)' }}>&ldquo;{connections.source.title}&rdquo;</strong> shares topics with:
+                Sua nota <strong style={{ color: 'var(--foreground)' }}>&ldquo;{connections.source.title}&rdquo;</strong> tem temas em comum com:
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {connections.connections.map(c => (
@@ -1329,7 +1329,7 @@ export default function DashboardPage() {
                       >
                         <Bookmark size={12} color="var(--muted-foreground)" style={{ flexShrink: 0, opacity: 0.55 }} />
                         <span style={{ fontSize: 12, color: 'var(--foreground)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
-                        <span style={{ fontSize: 10, color: 'var(--muted-foreground)', flexShrink: 0 }}>bookmark ↗</span>
+                        <span style={{ fontSize: 10, color: 'var(--muted-foreground)', flexShrink: 0 }}>favorito ↗</span>
                       </a>
                     : <Link key={c.id} href={c.href}
                         style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', borderRadius: 7, textDecoration: 'none', transition: 'background 0.1s' }}
@@ -1338,12 +1338,12 @@ export default function DashboardPage() {
                       >
                         <FileText size={12} color="var(--primary)" style={{ flexShrink: 0, opacity: 0.7 }} />
                         <span style={{ fontSize: 12, color: 'var(--foreground)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
-                        <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.6 }}>note →</span>
+                        <span style={{ fontSize: 10, color: 'var(--primary)', flexShrink: 0, opacity: 0.6 }}>nota →</span>
                       </Link>
                 ))}
               </div>
               <p style={{ fontSize: 11, color: 'var(--muted-foreground)', margin: '10px 0 0' }}>
-                Shared keywords: {connections.keywords.map(k => <code key={k} style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, backgroundColor: 'var(--secondary)', marginRight: 4 }}>{k}</code>)}
+                Palavras-chave em comum: {connections.keywords.map(k => <code key={k} style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, backgroundColor: 'var(--secondary)', marginRight: 4 }}>{k}</code>)}
               </p>
             </div>
           </div>
@@ -1352,15 +1352,15 @@ export default function DashboardPage() {
         {/* ── Quick actions ── */}
         <div>
           <p style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Zap size={11} color="var(--muted-foreground)" /> Quick actions
+            <Zap size={11} color="var(--muted-foreground)" /> Ações rápidas
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {[
-              { href: '/notes/new', icon: <FileText    size={13} />, label: 'New note',     color: 'var(--primary)' },
-              { href: '/people',    icon: <Users        size={13} />, label: 'Add person',   color: '#10b981' },
-              { href: '/tasks',     icon: <CheckSquare  size={13} />, label: 'New task',     color: 'var(--primary)' },
-              { href: '/bookmarks', icon: <Bookmark     size={13} />, label: 'Save bookmark',color: '#f59e0b' },
-              { href: '/graph',     icon: <Activity     size={13} />, label: 'View graph',   color: '#22d3ee' },
+              { href: '/notes/new', icon: <FileText    size={13} />, label: 'Nova nota',     color: 'var(--primary)' },
+              { href: '/people',    icon: <Users        size={13} />, label: 'Adicionar pessoa',   color: '#10b981' },
+              { href: '/tasks',     icon: <CheckSquare  size={13} />, label: 'Nova tarefa',     color: 'var(--primary)' },
+              { href: '/bookmarks', icon: <Bookmark     size={13} />, label: 'Salvar favorito',color: '#f59e0b' },
+              { href: '/graph',     icon: <Activity     size={13} />, label: 'Ver grafo',   color: '#22d3ee' },
             ].map(({ href, icon, label, color }) => (
               <Link key={href} href={href} style={{
                 display: 'flex', alignItems: 'center', gap: 7,
@@ -1407,7 +1407,7 @@ function Panel({ title, subtitle, icon, href, action, actionHref, children }: {
             onMouseEnter={e => (e.currentTarget.style.color = 'var(--primary)')}
             onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
           >
-            All <ArrowRight size={10} />
+            Todas <ArrowRight size={10} />
           </Link>
         </div>
       </div>
@@ -1496,8 +1496,8 @@ function ActivityChart({ data }: { data: number[] }) {
         <circle cx={last.x} cy={last.y} r="6.5" fill="var(--primary)" opacity="0.15" />
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-        <span style={{ fontSize: 9, color: 'var(--muted-foreground)' }}>14 days ago</span>
-        <span style={{ fontSize: 9, color: 'var(--primary)', opacity: 0.75, fontWeight: 600 }}>Today</span>
+        <span style={{ fontSize: 9, color: 'var(--muted-foreground)' }}>Há 14 dias</span>
+        <span style={{ fontSize: 9, color: 'var(--primary)', opacity: 0.75, fontWeight: 600 }}>Hoje</span>
       </div>
     </div>
   )
@@ -1515,9 +1515,9 @@ function TaskDonut({ todo, inProgress, done, overdue }: {
 
   // Segments drawn clockwise from 12 o'clock: done → in-progress → todo
   const segments = [
-    { label: 'Done',        value: done,       color: '#10b981' },
-    { label: 'In progress', value: inProgress, color: 'var(--primary)' },
-    { label: 'To do',       value: todo,       color: 'var(--border)' },
+    { label: 'Concluído',        value: done,       color: '#10b981' },
+    { label: 'Em andamento', value: inProgress, color: 'var(--primary)' },
+    { label: 'A fazer',       value: todo,       color: 'var(--border)' },
   ]
 
   let cumPct = 0
@@ -1556,7 +1556,7 @@ function TaskDonut({ todo, inProgress, done, overdue }: {
         {/* Center label */}
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
           <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--foreground)', lineHeight: 1 }}>{pctDone}%</span>
-          <span style={{ fontSize: 9, color: 'var(--muted-foreground)', marginTop: 2, letterSpacing: '0.04em' }}>done</span>
+          <span style={{ fontSize: 9, color: 'var(--muted-foreground)', marginTop: 2, letterSpacing: '0.04em' }}>concluídas</span>
         </div>
       </div>
 
@@ -1572,7 +1572,7 @@ function TaskDonut({ todo, inProgress, done, overdue }: {
         {overdue > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
             <AlertCircle size={11} color="#ef4444" />
-            <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 500 }}>{overdue} overdue</span>
+            <span style={{ fontSize: 11, color: '#ef4444', fontWeight: 500 }}>{overdue} em atraso</span>
           </div>
         )}
       </div>

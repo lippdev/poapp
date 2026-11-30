@@ -152,7 +152,7 @@ export function DictationBar({ listening, interim, error, debug, lang, onLang, e
   const onTop = bottom !== null && typeof window !== 'undefined' && bottom > (window.visualViewport?.height ?? window.innerHeight) / 2
 
   return (
-    <div ref={barRef} role="region" aria-label="Dictation" style={{
+    <div ref={barRef} role="region" aria-label="Ditado" style={{
       position: 'fixed', left: '50%', transform: 'translateX(-50%)', zIndex: 150,
       bottom: bottom === null ? 'calc(var(--bottom-nav-h, 0px) + 8px + env(safe-area-inset-bottom))' : bottom,
       width: 'min(520px, calc(100% - 16px))', padding: '6px 8px', borderRadius: 12,
@@ -163,60 +163,60 @@ export function DictationBar({ listening, interim, error, debug, lang, onLang, e
         <>
           <p style={{ margin: 0, fontSize: 12, color: 'var(--foreground)', lineHeight: 1.5 }}>
             {engine === 'accurate'
-              ? <>High accuracy sends your voice to {accurateService ?? 'your speech service'} to be turned into text, using your own key. dotstell never receives the audio. Nothing is recorded unless you press start.</>
-              : <>Dictation uses your browser&apos;s speech service. In Chrome and Edge your voice is sent to Google or Microsoft to be turned into text; dotstell never receives the audio. Nothing is recorded unless you press start.</>}
+              ? <>O modo de alta precisão envia sua voz para {accurateService ?? 'seu serviço de transcrição'} para transcrever o áudio usando sua chave. O Synapse não recebe o áudio. A gravação só começa quando você pressiona Iniciar.</>
+              : <>O ditado usa o serviço de voz do navegador. No Chrome e no Edge, o áudio é enviado ao Google ou à Microsoft para transcrição. O Synapse não recebe o áudio. A gravação só começa quando você pressiona Iniciar.</>}
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={onDismiss} style={ghostBtn}>Not now</button>
-            <button type="button" onClick={accept} style={primaryBtn}><Mic size={13} /> Continue</button>
+            <button type="button" onClick={onDismiss} style={ghostBtn}>Agora não</button>
+            <button type="button" onClick={accept} style={primaryBtn}><Mic size={13} /> Continuar</button>
           </div>
         </>
       ) : (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
-              type="button" aria-label="Drag to move the dictation bar, or use the up and down arrow keys"
+              type="button" aria-label="Arraste a barra de ditado ou use as setas para cima e para baixo"
               onPointerDown={onGripDown} onPointerMove={onGripMove} onPointerUp={onGripUp} onPointerCancel={onGripUp} onKeyDown={onGripKey}
               style={{ ...iconBtn, cursor: 'grab', touchAction: 'none' }}
             ><GripHorizontal size={16} /></button>
             <span aria-hidden className={listening ? 'animate-pulse' : undefined} style={{ width: 10, height: 10, borderRadius: 99, flexShrink: 0, backgroundColor: listening ? '#ef4444' : 'var(--muted-foreground)' }} />
             <span role="status" aria-live="polite" style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {listening ? (tail(interim, 44) || 'Listening… speak now') : 'Dictation is off'}
+              {listening ? (tail(interim, 44) || 'Listening… speak now') : 'Ditado desativado'}
             </span>
             {listening
-              ? <button type="button" onClick={onStop} aria-label="Stop dictation" style={{ ...primaryBtn, backgroundColor: '#dc2626' }}><Square size={12} /> Stop</button>
-              : <button type="button" onClick={onStart} aria-label="Start dictation" style={primaryBtn}><Mic size={13} /> Start</button>}
-            <button type="button" onClick={flip} aria-label={onTop ? 'Move the dictation bar to the bottom' : 'Move the dictation bar to the top'} style={iconBtn}>
+              ? <button type="button" onClick={onStop} aria-label="Parar ditado" style={{ ...primaryBtn, backgroundColor: '#dc2626' }}><Square size={12} /> Parar</button>
+              : <button type="button" onClick={onStart} aria-label="Iniciar ditado" style={primaryBtn}><Mic size={13} /> Start</button>}
+            <button type="button" onClick={flip} aria-label={onTop ? 'Mover a barra de ditado para baixo' : 'Mover a barra de ditado para cima'} style={iconBtn}>
               {onTop ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
             </button>
-            <button type="button" onClick={() => setOptions(o => !o)} aria-expanded={options} aria-label="Dictation options" style={{ ...iconBtn, color: options ? 'var(--primary)' : 'var(--muted-foreground)' }}><Settings2 size={15} /></button>
-            <button type="button" onClick={onDismiss} aria-label="Close dictation" style={iconBtn}><X size={15} /></button>
+            <button type="button" onClick={() => setOptions(o => !o)} aria-expanded={options} aria-label="Opções de ditado" style={{ ...iconBtn, color: options ? 'var(--primary)' : 'var(--muted-foreground)' }}><Settings2 size={15} /></button>
+            <button type="button" onClick={onDismiss} aria-label="Fechar ditado" style={iconBtn}><X size={15} /></button>
           </div>
           {options && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 4 }}>
-              <div role="radiogroup" aria-label="Speech engine" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <div role="radiogroup" aria-label="Serviço de reconhecimento" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {browserAvailable && (
-                  <button type="button" role="radio" aria-checked={engine === 'browser'} onClick={() => onEngine('browser')} style={engine === 'browser' ? chipOn : chipOff}>Fast (browser)</button>
+                  <button type="button" role="radio" aria-checked={engine === 'browser'} onClick={() => onEngine('browser')} style={engine === 'browser' ? chipOn : chipOff}>Rápido (navegador)</button>
                 )}
-                <button type="button" role="radio" aria-checked={engine === 'accurate'} onClick={() => onEngine('accurate')} style={engine === 'accurate' ? chipOn : chipOff}>High accuracy</button>
+                <button type="button" role="radio" aria-checked={engine === 'accurate'} onClick={() => onEngine('accurate')} style={engine === 'accurate' ? chipOn : chipOff}>Alta precisão</button>
               </div>
               <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.4 }}>
                 {engine === 'accurate'
                   ? accurateService
-                    ? `Text appears a moment after each pause, with punctuation and capitals. Audio goes to ${accurateService} with your key.`
-                    : 'Needs a speech key: add an OpenAI, Groq or Gemini key in AI settings, or in the Meeting assistant recording box.'
-                  : 'Words appear as you speak. Your browser decides the accuracy.'}
+                    ? `O texto aparece após cada pausa, com pontuação e maiúsculas. O áudio é enviado a ${accurateService} usando sua chave.`
+                    : 'Adicione uma chave da OpenAI, Groq ou Gemini nas configurações de IA ou na área de gravação do assistente de reunião.'
+                  : 'O texto aparece enquanto você fala. A precisão depende do navegador.'}
               </p>
               {engine === 'browser' && lang.toLowerCase().startsWith('en') && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--foreground)' }}>
                   <input type="checkbox" checked={spokenPunctuation} onChange={e => onSpokenPunctuation(e.target.checked)} />
-                  Spoken punctuation
-                  <span style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>say &ldquo;comma&rdquo;, &ldquo;question mark&rdquo;, &ldquo;new line&rdquo;</span>
+                  Pontuação por voz
+                  <span style={{ color: 'var(--muted-foreground)', fontSize: 11 }}>em inglês: &ldquo;comma&rdquo;, &ldquo;question mark&rdquo; ou &ldquo;new line&rdquo;</span>
                 </label>
               )}
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--muted-foreground)' }}>
-                Language
-                <select value={lang} onChange={e => onLang(e.target.value)} aria-label="Dictation language" style={{ fontSize: 12, padding: '4px 6px', borderRadius: 6, border: '1px solid var(--border)', backgroundColor: 'var(--muted)', color: 'var(--foreground)', maxWidth: 200 }}>
+                Idioma do ditado
+                <select value={lang} onChange={e => onLang(e.target.value)} aria-label="Idioma do ditado" style={{ fontSize: 12, padding: '4px 6px', borderRadius: 6, border: '1px solid var(--border)', backgroundColor: 'var(--muted)', color: 'var(--foreground)', maxWidth: 200 }}>
                   {DICTATION_LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
                 </select>
               </label>
@@ -224,10 +224,10 @@ export function DictationBar({ listening, interim, error, debug, lang, onLang, e
           )}
           {error && <p role="alert" style={{ margin: 0, fontSize: 12, color: '#f87171' }}>{error}</p>}
           {debug && debug.length > 0 && (
-            <button type="button" onClick={() => navigator.clipboard?.writeText(debug.join('\n'))} style={{ ...ghostBtn, alignSelf: 'flex-start', fontSize: 11, padding: '3px 8px' }}>Copy debug log</button>
+            <button type="button" onClick={() => navigator.clipboard?.writeText(debug.join('\n'))} style={{ ...ghostBtn, alignSelf: 'flex-start', fontSize: 11, padding: '3px 8px' }}>Copiar log de diagnóstico</button>
           )}
           {debug && debug.length > 0 && (
-            <pre aria-label="Dictation events" style={{ margin: 0, maxHeight: 120, overflow: 'auto', fontSize: 10, lineHeight: 1.4, whiteSpace: 'pre-wrap', color: 'var(--muted-foreground)' }}>{debug.join('\n')}</pre>
+            <pre aria-label="Eventos do ditado" style={{ margin: 0, maxHeight: 120, overflow: 'auto', fontSize: 10, lineHeight: 1.4, whiteSpace: 'pre-wrap', color: 'var(--muted-foreground)' }}>{debug.join('\n')}</pre>
           )}
         </>
       )}

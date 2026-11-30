@@ -29,8 +29,8 @@ export default async function WorkspaceSectionPage({ params, searchParams }: Wor
       </header>
       <Card className="synapse-unavailable">
         <span className="synapse-tile-icon"><Icon size={19} aria-hidden="true" /></span>
-        <h2>Not available in Synapse yet</h2>
-        <p>This page isn’t connected to workspace data.</p>
+        <h2>Ainda não disponível no Synapse</h2>
+        <p>Esta página ainda não está conectada aos dados do espaço de trabalho.</p>
         {page.legacy && (
           <Link href={page.legacy.href} prefetch={false} className="synapse-inline-action">
             {page.legacy.label} <ArrowUpRight size={15} aria-hidden="true" />

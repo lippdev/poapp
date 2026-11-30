@@ -17,28 +17,28 @@ describe('Synapse navigation', () => {
       section.label,
       section.items.map(page => [page.label, page.href]),
     ])).toEqual([
-      ['Workspace', [
-        ['Overview', '/workspace'], ['Inbox', '/workspace/inbox'], ['Search', '/workspace/search'],
+      ['Espaço de trabalho', [
+        ['Visão geral', '/workspace'], ['Caixa de entrada', '/workspace/inbox'], ['Buscar', '/workspace/search'],
       ]],
-      ['Product Management', [
-        ['Products', '/workspace/products'], ['Discovery', '/workspace/discovery'], ['Backlog', '/workspace/backlog'],
-        ['Feedbacks', '/workspace/feedbacks'], ['Decisions', '/workspace/decisions'],
+      ['Gestão de produtos', [
+        ['Produtos', '/workspace/products'], ['Descoberta', '/workspace/discovery'], ['Backlog', '/workspace/backlog'],
+        ['Feedback', '/workspace/feedbacks'], ['Decisões', '/workspace/decisions'],
       ]],
-      ['Knowledge', [
-        ['Meetings', '/workspace/meetings'], ['Memory', '/workspace/memory'], ['Knowledge Graph', '/workspace/graph'],
+      ['Conhecimento', [
+        ['Reuniões', '/workspace/meetings'], ['Memória', '/workspace/memory'], ['Grafo de conhecimento', '/workspace/graph'],
       ]],
-      ['Automation', [
-        ['Agents', '/workspace/agents'], ['Activity', '/workspace/activity'],
+      ['Automação', [
+        ['Agentes', '/workspace/agents'], ['Atividade', '/workspace/activity'],
       ]],
-      ['Settings', [
-        ['Integrations', '/workspace/integrations'], ['AI Providers', '/workspace/ai-providers'], ['Workspace', '/workspace/workspace'],
+      ['Configurações', [
+        ['Integrações', '/workspace/integrations'], ['Provedores de IA', '/workspace/ai-providers'], ['Espaço de trabalho', '/workspace/workspace'],
       ]],
     ])
   })
 
   it('resolves only registered slugs for the fallback page', () => {
-    expect(getWorkspacePage('graph')?.label).toBe('Knowledge Graph')
-    expect(getWorkspacePage('workspace')?.label).toBe('Workspace')
+    expect(getWorkspacePage('graph')?.label).toBe('Grafo de conhecimento')
+    expect(getWorkspacePage('workspace')?.label).toBe('Espaço de trabalho')
     expect(getWorkspacePage('overview')).toBeUndefined()
     expect(getWorkspacePage('products/details')).toBeUndefined()
     expect(getWorkspacePage('missing')).toBeUndefined()
@@ -48,8 +48,8 @@ describe('Synapse navigation', () => {
     expect(workspacePageIsActive('/workspace/', WORKSPACE_HOME)).toBe(true)
     expect(workspacePageIsActive('/workspace/products/abc', WORKSPACE_HOME)).toBe(false)
     expect(getWorkspaceLocation('/workspace/products/abc')).toMatchObject({
-      section: { label: 'Product Management' },
-      page: { label: 'Products' },
+      section: { label: 'Gestão de produtos' },
+      page: { label: 'Produtos' },
     })
     expect(getWorkspaceLocation('/workspace/products-old')).toBeUndefined()
     expect(getWorkspaceLocation('/workspace-other')).toBeUndefined()
@@ -57,9 +57,9 @@ describe('Synapse navigation', () => {
   })
 
   it('takes mobile shortcuts and command results from the same registry', () => {
-    expect(WORKSPACE_BOTTOM_NAV.map(page => page.label)).toEqual(['Overview', 'Inbox', 'Search'])
-    expect(searchWorkspacePages('  KNOWLEDGE   graph ').map(page => page.href)).toEqual(['/workspace/graph'])
-    expect(searchWorkspacePages('settings').map(page => page.label)).toEqual(['Integrations', 'AI Providers', 'Workspace'])
+    expect(WORKSPACE_BOTTOM_NAV.map(page => page.label)).toEqual(['Visão geral', 'Caixa de entrada', 'Buscar'])
+    expect(searchWorkspacePages('  CONHECIMENTO   grafo ').map(page => page.href)).toEqual(['/workspace/graph'])
+    expect(searchWorkspacePages('configuracoes').map(page => page.label)).toEqual(['Integrações', 'Provedores de IA', 'Espaço de trabalho'])
     expect(searchWorkspacePages('')).toHaveLength(16)
     expect(searchWorkspacePages('<script>')).toEqual([])
   })

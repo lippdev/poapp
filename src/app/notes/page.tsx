@@ -37,28 +37,28 @@ interface CtxMenu {
 }
 
 const TYPE_FILTERS: { value: NoteType | 'all'; label: string }[] = [
-  { value: 'all',       label: 'All' },
-  { value: 'markdown',  label: 'Rich text' },
-  { value: 'plain',     label: 'Plain' },
-  { value: 'checklist', label: 'Checklist' },
+  { value: 'all',       label: 'Todas' },
+  { value: 'markdown',  label: 'Texto formatado' },
+  { value: 'plain',     label: 'Texto simples' },
+  { value: 'checklist', label: 'Lista de verificação' },
 ]
 
 const SORT_OPTIONS: { value: SortMode; label: string }[] = [
-  { value: 'updated', label: 'Last edited' },
-  { value: 'created', label: 'Date created' },
-  { value: 'title',   label: 'Title A–Z' },
-  { value: 'manual',  label: 'Manual order' },
+  { value: 'updated', label: 'Última edição' },
+  { value: 'created', label: 'Data de criação' },
+  { value: 'title',   label: 'Título de A a Z' },
+  { value: 'manual',  label: 'Ordem manual' },
 ]
 
 const NOTE_COLORS = [
-  { label: 'Red',    value: '#ef4444' },
-  { label: 'Orange', value: '#f97316' },
-  { label: 'Yellow', value: '#eab308' },
-  { label: 'Green',  value: '#22c55e' },
-  { label: 'Teal',   value: '#14b8a6' },
-  { label: 'Blue',   value: '#3b82f6' },
-  { label: 'Purple', value: '#8b5cf6' },
-  { label: 'Pink',   value: '#ec4899' },
+  { label: 'Vermelho',    value: '#ef4444' },
+  { label: 'Laranja', value: '#f97316' },
+  { label: 'Amarelo', value: '#eab308' },
+  { label: 'Verde',  value: '#22c55e' },
+  { label: 'Verde-azulado',   value: '#14b8a6' },
+  { label: 'Azul',   value: '#3b82f6' },
+  { label: 'Roxo', value: '#8b5cf6' },
+  { label: 'Rosa',   value: '#ec4899' },
 ]
 
 function getLS(key: string, fallback: string, allowed: readonly string[]): string {
@@ -173,7 +173,7 @@ export default function NotesPage() {
     if (sortMode === 'manual') params.set('sort', 'manual')
     params.set('root_only', 'true')
     fetch(`/api/notes?${params}`).then(res => {
-      if (!res.ok) throw new Error('Failed to load notes')
+      if (!res.ok) throw new Error('Não foi possível carregar as notas')
       return res.json()
     }).then(async data => {
       const fetchedNotes: Note[] = Array.isArray(data) ? data : []
@@ -194,7 +194,7 @@ export default function NotesPage() {
       typeMaps.forEach(({ id, types }) => { map[id] = types })
       setNoteLinkedTypes(map)
     }).catch(() => {
-      toast.error('Failed to load notes')
+      toast.error('Não foi possível carregar as notas')
       setLoading(false)
     })
   }, [typeFilter, search, sortMode])
@@ -210,14 +210,14 @@ export default function NotesPage() {
   function deleteNote(id: string) {
     const note = notes.find(n => n.id === id)
     openConfirm({
-      title: 'Move to trash?',
-      body: `"${note?.title || 'Untitled'}" will be moved to trash. You can restore it within 30 days.`,
-      confirmLabel: 'Move to trash',
+      title: 'Mover para a lixeira?',
+      body: `“${note?.title || 'Sem título'}” será movida para a lixeira. Você pode restaurá-la em até 30 dias.`,
+      confirmLabel: 'Mover para a lixeira',
       onConfirm: async () => {
         const res = await fetch(`/api/notes/${id}`, { method: 'DELETE' })
         if (res.ok) {
           setNotes(prev => prev.filter(n => n.id !== id))
-          toast.success('Moved to trash')
+          toast.success('Movida para a lixeira')
           window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
         }
       },
@@ -237,45 +237,45 @@ export default function NotesPage() {
     const res = await fetch(`/api/notes/${id}/restore`, { method: 'POST' })
     if (res.ok) {
       setTrashNotes(prev => prev.filter(n => n.id !== id))
-      toast.success('Note restored')
+      toast.success('Nota restaurada')
       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
     }
   }
 
   async function permanentDeleteNote(id: string, title: string) {
     openConfirm({
-      title: 'Delete forever?',
-      body: `"${title || 'Untitled'}" will be permanently deleted and cannot be recovered.`,
-      confirmLabel: 'Delete forever',
+      title: 'Excluir definitivamente?',
+      body: `“${title || 'Sem título'}” será excluída definitivamente e não poderá ser recuperada.`,
+      confirmLabel: 'Excluir definitivamente',
       onConfirm: async () => {
         const res = await fetch(`/api/notes/${id}/permanent`, { method: 'DELETE' })
-        if (res.ok) { setTrashNotes(prev => prev.filter(n => n.id !== id)); toast.success('Permanently deleted') }
+        if (res.ok) { setTrashNotes(prev => prev.filter(n => n.id !== id)); toast.success('Excluída definitivamente') }
       },
     })
   }
 
   function confirmEmptyTrash() {
     openConfirm({
-      title: 'Empty trash?',
-      body: `All ${trashNotes.length} note${trashNotes.length === 1 ? '' : 's'} in trash will be permanently deleted. This cannot be undone.`,
-      confirmLabel: 'Empty trash',
+      title: 'Esvaziar a lixeira?',
+      body: `${trashNotes.length === 1 ? 'A nota será excluída' : `As ${trashNotes.length} notas serão excluídas`} definitivamente. Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Esvaziar lixeira',
       onConfirm: async () => {
         const res = await fetch('/api/notes/trash', { method: 'DELETE' })
-        if (res.ok) { setTrashNotes([]); toast.success('Trash emptied') }
+        if (res.ok) { setTrashNotes([]); toast.success('Lixeira esvaziada') }
       },
     })
   }
 
   function deletedAgo(days: number) {
-    if (days === 0) return 'Today'
-    if (days === 1) return '1 day ago'
-    return `${days} days ago`
+    if (days === 0) return 'Hoje'
+    if (days === 1) return 'Ontem'
+    return `Há ${days} dias`
   }
 
   function togglePin(note: Note) {
     const pinned = !note.pinned
     setNotes(prev => prev.map(n => n.id === note.id ? { ...n, pinned } : n))
-    toast.success(pinned ? 'Note pinned' : 'Note unpinned')
+    toast.success(pinned ? 'Nota fixada' : 'Nota desafixada')
     fetch(`/api/notes/${note.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -293,7 +293,7 @@ export default function NotesPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title:           (note.title || 'Untitled') + ' (copy)',
+        title:           (note.title || 'Sem título') + ' (copy)',
         content:         note.content,
         type:            note.type,
         tags:            note.tags,
@@ -304,7 +304,7 @@ export default function NotesPage() {
     if (res.ok) {
       const created = await res.json()
       setNotes(prev => [created, ...prev])
-      toast.success('Note duplicated')
+      toast.success('Nota duplicada')
       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
     }
   }
@@ -314,7 +314,7 @@ export default function NotesPage() {
     const cleanTags = (note.tags ?? []).filter(t => !t.startsWith(NOTEBOOK_TAG_PREFIX))
     const newTags   = notebookName ? [...cleanTags, notebookTag(notebookName)] : cleanTags
     setNotes(prev => prev.map(n => n.id === note.id ? { ...n, tags: newTags } : n))
-    toast.success(notebookName ? `Moved to "${notebookName}"` : 'Removed from notebook')
+    toast.success(notebookName ? `Moved to "${notebookName}"` : 'Removida do caderno')
     fetch(`/api/notes/${note.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -369,7 +369,7 @@ export default function NotesPage() {
     )
     if (results.some(r => !r.ok)) {
       setNotes(original)
-      toast.error('Failed to save order')
+      toast.error('Não foi possível salvar a ordem')
     } else {
       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
     }
@@ -384,7 +384,7 @@ export default function NotesPage() {
       return [...pinned, ...unpinned]
     }
     const arr = [...notes]
-    if (sortMode === 'title')   arr.sort((a, b) => (a.title || 'Untitled').localeCompare(b.title || 'Untitled'))
+    if (sortMode === 'title')   arr.sort((a, b) => (a.title || 'Sem título').localeCompare(b.title || 'Sem título', 'pt-BR'))
     else if (sortMode === 'created') arr.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     else arr.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
     // Pinned always at top for non-manual modes too
@@ -393,7 +393,7 @@ export default function NotesPage() {
 
   type NoteGroup = { key: string; label: string; notes: Note[] }
   const groups: NoteGroup[] = (() => {
-    if (groupMode === 'none') return [{ key: '__all', label: 'All', notes: sorted }]
+    if (groupMode === 'none') return [{ key: '__all', label: 'Todas', notes: sorted }]
     const tagMap = new Map<string, Note[]>()
     const untagged: Note[] = []
     for (const note of sorted) {
@@ -407,11 +407,11 @@ export default function NotesPage() {
     const result: NoteGroup[] = Array.from(tagMap.entries())
       .sort((a, b) => b[1].length - a[1].length)
       .map(([tag, notes]) => ({ key: tag, label: tag, notes }))
-    if (untagged.length > 0) result.push({ key: '__untagged', label: 'Untagged', notes: untagged })
+    if (untagged.length > 0) result.push({ key: '__untagged', label: 'Sem etiqueta', notes: untagged })
     return result
   })()
 
-  const sortLabel  = SORT_OPTIONS.find(s => s.value === sortMode)?.label ?? 'Sort'
+  const sortLabel  = SORT_OPTIONS.find(s => s.value === sortMode)?.label ?? 'Ordenar'
   const dndEnabled = sortMode === 'manual' && groupMode === 'none'
   const activeNote = activeId ? notes.find(n => n.id === activeId) : null
 
@@ -464,12 +464,12 @@ export default function NotesPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>
-              {showTrash ? 'Trash' : 'All Notes'}
+              {showTrash ? 'Lixeira' : 'Todas as notas'}
             </h1>
             <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: '2px 0 0' }}>
               {showTrash
-                ? `${trashNotes.length} ${trashNotes.length === 1 ? 'note' : 'notes'} · auto-delete after 30 days`
-                : `${sorted.length} ${sorted.length === 1 ? 'note' : 'notes'}${sorted.some(n => n.pinned) ? ` · ${sorted.filter(n => n.pinned).length} pinned` : ''}`
+                ? `${trashNotes.length} ${trashNotes.length === 1 ? 'nota' : 'notas'} · exclusão automática após 30 dias`
+                : `${sorted.length} ${sorted.length === 1 ? 'nota' : 'notas'}${sorted.some(n => n.pinned) ? ` · fixadas: ${sorted.filter(n => n.pinned).length}` : ''}`
               }
             </p>
           </div>
@@ -483,7 +483,7 @@ export default function NotesPage() {
                     backgroundColor: 'transparent', color: 'var(--destructive)',
                     fontSize: 13, cursor: 'pointer', fontWeight: 500,
                   }}>
-                    <Trash2 size={14} /> Empty trash
+                    <Trash2 size={14} /> Esvaziar lixeira
                   </button>
                 )}
                 <button type="button" onClick={() => setShowTrash(false)} style={{
@@ -492,21 +492,21 @@ export default function NotesPage() {
                   backgroundColor: 'transparent', color: 'var(--muted-foreground)',
                   fontSize: 13, cursor: 'pointer',
                 }}>
-                  <X size={14} /> Close trash
+                  <X size={14} /> Fechar lixeira
                 </button>
               </>
             ) : (
               <>
-                <button type="button" onClick={openTrash} title="View trash" style={{
+                <button type="button" onClick={openTrash} title="Ver lixeira" style={{
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)',
                   backgroundColor: 'transparent', color: 'var(--muted-foreground)',
                   fontSize: 12, cursor: 'pointer',
                 }}>
-                  <Trash2 size={13} /> Trash
+                  <Trash2 size={13} /> Lixeira
                 </button>
                 <Button onClick={() => router.push('/notes/new')}>
-                  <Plus size={15} /> New note
+                  <Plus size={15} /> Nova nota
                 </Button>
               </>
             )}
@@ -517,12 +517,12 @@ export default function NotesPage() {
         {showTrash && (
           <div>
             {trashLoading ? (
-              <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Loading…</p>
+              <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Carregando…</p>
             ) : trashNotes.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 0' }}>
                 <p style={{ fontSize: 36, margin: '0 0 12px' }}>🗑</p>
-                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--foreground)', margin: '0 0 4px' }}>Trash is empty</p>
-                <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: 0 }}>Deleted notes appear here for 30 days before being removed permanently.</p>
+                <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--foreground)', margin: '0 0 4px' }}>A lixeira está vazia</p>
+                <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: 0 }}>As notas excluídas ficam aqui por 30 dias antes de serem removidas definitivamente.</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -537,21 +537,21 @@ export default function NotesPage() {
                     }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {note.title || 'Untitled'}
+                          {note.title || 'Sem título'}
                         </p>
                         <p style={{ margin: '2px 0 0', fontSize: 12, color: remaining <= 3 ? 'var(--destructive)' : 'var(--muted-foreground)' }}>
-                          Deleted {deletedAgo(days)} · {remaining === 0 ? 'deletes today' : `${remaining} day${remaining === 1 ? '' : 's'} left`}
+                          Excluído {deletedAgo(days)} · {remaining === 0 ? 'exclusão definitiva hoje' : `resta${remaining === 1 ? '' : 'm'} ${remaining} dia${remaining === 1 ? '' : 's'}`}
                         </p>
                       </div>
-                      <button type="button" onClick={() => restoreNote(note.id)} title="Restore note" style={{
+                      <button type="button" onClick={() => restoreNote(note.id)} title="Restaurar nota" style={{
                         display: 'flex', alignItems: 'center', gap: 5,
                         padding: '5px 10px', borderRadius: 7, border: '1px solid var(--border)',
                         backgroundColor: 'transparent', color: 'var(--foreground)',
                         fontSize: 12, cursor: 'pointer', flexShrink: 0,
                       }}>
-                        <RotateCcw size={13} /> Restore
+                        <RotateCcw size={13} /> Restaurar
                       </button>
-                      <button type="button" onClick={() => permanentDeleteNote(note.id, note.title)} title="Delete permanently" style={{
+                      <button type="button" onClick={() => permanentDeleteNote(note.id, note.title)} title="Excluir definitivamente" style={{
                         display: 'flex', alignItems: 'center',
                         padding: 6, borderRadius: 7, border: 'none',
                         backgroundColor: 'transparent', color: 'var(--muted-foreground)',
@@ -571,7 +571,7 @@ export default function NotesPage() {
         {!showTrash && <><div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
           <div style={{ position: 'relative', flex: '1 1 160px', maxWidth: 260 }}>
             <Search size={13} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-foreground)', pointerEvents: 'none' }} />
-            <Input placeholder="Search notes…" value={search} onChange={e => setSearch(e.target.value)} style={{ width: '100%', paddingLeft: 30 }} />
+            <Input placeholder="Buscar notas…" value={search} onChange={e => setSearch(e.target.value)} style={{ width: '100%', paddingLeft: 30 }} />
           </div>
 
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -596,7 +596,7 @@ export default function NotesPage() {
             fontSize: 12, cursor: 'pointer', transition: 'all 0.15s',
           }}>
             <Tag size={13} />
-            {groupMode === 'tag' ? 'Grouped by tag' : 'Group by tag'}
+            {groupMode === 'tag' ? 'Agrupadas por etiqueta' : 'Agrupar por etiqueta'}
           </button>
 
           <div ref={sortRef} style={{ position: 'relative' }}>
@@ -630,7 +630,7 @@ export default function NotesPage() {
                     onMouseLeave={e => { if (sortMode !== opt.value) e.currentTarget.style.backgroundColor = 'transparent' }}
                   >
                     <span>{opt.label}</span>
-                    {opt.value === 'manual' && <span style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 400 }}>drag to reorder</span>}
+                    {opt.value === 'manual' && <span style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 400 }}>arraste para reordenar</span>}
                   </button>
                 ))}
               </div>
@@ -653,19 +653,19 @@ export default function NotesPage() {
 
         {dndEnabled && (
           <p style={{ fontSize: 11, color: 'var(--muted-foreground)', marginBottom: 12, marginTop: -8 }}>
-            Drag cards to reorder · Right-click for more options
+            Arraste os cartões para reordenar · Clique com o botão direito para ver mais opções
           </p>
         )}
 
         {/* Content — gate DnD on mounted to avoid SSR hydration mismatch */}
         {!mounted || loading ? (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Loading…</p>
+          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Carregando…</p>
         ) : sorted.length === 0 ? (
           <EmptyState
             icon="📑"
-            title="No notes yet"
-            description="Write in rich text with formatting, or keep it plain. Type / for commands."
-            action="Create your first note"
+            title="Nenhuma nota"
+            description="Escreva com formatação ou em texto simples. Digite / para ver os comandos."
+            action="Crie sua primeira nota"
             onAction={() => router.push('/notes/new')}
           />
         ) : (
@@ -804,7 +804,7 @@ export default function NotesPage() {
                 onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--accent)')}
                 onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
               >
-                Cancel
+                Cancelar
               </button>
               <button type="button" onClick={async () => { await confirmState.onConfirm(); closeConfirm() }} style={{
                 padding: '7px 18px', borderRadius: 8, border: 'none',
@@ -842,19 +842,19 @@ export default function NotesPage() {
           {/* Pin / Unpin */}
           <CtxBtn
             icon={ctxMenu.note.pinned ? PinOff : Pin}
-            label={ctxMenu.note.pinned ? 'Unpin note' : 'Pin note'}
+            label={ctxMenu.note.pinned ? 'Desafixar nota' : 'Fixar nota'}
             onClick={() => { togglePin(ctxMenu.note); setCtxMenu(null) }}
           />
 
           {/* Color label */}
           <div style={{ padding: '6px 12px 6px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', margin: '2px 0' }}>
             <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
-              Color
+              Cor
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <button
                 type="button"
-                title="No color"
+                title="Sem cor"
                 onClick={() => setNoteColor(ctxMenu.note, null)}
                 style={{
                   width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
@@ -889,7 +889,7 @@ export default function NotesPage() {
           <div style={{ position: 'relative' }}>
             <CtxBtn
               icon={BookOpen}
-              label="Move to notebook"
+              label="Mover para caderno"
               suffix={<ChevronDown size={11} style={{ marginLeft: 'auto', opacity: 0.5, transform: ctxMenu.subMenu === 'notebook' ? 'rotate(180deg)' : 'none' }} />}
               onClick={() => setCtxMenu(m => m ? { ...m, subMenu: m.subMenu === 'notebook' ? null : 'notebook' } : m)}
             />
@@ -900,7 +900,7 @@ export default function NotesPage() {
               }}>
                 {notebooks.length === 0 ? (
                   <div style={{ padding: '6px 14px', fontSize: 12, color: 'var(--muted-foreground)' }}>
-                    No notebooks yet
+                    Nenhum caderno
                   </div>
                 ) : (
                   <>
@@ -923,7 +923,7 @@ export default function NotesPage() {
                     {ctxMenu.note.tags?.some(t => t.startsWith(NOTEBOOK_TAG_PREFIX)) && (
                       <CtxBtn
                         icon={FolderOpen}
-                        label="Remove from notebook"
+                        label="Remover do caderno"
                         onClick={() => { moveToNotebook(ctxMenu.note, null); setCtxMenu(null) }}
                       />
                     )}
@@ -936,7 +936,7 @@ export default function NotesPage() {
           {/* Duplicate */}
           <CtxBtn
             icon={Copy}
-            label="Duplicate note"
+            label="Duplicar nota"
             onClick={() => { duplicateNote(ctxMenu.note); setCtxMenu(null) }}
           />
 
@@ -945,7 +945,7 @@ export default function NotesPage() {
           {/* Delete */}
           <CtxBtn
             icon={Trash2}
-            label="Delete note"
+            label="Excluir nota"
             danger
             onClick={() => { setCtxMenu(null); deleteNote(ctxMenu.note.id) }}
           />

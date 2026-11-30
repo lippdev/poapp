@@ -54,13 +54,13 @@ export function DotstellLogo({ size = 'md', showTagline = false, className }: Do
     <div className={cn('flex items-center', className)} style={{ gap: c.gap }}>
       <ConstellationIcon size={c.icon} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <span style={{ fontSize: c.text, fontWeight: 700, letterSpacing: c.spacing, lineHeight: 1, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+        <span style={{ fontSize: c.text, fontWeight: 700, letterSpacing: c.spacing, lineHeight: 1 }}>
           <span style={{ color: 'var(--foreground)' }}>dots</span>
           <span style={{ color: 'var(--primary)' }}>tell</span>
         </span>
         {showTagline && (
-          <span style={{ fontSize: c.tagline, color: 'var(--muted-foreground)', letterSpacing: '0.3px', lineHeight: 1, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
-            connect your knowledge
+          <span style={{ fontSize: c.tagline, color: 'var(--muted-foreground)', letterSpacing: '0.3px', lineHeight: 1 }}>
+            Conecte seu conhecimento
           </span>
         )}
       </div>

@@ -158,7 +158,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Link2 size={13} color="var(--muted-foreground)" />
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Linked items {links.length > 0 && `(${links.length})`}
+            Itens vinculados {links.length > 0 && `(${links.length})`}
           </span>
         </div>
         <button
@@ -171,7 +171,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
             color: 'var(--primary)', fontSize: 12, cursor: 'pointer',
           }}
         >
-          <Plus size={12} /> Link item
+          <Plus size={12} /> Vincular item
         </button>
       </div>
 
@@ -216,12 +216,12 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
             autoFocus
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search notes, people, tasks, bookmarks..."
+            placeholder="Buscar notas, pessoas, tarefas e favoritos…"
             style={{
               width: '100%', padding: '8px 12px', borderRadius: 8,
               border: '1px solid var(--border)', backgroundColor: 'var(--muted)',
               color: 'var(--foreground)', fontSize: 13, outline: 'none',
-              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+
             }}
           />
           {(results.length > 0 || loading) && (
@@ -232,7 +232,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
               boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
               overflow: 'hidden',
             }}>
-              {loading && <div style={{ padding: '10px 12px', fontSize: 13, color: 'var(--muted-foreground)' }}>Searching...</div>}
+              {loading && <div style={{ padding: '10px 12px', fontSize: 13, color: 'var(--muted-foreground)' }}>Buscando…</div>}
               {results.map(r => {
                 const Icon = TYPE_ICON[r._type] ?? FileText
                 const color = TYPE_COLOR[r._type] ?? 'var(--primary)'
@@ -259,7 +259,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
                       <p style={{ fontSize: 13, color: alreadyLinked ? 'var(--muted-foreground)' : 'var(--foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r._label}</p>
                       <p style={{ fontSize: 11, color: 'var(--muted-foreground)', margin: 0, textTransform: 'capitalize' }}>{r._type}</p>
                     </div>
-                    {alreadyLinked && <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Linked</span>}
+                    {alreadyLinked && <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Vinculado</span>}
                   </button>
                 )
               })}
@@ -269,7 +269,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
       )}
 
       {links.length === 0 && !searching && (
-        <p style={{ fontSize: 12, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>No linked items yet. Click &quot;Link item&quot; to connect this to a note, person, task or bookmark.</p>
+        <p style={{ fontSize: 12, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>Ainda não há itens vinculados. Clique em &quot;Vincular item&quot; para escolher uma nota, pessoa, tarefa ou favorito.</p>
       )}
     </div>
   )

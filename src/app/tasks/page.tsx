@@ -8,6 +8,7 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,14 +16,6 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
 import { formatDate, cn } from '@/lib/utils'
 import { PageContainer } from '@/components/layout/PageContainer'
-
-// Date-only strings (YYYY-MM-DD) are parsed as UTC midnight by spec — return as local midnight to avoid day-shift in UTC-negative zones
-function toLocalDatetimeInput(iso: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return `${iso}T00:00`
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 const DEFAULT_TASK: Partial<Task> = {
   title: '', description: '', status: 'todo', priority: 'medium', tags: [],
@@ -35,9 +28,9 @@ const PRIORITY_COLORS: Record<TaskPriority, string> = {
 }
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
-  todo: 'To Do',
-  in_progress: 'In Progress',
-  done: 'Done',
+  todo: 'A fazer',
+  in_progress: 'Em andamento',
+  done: 'Concluído',
 }
 
 const STATUS_COLUMNS: TaskStatus[] = ['todo', 'in_progress', 'done']
@@ -66,14 +59,14 @@ export default function TasksPage() {
         const data = await res.json()
         setTasks(Array.isArray(data) ? data : [])
       })
-      .catch(() => { toast.error('Failed to load tasks') })
+      .catch(() => { toast.error('Não foi possível carregar as tarefas') })
       .finally(() => setLoading(false))
   }, [])
 
   useEffect(() => { fetchTasks() }, [fetchTasks])
 
   async function save() {
-    if (!editing.title?.trim()) { toast.error('Title is required'); return }
+    if (!editing.title?.trim()) { toast.error('Informe o título'); return }
     setSaving(true)
     try {
       const isEdit = !!(editing as Task).id
@@ -88,11 +81,11 @@ export default function TasksPage() {
       if (!res.ok) throw new Error()
       const saved = await res.json()
       if (saved?.id) triggerEmbedBackground('task', saved.id)
-      toast.success(isEdit ? 'Task updated' : 'Task created')
+      toast.success(isEdit ? 'Tarefa atualizada' : 'Tarefa criada')
       setDialogOpen(false)
       fetchTasks()
     } catch {
-      toast.error('Failed to save task')
+      toast.error('Não foi possível salvar a tarefa')
     } finally {
       setSaving(false)
     }
@@ -108,9 +101,9 @@ export default function TasksPage() {
       if (res.ok) {
         setTasks(prev => prev.map(t => t.id === task.id ? { ...t, status } : t))
         triggerEmbedBackground('task', task.id)
-      } else toast.error('Failed to update task')
+      } else toast.error('Não foi possível atualizar a tarefa')
     } catch {
-      toast.error('Failed to update task')
+      toast.error('Não foi possível atualizar a tarefa')
     }
   }
 
@@ -119,12 +112,12 @@ export default function TasksPage() {
       const res = await fetch(`/api/tasks/${id}`, { method: 'DELETE' })
       if (res.ok) {
         setTasks(prev => prev.filter(t => t.id !== id))
-        toast.success('Task deleted')
+        toast.success('Tarefa excluída')
       } else {
-        toast.error('Failed to delete task')
+        toast.error('Não foi possível excluir a tarefa')
       }
     } catch {
-      toast.error('Failed to delete task')
+      toast.error('Não foi possível excluir a tarefa')
     }
   }
 
@@ -142,8 +135,8 @@ export default function TasksPage() {
     <AppLayout>
       <PageContainer wide>
         <PageHeader
-          title="Tasks"
-          description="Track your work and deadlines"
+          title="Tarefas"
+          description="Acompanhe seu trabalho e seus prazos"
           action={
             <div className="flex items-center gap-2">
               <div className="flex gap-1">
@@ -153,19 +146,19 @@ export default function TasksPage() {
                     onClick={() => setViewMode(m)}
                     className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${viewMode === m ? 'bg-[var(--primary)] text-white' : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)]'}`}
                   >
-                    {m.charAt(0).toUpperCase() + m.slice(1)}
+                    {m === 'board' ? 'Quadro' : 'Lista'}
                   </button>
                 ))}
               </div>
               <Button onClick={() => { setEditing({ ...DEFAULT_TASK }); setDialogOpen(true) }}>
-                <Plus size={16} /> New task
+                <Plus size={16} /> Nova tarefa
               </Button>
             </div>
           }
         />
 
         {loading ? (
-          <div className="flex items-center justify-center py-20" aria-label="Loading tasks">
+          <div className="flex items-center justify-center py-20" aria-label="Carregando tarefas">
             <div className="w-8 h-8 rounded-full border-2 border-[var(--primary)] border-t-transparent animate-spin" />
           </div>
         ) : viewMode === 'board' ? (
@@ -189,7 +182,7 @@ export default function TasksPage() {
                         task={task}
                         isOverdue={!!isOverdue(task)}
                         onEdit={() => { setEditing(task); setDialogOpen(true) }}
-                        onDelete={() => openConfirm({ title: 'Delete task', body: `"${task.title}" will be permanently deleted.`, confirmLabel: 'Delete forever', onConfirm: () => deleteTask(task.id) })}
+                        onDelete={() => openConfirm({ title: 'Excluir tarefa', body: `“${task.title}” será excluída definitivamente.`, confirmLabel: 'Excluir definitivamente', onConfirm: () => deleteTask(task.id) })}
                         onStatusChange={s => updateStatus(task, s)}
                       />
                     ))}
@@ -197,7 +190,7 @@ export default function TasksPage() {
                       onClick={() => { setEditing({ ...DEFAULT_TASK, status }); setDialogOpen(true) }}
                       className="w-full text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-2 rounded border border-dashed border-[var(--border)] hover:border-[var(--primary)]/40 transition-colors"
                     >
-                      + Add task
+                      + Adicionar tarefa
                     </button>
                   </div>
                 </div>
@@ -209,9 +202,9 @@ export default function TasksPage() {
             {tasks.length === 0 ? (
               <EmptyState
                 icon="✅"
-                title="No tasks yet"
-                description="Track your work with priorities and due dates. Switch between board and list view anytime."
-                action="Create your first task"
+                title="Nenhuma tarefa"
+                description="Acompanhe seu trabalho por prioridade e prazo. Alterne entre o quadro e a lista quando quiser."
+                action="Crie sua primeira tarefa"
                 onAction={() => { setEditing({ ...DEFAULT_TASK }); setDialogOpen(true) }}
               />
             ) : tasks.map(task => (
@@ -236,7 +229,7 @@ export default function TasksPage() {
                 )}
                 <div className="flex gap-1 hover-reveal">
                   <Button variant="ghost" size="icon" className="hidden sm:flex touch-target-sm h-6 w-6 text-[var(--muted-foreground)]" onClick={() => { setEditing(task); setDialogOpen(true) }}>✏️</Button>
-                  <Button variant="ghost" size="icon" className="touch-target-sm h-6 w-6 text-[var(--muted-foreground)] hover:text-[var(--destructive)]" onClick={() => openConfirm({ title: 'Delete task', body: `"${task.title}" will be permanently deleted.`, confirmLabel: 'Delete forever', onConfirm: () => deleteTask(task.id) })}><Trash2 size={12} /></Button>
+                  <Button variant="ghost" size="icon" className="touch-target-sm h-6 w-6 text-[var(--muted-foreground)] hover:text-[var(--destructive)]" onClick={() => openConfirm({ title: 'Excluir tarefa', body: `“${task.title}” será excluída definitivamente.`, confirmLabel: 'Excluir definitivamente', onConfirm: () => deleteTask(task.id) })}><Trash2 size={12} /></Button>
                 </div>
               </div>
             ))}
@@ -247,54 +240,42 @@ export default function TasksPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md" onInteractOutside={e => e.preventDefault()}>
           <DialogHeader>
-            <DialogTitle>{(editing as Task).id ? 'Edit task' : 'New task'}</DialogTitle>
+            <DialogTitle>{(editing as Task).id ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <Input autoFocus placeholder="Task title *" value={editing.title ?? ''} onChange={e => setEditing(p => ({ ...p, title: e.target.value }))} />
-            <Textarea placeholder="Description..." rows={3} value={editing.description ?? ''} onChange={e => setEditing(p => ({ ...p, description: e.target.value }))} />
+            <Input autoFocus placeholder="Título da tarefa *" value={editing.title ?? ''} onChange={e => setEditing(p => ({ ...p, title: e.target.value }))} />
+            <Textarea placeholder="Descrição…" rows={3} value={editing.description ?? ''} onChange={e => setEditing(p => ({ ...p, description: e.target.value }))} />
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="text-xs text-[var(--muted-foreground)] mb-1 block">Status</label>
                 <Select value={editing.status} onValueChange={v => setEditing(p => ({ ...p, status: v as TaskStatus }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="todo">To Do</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
+                    <SelectItem value="todo">A fazer</SelectItem>
+                    <SelectItem value="in_progress">Em andamento</SelectItem>
+                    <SelectItem value="done">Concluído</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-[var(--muted-foreground)] mb-1 block">Priority</label>
+                <label className="text-xs text-[var(--muted-foreground)] mb-1 block">Prioridade</label>
                 <Select value={editing.priority} onValueChange={v => setEditing(p => ({ ...p, priority: v as TaskPriority }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="low">Baixa</SelectItem>
+                    <SelectItem value="medium">Média</SelectItem>
+                    <SelectItem value="high">Alta</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div>
-              <label className="text-xs text-[var(--muted-foreground)] mb-1 block">Due date</label>
-              <div className="flex gap-2 items-center">
-                <Input
-                  type="datetime-local"
-                  className="flex-1"
-                  value={editing.due_date ? toLocalDatetimeInput(editing.due_date) : ''}
-                  onChange={e => setEditing(p => ({ ...p, due_date: e.target.value ? new Date(e.target.value).toISOString() : null }))}
-                />
-                {editing.due_date && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 text-xs"
-                    onClick={() => setEditing(p => ({ ...p, due_date: null }))}
-                  >Clear</Button>
-                )}
-              </div>
+              <label className="text-xs text-[var(--muted-foreground)] mb-1 block">Vencimento</label>
+              <DateTimePicker
+                ariaLabel="Vencimento"
+                value={editing.due_date ?? null}
+                onChange={due_date => setEditing(p => ({ ...p, due_date }))}
+              />
             </div>
             <div>
               <div className="flex flex-wrap gap-1 mb-2">
@@ -305,14 +286,14 @@ export default function TasksPage() {
                 ))}
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Add tag..." value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
-                <Button variant="outline" size="sm" onClick={addTag}>Add</Button>
+                <Input placeholder="Adicionar etiqueta…" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
+                <Button variant="outline" size="sm" onClick={addTag}>Adicionar</Button>
               </div>
             </div>
           </div>
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={save} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -362,7 +343,7 @@ export default function TasksPage() {
                 onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--accent)')}
                 onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
               >
-                Cancel
+                Cancelar
               </button>
               <button type="button" onClick={async () => { await confirmState.onConfirm(); closeConfirm() }} style={{
                 padding: '7px 18px', borderRadius: 8, border: 'none',
@@ -427,7 +408,7 @@ function TaskCard({ task, isOverdue, onEdit, onDelete, onStatusChange }: {
               onClick={e => { e.stopPropagation(); if (!active) onStatusChange(s) }}
               className={`flex-1 text-xs py-1 transition-colors ${active ? activeStyle : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)]'}`}
             >
-              {s === 'todo' ? 'To do' : s === 'in_progress' ? 'In prog' : 'Done'}
+              {s === 'todo' ? 'A fazer' : s === 'in_progress' ? 'Em andamento' : 'Concluído'}
             </button>
           )
         })}

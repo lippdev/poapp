@@ -58,7 +58,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
   const synapse = variant === 'synapse'
   const router   = useRouter()
   const pathname = usePathname()
-  const isEditorRoute = /^\/notes(?:\/|$)/.test(pathname)
+  const isEditorRoute = /^\/notes\/[^/]+/.test(pathname)
   const location = synapse ? getWorkspaceLocation(pathname) : undefined
   const [collapsed, setCollapsed]           = useState(false)
   const [paletteOpen, setPaletteOpen]       = useState(false)
@@ -311,7 +311,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
     // position:relative + top (not transform) so fixed-position descendants keep resolving
     // against the viewport instead of this element.
     <div className={synapse ? 'synapse-surface synapse-shell' : undefined} style={{ display: 'flex', height: 'var(--actual-vh, 100dvh)', position: 'relative', top: 'var(--actual-vt, 0px)', backgroundColor: 'var(--background)' }}>
-      {synapse && <a className="synapse-skip" href="#workspace-content">Skip to content</a>}
+      {synapse && <a className="synapse-skip" href="#workspace-content">Pular para o conteúdo</a>}
       <Sidebar
         synapse={synapse}
         onOpenPalette={openPalette}
@@ -339,7 +339,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
             <div className="synapse-breadcrumb">
               {!showFullSidebar && !showBottomNav && (
                 <Button
-                  type="button" variant="ghost" size="icon" aria-label="Open navigation"
+                  type="button" variant="ghost" size="icon" aria-label="Abrir navegação"
                   aria-haspopup="dialog" aria-expanded={sidebarOpen} onClick={openSidebar}
                 >
                   <Menu size={18} aria-hidden="true" />
@@ -349,7 +349,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
                 <WorkspaceLink href={WORKSPACE_HOME} className="synapse-compact-brand"><SynapseLogo size={26} /></WorkspaceLink>
               ) : (
                 <>
-                  <span>{location?.section.label ?? 'Workspace'}</span>
+                  <span>{location?.section.label ?? 'Espaço de trabalho'}</span>
                   {location && (
                     <>
                       <ChevronRight size={14} aria-hidden="true" />
@@ -361,10 +361,10 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
             </div>
             <Button
               className="synapse-command-trigger" type="button" variant="outline" size="sm" onClick={openPalette}
-              aria-label="Find a page" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
+              aria-label="Buscar uma página" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"
             >
               <Search size={15} aria-hidden="true" />
-              <span>Find a page</span>
+              <span>Buscar uma página</span>
               <kbd>Ctrl / ⌘ K</kbd>
             </Button>
           </header>
@@ -388,7 +388,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
           animation: 'fadeIn 0.1s ease',
         }}>
           <kbd style={{
-            fontSize: 12, fontWeight: 700, fontFamily: 'monospace',
+            fontSize: 12, fontWeight: 700,
             backgroundColor: 'var(--primary)', color: 'white',
             padding: '1px 7px', borderRadius: 4,
           }}>G</kbd>
@@ -399,7 +399,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
       {!synapse && <OnboardingFlow />}
       {!synapse && <TaskReminders />}
       {/* Hide on the note editor — its status bar occupies the same bottom-right corner */}
-      {!synapse && !/^\/notes\/.+/.test(pathname) && (
+      {!synapse && !isEditorRoute && (
         <div style={{
           position: 'fixed',
           // On mobile the BottomNav is 56px tall at bottom:0 with zIndex:60.

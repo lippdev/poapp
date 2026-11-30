@@ -56,7 +56,7 @@ async function selectSource() {
     select.value = source.id
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
-  await click('Configure source')
+  await click('Configurar fonte')
 }
 
 beforeEach(() => {
@@ -77,8 +77,8 @@ afterEach(async () => {
 describe('NotionIntegration', () => {
   it('needs real authorization, with a native workspace POST only when configured', async () => {
     await render({ connection: null, configured: false })
-    expect(button('Connect Notion').disabled).toBe(true)
-    expect(container.textContent).toContain('Notion authorization isn’t configured')
+    expect(button('Conectar Notion').disabled).toBe(true)
+    expect(container.textContent).toContain('A autorização do Notion não está configurada')
     expect(fetchMock).not.toHaveBeenCalled()
 
     await render({ connection: null })
@@ -86,8 +86,8 @@ describe('NotionIntegration', () => {
     expect(form.getAttribute('method')).toBe('post')
     expect(form.getAttribute('action')).toBe('/api/synapse/notion/authorize')
     expect(Array.from(new FormData(form))).toEqual([['workspace', workspaceId]])
-    expect(button('Connect Notion').disabled).toBe(false)
-    expect(container.textContent).toContain('Read-only')
+    expect(button('Conectar Notion').disabled).toBe(false)
+    expect(container.textContent).toContain('Somente leitura')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -97,7 +97,7 @@ describe('NotionIntegration', () => {
     fetchMock.mockResolvedValueOnce(Response.json({ sources: [source], complete: false }))
 
     await render()
-    expect(container.textContent).toContain('Loading Notion sources')
+    expect(container.textContent).toContain('Carregando fontes do Notion')
     expect(fetchMock).toHaveBeenNthCalledWith(
       1, '/api/synapse/notion/sources?workspace=workspace+%2F+1&query=', { signal: expect.any(AbortSignal) },
     )
@@ -108,7 +108,7 @@ describe('NotionIntegration', () => {
       2, '/api/synapse/notion/sources?workspace=workspace+%2F+1&query=Decisions+%26+notes', { signal: expect.any(AbortSignal) },
     )
     await act(async () => initial.resolve(Response.json({ sources: [], complete: true })))
-    expect(container.textContent).toContain('Notion returned a partial list')
+    expect(container.textContent).toContain('O Notion retornou uma lista parcial')
     expect(container.querySelector('select')?.options[1].text).toBe('Decisions')
   })
 
@@ -117,14 +117,14 @@ describe('NotionIntegration', () => {
     await render()
     await selectSource()
 
-    const form = button('Save mapping').form!
+    const form = button('Salvar mapeamento').form!
     expect(form.querySelector<HTMLSelectElement>('[name="title"]')?.value).toBe('title-id')
-    expect(document.activeElement?.textContent).toBe('New mapping · Decisions')
+    expect(document.activeElement?.textContent).toBe('Novo mapeamento · Decisions')
     form.querySelector<HTMLSelectElement>('[name="kind"]')!.value = 'decision'
     form.querySelector<HTMLSelectElement>('[name="summary"]')!.value = 'summary%3A1'
     form.querySelector<HTMLSelectElement>('[name="relation:product%3A1"]')!.value = 'product'
     form.querySelector<HTMLSelectElement>('[name="relation:related%3A1"]')!.value = 'related'
-    await click('Save mapping')
+    await click('Salvar mapeamento')
 
     const [url, options] = fetchMock.mock.calls[1]
     expect(url).toBe('/api/synapse/notion/mappings')
@@ -145,24 +145,24 @@ describe('NotionIntegration', () => {
       },
     })
     expect(refresh).toHaveBeenCalledOnce()
-    expect(container.textContent).toContain('Mapping saved')
+    expect(container.textContent).toContain('Mapeamento salvo')
   })
 
   it('prefills an existing mapping from server props', async () => {
     fetchMock.mockResolvedValueOnce(sourceResponse())
     await render({ mappings: [saved] })
-    expect(container.textContent).toContain('Checkpoint:')
-    expect(container.textContent).toContain('Visible until')
-    expect(container.querySelector('select')?.options[1].text).toBe('Decisions (mapped)')
+    expect(container.textContent).toContain('Ponto de controle:')
+    expect(container.textContent).toContain('Visível até')
+    expect(container.querySelector('select')?.options[1].text).toBe('Decisions (mapeada)')
     await selectSource()
 
-    const form = button('Save mapping').form!
+    const form = button('Salvar mapeamento').form!
     const data = new FormData(form)
     expect(data.get('kind')).toBe('decision')
     expect(data.get('summary')).toBe('summary%3A1')
     expect(data.get('relation:product%3A1')).toBe('product')
-    await click('Cancel', form)
-    expect(document.activeElement).toBe(button('Configure source'))
+    await click('Cancelar', form)
+    expect(document.activeElement).toBe(button('Configurar fonte'))
     expect(refresh).not.toHaveBeenCalled()
   })
 
@@ -173,14 +173,14 @@ describe('NotionIntegration', () => {
       .mockResolvedValueOnce(Response.json({ count: 1, full: true }))
     await render({ mappings: [saved] })
 
-    await click('Sync changes')
-    expect(button('Syncing…').disabled).toBe(true)
-    expect(button('Full sync').disabled).toBe(true)
-    await click('Full sync')
+    await click('Sincronizar alterações')
+    expect(button('Sincronizando…').disabled).toBe(true)
+    expect(button('Sincronização completa').disabled).toBe(true)
+    await click('Sincronização completa')
     expect(fetchMock).toHaveBeenCalledTimes(2)
     await act(async () => incremental.resolve(Response.json({ count: 4, full: true })))
-    expect(container.textContent).toContain('Full sync complete. 4 entries processed.')
-    await click('Full sync')
+    expect(container.textContent).toContain('Sincronização completa concluída. 4 registros processados.')
+    await click('Sincronização completa')
 
     for (const [index, body] of [[1, { workspace: workspaceId, source: source.id }], [
       2, { workspace: workspaceId, source: source.id, full: true },
@@ -190,7 +190,7 @@ describe('NotionIntegration', () => {
       expect(options?.method).toBe('POST')
       expect(JSON.parse(String(options?.body))).toEqual(body)
     }
-    expect(container.textContent).toContain('Full sync complete. 1 entry processed.')
+    expect(container.textContent).toContain('Sincronização completa concluída. 1 registro processado.')
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
@@ -199,22 +199,22 @@ describe('NotionIntegration', () => {
     fetchMock.mockResolvedValueOnce(sourceResponse()).mockResolvedValueOnce(removed()).mockResolvedValueOnce(removed())
     await render({ mappings: [saved] })
 
-    await click('Remove')
+    await click('Remover')
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    await click('Cancel')
-    await click('Remove')
-    await click('Confirm removal')
+    await click('Cancelar')
+    await click('Remover')
+    await click('Confirmar remoção')
     expect(fetchMock).toHaveBeenNthCalledWith(
       2, '/api/synapse/notion/mappings?workspace=workspace+%2F+1&source=source+%2F+1', { method: 'DELETE' },
     )
-    await click('Disconnect')
+    await click('Desconectar')
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    await click('Confirm disconnect')
+    await click('Confirmar desconexão')
     expect(fetchMock).toHaveBeenNthCalledWith(
       3, '/api/synapse/notion/connection?workspace=workspace+%2F+1', { method: 'DELETE' },
     )
     await render({ connection: null })
-    expect(container.textContent).toContain('Notion disconnected.')
+    expect(container.textContent).toContain('Notion desconectado.')
     expect(refresh).toHaveBeenCalledTimes(2)
   })
 
@@ -224,10 +224,10 @@ describe('NotionIntegration', () => {
       .mockResolvedValueOnce(Response.json({ error: 'Internal diagnostic value' }, { status: 500 }))
     await render({ mappings: [saved] })
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('rate_limited')
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Wait a moment')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Aguarde um momento')
 
-    await click('Search')
-    await click('Sync changes')
+    await click('Buscar')
+    await click('Sincronizar alterações')
     const error = container.querySelector('[role="alert"]')?.textContent
     expect(error).toContain('HTTP_500')
     expect(error).not.toContain('Internal diagnostic value')

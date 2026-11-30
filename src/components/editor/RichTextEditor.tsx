@@ -45,59 +45,59 @@ const lowlight = createLowlight(common)
 // 5 columns × 5 rows = 25 swatches; Tailwind-400 range works in both dark/light
 const TEXT_COLORS = [
   // Row 1: neutrals
-  { label: 'Default',  value: '' },
-  { label: 'Mist',     value: '#d1d5db' },
-  { label: 'Gray',     value: '#9ca3af' },
-  { label: 'Slate',    value: '#6b7280' },
-  { label: 'Charcoal', value: '#475569' },
+  { label: 'Padrão',  value: '' },
+  { label: 'Névoa',     value: '#d1d5db' },
+  { label: 'Cinza',     value: '#9ca3af' },
+  { label: 'Ardósia',    value: '#6b7280' },
+  { label: 'Carvão', value: '#475569' },
   // Row 2: warm vivid
-  { label: 'Red',      value: '#f87171' },
-  { label: 'Orange',   value: '#fb923c' },
-  { label: 'Amber',    value: '#fbbf24' },
-  { label: 'Yellow',   value: '#facc15' },
-  { label: 'Lime',     value: '#a3e635' },
+  { label: 'Vermelho',      value: '#f87171' },
+  { label: 'Laranja',   value: '#fb923c' },
+  { label: 'Âmbar',    value: '#fbbf24' },
+  { label: 'Amarelo',   value: '#facc15' },
+  { label: 'Lima',     value: '#a3e635' },
   // Row 3: cool vivid
-  { label: 'Green',    value: '#4ade80' },
-  { label: 'Teal',     value: '#2dd4bf' },
-  { label: 'Sky',      value: '#38bdf8' },
-  { label: 'Blue',     value: '#60a5fa' },
-  { label: 'Indigo',   value: '#818cf8' },
+  { label: 'Verde',    value: '#4ade80' },
+  { label: 'Verde-azulado',     value: '#2dd4bf' },
+  { label: 'Azul-céu',      value: '#38bdf8' },
+  { label: 'Azul',     value: '#60a5fa' },
+  { label: 'Índigo',   value: '#818cf8' },
   // Row 4: accent
-  { label: 'Violet',   value: '#a78bfa' },
-  { label: 'Purple',   value: 'var(--primary)' },
-  { label: 'Fuchsia',  value: '#e879f9' },
-  { label: 'Pink',     value: '#f472b6' },
-  { label: 'Rose',     value: '#fb7185' },
+  { label: 'Violeta',   value: '#a78bfa' },
+  { label: 'Roxo',   value: 'var(--primary)' },
+  { label: 'Fúcsia',  value: '#e879f9' },
+  { label: 'Rosa',     value: '#f472b6' },
+  { label: 'Rosado',     value: '#fb7185' },
   // Row 5: deeper tones
-  { label: 'Crimson',  value: '#dc2626' },
-  { label: 'Forest',   value: '#16a34a' },
-  { label: 'Ocean',    value: '#0284c7' },
-  { label: 'Plum',     value: '#7e22ce' },
-  { label: 'Gold',     value: '#b45309' },
+  { label: 'Carmesim',  value: '#dc2626' },
+  { label: 'Verde-floresta',   value: '#16a34a' },
+  { label: 'Azul-oceano',    value: '#0284c7' },
+  { label: 'Ameixa',     value: '#7e22ce' },
+  { label: 'Dourado',     value: '#b45309' },
 ]
 
 // 5 cols × 2 rows = 10 swatches (9 highlights + None)
 const HIGHLIGHT_COLORS = [
-  { label: 'Yellow', value: 'rgba(251,191,36,0.45)',  dot: '#fbbf24' },
-  { label: 'Amber',  value: 'rgba(251,146,60,0.44)',  dot: '#fb923c' },
-  { label: 'Green',  value: 'rgba(74,222,128,0.4)',   dot: '#4ade80' },
-  { label: 'Teal',   value: 'rgba(45,212,191,0.4)',   dot: '#2dd4bf' },
-  { label: 'Sky',    value: 'rgba(56,189,248,0.42)',  dot: '#38bdf8' },
-  { label: 'Blue',   value: 'rgba(96,165,250,0.44)',  dot: '#60a5fa' },
-  { label: 'Violet', value: 'rgba(167,139,250,0.44)', dot: '#a78bfa' },
-  { label: 'Pink',   value: 'rgba(244,114,182,0.44)', dot: '#f472b6' },
-  { label: 'Red',    value: 'rgba(248,113,113,0.44)', dot: '#f87171' },
-  { label: 'None',   value: '',                        dot: '' },
+  { label: 'Amarelo', value: 'rgba(251,191,36,0.45)',  dot: '#fbbf24' },
+  { label: 'Âmbar',  value: 'rgba(251,146,60,0.44)',  dot: '#fb923c' },
+  { label: 'Verde',  value: 'rgba(74,222,128,0.4)',   dot: '#4ade80' },
+  { label: 'Verde-azulado',   value: 'rgba(45,212,191,0.4)',   dot: '#2dd4bf' },
+  { label: 'Azul-céu',    value: 'rgba(56,189,248,0.42)',  dot: '#38bdf8' },
+  { label: 'Azul',   value: 'rgba(96,165,250,0.44)',  dot: '#60a5fa' },
+  { label: 'Violeta', value: 'rgba(167,139,250,0.44)', dot: '#a78bfa' },
+  { label: 'Rosa',   value: 'rgba(244,114,182,0.44)', dot: '#f472b6' },
+  { label: 'Vermelho',    value: 'rgba(248,113,113,0.44)', dot: '#f87171' },
+  { label: 'Nenhum',   value: '',                        dot: '' },
 ]
 
 type FontEntry = { label: string; value: string; preview?: string }
-type FontGroup = { group: string; fonts: FontEntry[] }
+type FontGroup = { group: string; icon: string; fonts: FontEntry[] }
 
 const FONT_GROUPS: FontGroup[] = [
   {
-    group: 'System',
+    group: 'Sistema', icon: '🔡',
     fonts: [
-      { label: 'Default',    value: '',                                                          preview: 'Aa' },
+      { label: 'Padrão',    value: '',                                                          preview: 'Aa' },
       { label: 'Inter',      value: '"Inter", sans-serif',                                       preview: 'Aa' },
       { label: 'Nunito',     value: '"Nunito", sans-serif',                                      preview: 'Aa' },
       { label: 'Poppins',    value: '"Poppins", sans-serif',                                     preview: 'Aa' },
@@ -105,7 +105,7 @@ const FONT_GROUPS: FontGroup[] = [
     ],
   },
   {
-    group: 'Serif',
+    group: 'Com serifa', icon: '📖',
     fonts: [
       { label: 'Georgia',           value: 'Georgia, serif',                                    preview: 'Aa' },
       { label: 'Merriweather',      value: '"Merriweather", serif',                             preview: 'Aa' },
@@ -114,7 +114,7 @@ const FONT_GROUPS: FontGroup[] = [
     ],
   },
   {
-    group: 'Monospace',
+    group: 'Monoespaçada', icon: '💻',
     fonts: [
       { label: 'JetBrains Mono', value: '"JetBrains Mono", monospace',                         preview: 'Aa' },
       { label: 'Fira Code',      value: '"Fira Code", monospace',                              preview: 'Aa' },
@@ -122,7 +122,7 @@ const FONT_GROUPS: FontGroup[] = [
     ],
   },
   {
-    group: 'Handwritten',
+    group: 'Manuscrita', icon: '✍️',
     fonts: [
       { label: 'Caveat',               value: '"Caveat", cursive',                             preview: 'Aa' },
       { label: 'Indie Flower',         value: '"Indie Flower", cursive',                       preview: 'Aa' },
@@ -138,19 +138,19 @@ const FONT_FAMILIES_FLAT = FONT_GROUPS.flatMap(g => g.fonts)
 
 // ── Slash commands ───────────────────────────────────────────
 const SLASH_COMMANDS = [
-  { label: 'Heading 1',    icon: 'H1', desc: 'Large heading',        group: 'Text',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 1 }).run() },
-  { label: 'Heading 2',    icon: 'H2', desc: 'Medium heading',       group: 'Text',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 2 }).run() },
-  { label: 'Heading 3',    icon: 'H3', desc: 'Small heading',        group: 'Text',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 3 }).run() },
-  { label: 'Bullet list',  icon: '•',  desc: 'Unordered list',       group: 'Lists',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleBulletList().run() },
-  { label: 'Numbered list',icon: '1.', desc: 'Ordered list',         group: 'Lists',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleOrderedList().run() },
-  { label: 'Checklist',    icon: '☑',  desc: 'Task list',            group: 'Lists',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleTaskList().run() },
-  { label: 'Quote',        icon: '"',  desc: 'Blockquote',           group: 'Blocks',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleBlockquote().run() },
-  { label: 'Code block',   icon: '<>', desc: 'Syntax-highlighted',   group: 'Blocks',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleCodeBlock().run() },
-  { label: 'Callout',      icon: '💡', desc: 'Info callout block',   group: 'Blocks',  action: (e: ReturnType<typeof useEditor>) => insertCallout(e, 'info') },
-  { label: 'Warning',      icon: '⚠️', desc: 'Warning callout',      group: 'Blocks',  action: (e: ReturnType<typeof useEditor>) => insertCallout(e, 'warning') },
-  { label: 'Divider',      icon: '—',  desc: 'Horizontal rule',      group: 'Blocks',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().setHorizontalRule().run() },
-  { label: 'Table',        icon: '⊞',  desc: 'Custom size',          group: 'Insert',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-  { label: 'Image',        icon: '🖼',  desc: 'Embed image from URL', group: 'Insert',  action: (e: ReturnType<typeof useEditor>) => promptImage(e) },
+  { label: 'Título 1',    icon: 'H1', desc: 'Título grande',        group: 'Texto',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 1 }).run() },
+  { label: 'Título 2',    icon: 'H2', desc: 'Título médio',       group: 'Texto',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 2 }).run() },
+  { label: 'Título 3',    icon: 'H3', desc: 'Título pequeno',        group: 'Texto',    action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleHeading({ level: 3 }).run() },
+  { label: 'Lista com marcadores',  icon: '•',  desc: 'Lista não ordenada',       group: 'Listas',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleBulletList().run() },
+  { label: 'Lista numerada',icon: '1.', desc: 'Lista ordenada',         group: 'Listas',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleOrderedList().run() },
+  { label: 'Lista de verificação',    icon: '☑',  desc: 'Lista de tarefas',            group: 'Listas',   action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleTaskList().run() },
+  { label: 'Citação',        icon: '"',  desc: 'Bloco de citação',           group: 'Blocos',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleBlockquote().run() },
+  { label: 'Bloco de código',   icon: '<>', desc: 'Com destaque de sintaxe',   group: 'Blocos',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().toggleCodeBlock().run() },
+  { label: 'Destaque',      icon: '💡', desc: 'Bloco de informação',   group: 'Blocos',  action: (e: ReturnType<typeof useEditor>) => insertCallout(e, 'info') },
+  { label: 'Aviso',      icon: '⚠️', desc: 'Bloco de aviso',      group: 'Blocos',  action: (e: ReturnType<typeof useEditor>) => insertCallout(e, 'warning') },
+  { label: 'Divisor',      icon: '—',  desc: 'Linha horizontal',      group: 'Blocos',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().setHorizontalRule().run() },
+  { label: 'Tabela',        icon: '⊞',  desc: 'Tamanho personalizado',          group: 'Inserir',  action: (e: ReturnType<typeof useEditor>) => e?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+  { label: 'Imagem',        icon: '🖼',  desc: 'Inserir imagem por URL', group: 'Inserir',  action: (e: ReturnType<typeof useEditor>) => promptImage(e) },
 ]
 
 function insertCallout(editor: ReturnType<typeof useEditor>, type: 'info' | 'warning' | 'tip' | 'danger') {
@@ -162,7 +162,7 @@ function insertCallout(editor: ReturnType<typeof useEditor>, type: 'info' | 'war
 }
 
 function promptImage(editor: ReturnType<typeof useEditor>) {
-  const url = window.prompt('Image URL')
+  const url = window.prompt('URL da imagem')
   if (url && editor) editor.chain().focus().setImage({ src: url }).run()
 }
 
@@ -223,7 +223,7 @@ function extractWikiLinkIdsFromDoc(editor: ReturnType<typeof useEditor>): string
 }
 
 export function RichTextEditor({
-  content, onChange, onTextChange, placeholder = 'Start writing… (type / for commands)',
+  content, onChange, onTextChange, placeholder = 'Comece a escrever… (digite / para ver os comandos)',
   onFocusMode, focusMode, onWikiLinksChange, onEditorReady, onAIAssist,
 }: RichTextEditorProps) {
   const { tier, isTouch } = useBreakpoint()
@@ -557,7 +557,7 @@ export function RichTextEditor({
     if (!editor) return
     const { from } = editor.state.selection
     const deleteCount = slashFilter.length + 1
-    if (cmd.label === 'Table') {
+    if (cmd.label === 'Tabela') {
       const coords = editor.view.coordsAtPos(Math.max(0, from - deleteCount))
       editor.chain().focus().deleteRange({ from: from - deleteCount, to: from }).run()
       openTablePicker(coords.left, coords.bottom + 4, coords.top)
@@ -582,7 +582,7 @@ export function RichTextEditor({
       .chain()
       .focus()
       .insertContent([
-        { type: 'wikiLink', attrs: { noteId: note.id, noteTitle: note.title || 'Untitled' } },
+        { type: 'wikiLink', attrs: { noteId: note.id, noteTitle: note.title || 'Sem título' } },
         { type: 'text', text: ' ' },
       ])
       .run()
@@ -684,8 +684,8 @@ export function RichTextEditor({
 
         {/* Undo / Redo */}
         <ToolbarGroup>
-          <ToolBtn onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title="Undo ⌘Z"><Undo size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title="Redo ⌘⇧Z"><Redo size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title="Desfazer ⌘Z"><Undo size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title="Refazer ⌘⇧Z"><Redo size={14} /></ToolBtn>
         </ToolbarGroup>
 
         <Divider />
@@ -706,13 +706,13 @@ export function RichTextEditor({
 
         {/* Text formatting */}
         <ToolbarGroup>
-          <ToolBtn onClick={() => editor.chain().focus().toggleBold().run()}        active={editor.isActive('bold')}       title="Bold ⌘B">       <Bold size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleItalic().run()}      active={editor.isActive('italic')}     title="Italic ⌘I">     <Italic size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleUnderline().run()}   active={editor.isActive('underline')}  title="Underline ⌘U">  <UnderlineIcon size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleStrike().run()}      active={editor.isActive('strike')}     title="Strikethrough"> <Strikethrough size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleCode().run()}        active={editor.isActive('code')}       title="Inline code">   <Code size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleSuperscript().run()} active={editor.isActive('superscript')} title="Superscript">  <SuperscriptIcon size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleSubscript().run()}   active={editor.isActive('subscript')}  title="Subscript">     <SubscriptIcon size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleBold().run()}        active={editor.isActive('bold')}       title="Negrito ⌘B">       <Bold size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleItalic().run()}      active={editor.isActive('italic')}     title="Itálico ⌘I">     <Italic size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleUnderline().run()}   active={editor.isActive('underline')}  title="Sublinhado ⌘U">  <UnderlineIcon size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleStrike().run()}      active={editor.isActive('strike')}     title="Tachado"> <Strikethrough size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleCode().run()}        active={editor.isActive('code')}       title="Código em linha">   <Code size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleSuperscript().run()} active={editor.isActive('superscript')} title="Sobrescrito">  <SuperscriptIcon size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleSubscript().run()}   active={editor.isActive('subscript')}  title="Subscrito">     <SubscriptIcon size={14} /></ToolBtn>
         </ToolbarGroup>
 
         <Divider />
@@ -721,7 +721,7 @@ export function RichTextEditor({
         <div ref={colorRef} style={{ position: 'relative' }}>
           <button
             type="button"
-            title="Text color"
+            title="Cor do texto"
             onMouseDown={keepEditorFocus}
             onClick={() => { setColorPickerOpen(o => !o); setHlPickerOpen(false); setFontMenuOpen(false); setHeadingMenuOpen(false) }}
             style={{
@@ -755,7 +755,7 @@ export function RichTextEditor({
         <div ref={hlRef} style={{ position: 'relative' }}>
           <button
             type="button"
-            title="Highlight color"
+            title="Cor do realce"
             onMouseDown={keepEditorFocus}
             onClick={() => { setHlPickerOpen(o => !o); setColorPickerOpen(false); setFontMenuOpen(false); setHeadingMenuOpen(false) }}
             style={{
@@ -790,35 +790,35 @@ export function RichTextEditor({
 
         {/* Text alignment */}
         <ToolbarGroup>
-          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('left').run()}    active={editor.isActive({ textAlign: 'left' })}    title="Align left">    <AlignLeft size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('center').run()}  active={editor.isActive({ textAlign: 'center' })}  title="Align center">  <AlignCenter size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('right').run()}   active={editor.isActive({ textAlign: 'right' })}   title="Align right">   <AlignRight size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('justify').run()} active={editor.isActive({ textAlign: 'justify' })} title="Justify">       <AlignJustify size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('left').run()}    active={editor.isActive({ textAlign: 'left' })}    title="Alinhar à esquerda">    <AlignLeft size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('center').run()}  active={editor.isActive({ textAlign: 'center' })}  title="Centralizar">  <AlignCenter size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('right').run()}   active={editor.isActive({ textAlign: 'right' })}   title="Alinhar à direita">   <AlignRight size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().setTextAlign('justify').run()} active={editor.isActive({ textAlign: 'justify' })} title="Justificar">       <AlignJustify size={14} /></ToolBtn>
         </ToolbarGroup>
 
         <Divider />
 
         {/* Lists */}
         <ToolbarGroup>
-          <ToolBtn onClick={() => editor.chain().focus().toggleBulletList().run()}  active={editor.isActive('bulletList')}  title="Bullet list">    <List size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')} title="Numbered list">  <ListOrdered size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleTaskList().run()}    active={editor.isActive('taskList')}    title="Checklist">       <CheckSquare size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleBulletList().run()}  active={editor.isActive('bulletList')}  title="Lista com marcadores">    <List size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleOrderedList().run()} active={editor.isActive('orderedList')} title="Lista numerada">  <ListOrdered size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleTaskList().run()}    active={editor.isActive('taskList')}    title="Lista de verificação">       <CheckSquare size={14} /></ToolBtn>
         </ToolbarGroup>
 
         <Divider />
 
         {/* Blocks */}
         <ToolbarGroup>
-          <ToolBtn onClick={() => editor.chain().focus().toggleBlockquote().run()}                                              active={editor.isActive('blockquote')} title="Quote">      <Quote size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().toggleCodeBlock().run()}                                               active={editor.isActive('codeBlock')}  title="Code block"> <Code size={14} /></ToolBtn>
-          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()}                                             title="Divider">                                           <Minus size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleBlockquote().run()}                                              active={editor.isActive('blockquote')} title="Citação">      <Quote size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().toggleCodeBlock().run()}                                               active={editor.isActive('codeBlock')}  title="Bloco de código"> <Code size={14} /></ToolBtn>
+          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()}                                             title="Divisor">                                           <Minus size={14} /></ToolBtn>
           <ToolBtn
             ref={tableToolbarBtnRef}
             onClick={() => {
               const rect = tableToolbarBtnRef.current?.getBoundingClientRect()
               if (rect) openTablePicker(rect.left, rect.bottom + 4, rect.top)
             }}
-            title="Insert table"
+            title="Inserir tabela"
           ><TableIcon size={14} /></ToolBtn>
         </ToolbarGroup>
 
@@ -828,9 +828,9 @@ export function RichTextEditor({
         <ToolbarGroup>
           <ToolBtn
             onClick={() => { setLinkUrl(editor.getAttributes('link').href ?? ''); setLinkDialogOpen(true) }}
-            active={editor.isActive('link')} title="Link ⌘K"
+            active={editor.isActive('link')} title="Vínculo ⌘K"
           ><LinkIcon size={14} /></ToolBtn>
-          <ToolBtn onClick={() => setImageDialogOpen(true)} title="Image"><ImageIcon size={14} /></ToolBtn>
+          <ToolBtn onClick={() => setImageDialogOpen(true)} title="Imagem"><ImageIcon size={14} /></ToolBtn>
         </ToolbarGroup>
 
       </div>{/* end dimmed area */}
@@ -843,9 +843,9 @@ export function RichTextEditor({
           {/* Paste mode toggle */}
           <button
             type="button"
-            aria-label="Paste mode"
+            aria-label="Modo de colagem"
             className={iconOnlyToggles ? 'touch-target-sm' : undefined}
-            title={pasteMode === 'rich' ? 'Paste: Rich text (keeps headings, bold, lists) — click for plain' : 'Paste: Plain text (strips all formatting) — click for rich'}
+            title={pasteMode === 'rich' ? 'Colar com formatação (mantém títulos, negrito e listas). Clique para usar texto simples.' : 'Colar como texto simples (remove a formatação). Clique para manter a formatação.'}
             onClick={() => {
               const next = pasteMode === 'rich' ? 'plain' : 'rich'
               setPasteMode(next)
@@ -862,13 +862,13 @@ export function RichTextEditor({
             }}
           >
             <Clipboard size={12} />
-            {!iconOnlyToggles && (pasteMode === 'rich' ? 'Rich paste' : 'Plain paste')}
+            {!iconOnlyToggles && (pasteMode === 'rich' ? 'Colar com formatação' : 'Colar sem formatação')}
           </button>
           <button
             type="button"
-            aria-label="Markdown source"
+            aria-label="Código Markdown"
             className={iconOnlyToggles ? 'touch-target-sm' : undefined}
-            title={sourceMode ? 'Switch to rich text' : 'Switch to Markdown source'}
+            title={sourceMode ? 'Alternar para texto formatado' : 'Alternar para código Markdown'}
             onClick={toggleSourceMode}
             style={{
               display: 'flex', alignItems: 'center', gap: 5,
@@ -881,7 +881,7 @@ export function RichTextEditor({
             }}
           >
             {sourceMode ? <Eye size={12} /> : <FileCode2 size={12} />}
-            {!iconOnlyToggles && (sourceMode ? 'Rich text' : 'Markdown')}
+            {!iconOnlyToggles && (sourceMode ? 'Texto formatado' : 'Markdown')}
           </button>
         </div>
       </div>{/* end toolbar wrapper */}
@@ -905,7 +905,7 @@ export function RichTextEditor({
                 ['```code block', '```\n'],['==highlight==', '=='],
               ].map(([label]) => (
                 <span key={label} style={{
-                  fontSize: 11, color: 'var(--muted-foreground)', fontFamily: '"JetBrains Mono", monospace',
+                  fontSize: 11, color: 'var(--muted-foreground)',
                   backgroundColor: 'var(--secondary)', padding: '2px 6px', borderRadius: 4,
                   cursor: 'default', userSelect: 'none',
                 }}>
@@ -913,19 +913,19 @@ export function RichTextEditor({
                 </span>
               ))}
               <span style={{ fontSize: 11, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>
-                Markdown source — click &quot;Rich text&quot; to preview
+                Código Markdown — clique em &quot;Texto formatado&quot; para visualizar
               </span>
             </div>
             <textarea
               value={markdownSource}
               onChange={e => handleSourceChange(e.target.value)}
               spellCheck={false}
-              placeholder={'# Your heading\n\nStart writing markdown here...\n\n- **bold** text\n- _italic_ text\n- `inline code`\n\n> A beautiful quote\n\n```js\nconsole.log("hello")\n```'}
+              placeholder={'# Seu título\n\nComece a escrever em Markdown…\n\n- texto em **negrito**\n- texto em _itálico_\n- `código em linha`\n\n> Uma citação\n\n```js\nconsole.log("olá")\n```'}
               style={{
                 flex: 1, padding: '24px 28px',
                 background: 'var(--background)', color: '#d4d4e8',
                 border: 'none', outline: 'none', resize: 'none',
-                fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+
                 fontSize: 14, lineHeight: 1.8,
                 caretColor: 'var(--primary)',
               }}
@@ -962,7 +962,7 @@ export function RichTextEditor({
               <path d="M15 4V2" /><path d="M15 16v-2" /><path d="M8 9h2" /><path d="M20 9h2" />
               <path d="M17.8 11.8 19 13" /><path d="M15 9h0" /><path d="M17.8 6.2 19 5" /><path d="m3 21 9-9" /><path d="M12.2 6.2 11 5" />
             </svg>
-            AI Assist
+            Assistente de IA
           </div>
         )}
 
@@ -981,11 +981,11 @@ export function RichTextEditor({
             }}
           >
             <p style={{ fontSize: 10, color: 'var(--muted-foreground)', padding: '4px 8px 6px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-              Link to note
+              Vincular nota
             </p>
             {wikiResults.length === 0 ? (
               <p style={{ fontSize: 12, color: 'var(--muted-foreground)', padding: '8px 10px', margin: 0 }}>
-                {wikiQuery.length < 1 ? 'Start typing a note name…' : 'No notes found'}
+                {wikiQuery.length < 1 ? 'Digite o nome de uma nota…' : 'Nenhuma nota encontrada'}
               </p>
             ) : (
               wikiResults.map((note, i) => (
@@ -1010,7 +1010,7 @@ export function RichTextEditor({
                     <FileText size={13} color="var(--primary)" />
                   </div>
                   <span style={{ fontSize: 13, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {note.title || 'Untitled'}
+                    {note.title || 'Sem título'}
                   </span>
                 </button>
               ))
@@ -1031,7 +1031,7 @@ export function RichTextEditor({
               boxShadow: '0 12px 40px rgba(0,0,0,0.6)',
               overflowY: 'auto',
             }}>
-            <p style={{ fontSize: 10, color: 'var(--muted-foreground)', padding: '4px 8px 6px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Blocks</p>
+            <p style={{ fontSize: 10, color: 'var(--muted-foreground)', padding: '4px 8px 6px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Blocos</p>
             {flatFiltered.map((cmd, i) => (
               <button
                 key={cmd.label}
@@ -1067,7 +1067,7 @@ export function RichTextEditor({
         {linkDialogOpen && (
           <FloatingDialog
             onClose={() => setLinkDialogOpen(false)}
-            title="Insert link"
+            title="Inserir vínculo"
             icon={<LinkIcon size={14} />}
           >
             <input
@@ -1079,9 +1079,9 @@ export function RichTextEditor({
               style={inputStyle}
             />
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={setLink} style={primaryBtnStyle}>Apply</button>
-              <button type="button" onClick={() => { editor.chain().focus().unsetLink().run(); setLinkDialogOpen(false) }} style={dangerBtnStyle}>Remove</button>
-              <button type="button" onClick={() => setLinkDialogOpen(false)} style={secondaryBtnStyle}>Cancel</button>
+              <button type="button" onClick={setLink} style={primaryBtnStyle}>Aplicar</button>
+              <button type="button" onClick={() => { editor.chain().focus().unsetLink().run(); setLinkDialogOpen(false) }} style={dangerBtnStyle}>Remover</button>
+              <button type="button" onClick={() => setLinkDialogOpen(false)} style={secondaryBtnStyle}>Cancelar</button>
             </div>
           </FloatingDialog>
         )}
@@ -1090,7 +1090,7 @@ export function RichTextEditor({
         {imageDialogOpen && (
           <FloatingDialog
             onClose={() => setImageDialogOpen(false)}
-            title="Insert image"
+            title="Inserir imagem"
             icon={<ImageIcon size={14} />}
           >
             <input
@@ -1098,7 +1098,7 @@ export function RichTextEditor({
               value={imageUrl}
               onChange={e => setImageUrl(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') insertImage(); if (e.key === 'Escape') setImageDialogOpen(false) }}
-              placeholder="https://... (image URL)"
+              placeholder="https://… (URL da imagem)"
               style={inputStyle}
             />
             {imageUrl.startsWith('http') && (
@@ -1117,8 +1117,8 @@ export function RichTextEditor({
               </div>
             )}
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={insertImage} style={primaryBtnStyle}>Insert image</button>
-              <button type="button" onClick={() => setImageDialogOpen(false)} style={secondaryBtnStyle}>Cancel</button>
+              <button type="button" onClick={insertImage} style={primaryBtnStyle}>Inserir imagem</button>
+              <button type="button" onClick={() => setImageDialogOpen(false)} style={secondaryBtnStyle}>Cancelar</button>
             </div>
           </FloatingDialog>
         )}
@@ -1143,7 +1143,7 @@ export function RichTextEditor({
             userSelect: 'none',
           }}>
             <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 500, color: 'var(--muted-foreground)', textAlign: 'center' }}>
-              {tableHover.r > 0 ? `${tableHover.r} × ${tableHover.c} table` : 'Select table size'}
+              {tableHover.r > 0 ? `Tabela ${tableHover.r} × ${tableHover.c}` : 'Escolher tamanho da tabela'}
             </p>
             <div
               ref={tableGridRef}
@@ -1186,7 +1186,7 @@ export function RichTextEditor({
               })}
             </div>
             <p style={{ margin: '6px 0 0', fontSize: 10, color: 'var(--muted-foreground)', textAlign: 'center' }}>
-              max 8 × 8
+              máx. 8 × 8
             </p>
           </div>
         </>
@@ -1332,9 +1332,9 @@ function HeadingDropdown({ editor, open, setOpen, isMobile, ref }: {
   useLayoutEffect(() => { if (open && btnRef.current) setRect(btnRef.current.getBoundingClientRect()) }, [open])
 
   if (!editor) return null
-  const current = editor.isActive('heading', { level: 1 }) ? 'Heading 1'
-    : editor.isActive('heading', { level: 2 }) ? 'Heading 2'
-    : editor.isActive('heading', { level: 3 }) ? 'Heading 3'
+  const current = editor.isActive('heading', { level: 1 }) ? 'Título 1'
+    : editor.isActive('heading', { level: 2 }) ? 'Título 2'
+    : editor.isActive('heading', { level: 3 }) ? 'Título 3'
     : 'Normal'
   const panelStyle: React.CSSProperties = isMobile && rect
     ? { position: 'fixed', top: rect.bottom + 4, left: rect.left, zIndex: 200 }
@@ -1361,9 +1361,9 @@ function HeadingDropdown({ editor, open, setOpen, isMobile, ref }: {
         }}>
           {[
             { label: 'Normal',    fs: 13, fw: 400, action: () => editor.chain().focus().setParagraph().run() },
-            { label: 'Heading 1', fs: 20, fw: 700, action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-            { label: 'Heading 2', fs: 16, fw: 700, action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-            { label: 'Heading 3', fs: 14, fw: 600, action: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+            { label: 'Título 1', fs: 20, fw: 700, action: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+            { label: 'Título 2', fs: 16, fw: 700, action: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+            { label: 'Título 3', fs: 14, fw: 600, action: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
           ].map(item => (
             <button key={item.label} type="button" onClick={() => { item.action(); setOpen(false) }}
               style={{ width: '100%', padding: '7px 10px', borderRadius: 7, border: 'none', backgroundColor: 'transparent', color: 'var(--foreground)', cursor: 'pointer', textAlign: 'left', fontSize: item.fs, fontWeight: item.fw }}
@@ -1387,8 +1387,7 @@ function FontDropdown({ editor, open, setOpen, ref, isMobile }: {
   if (!editor) return null
   const currentFont  = editor.getAttributes('textStyle').fontFamily ?? ''
   const currentEntry = FONT_FAMILIES_FLAT.find(f => f.value === currentFont)
-  const currentLabel = currentEntry?.label ?? 'Font'
-  const GROUP_ICONS: Record<string, string> = { System: '🔡', Serif: '📖', Monospace: '💻', Handwritten: '✍️' }
+  const currentLabel = currentEntry?.label ?? 'Fonte'
   // Always fixed (not only on touch): the list is up to 420px tall, so an absolute panel inside
   // the editor's overflow:hidden root gets cut off on a short window, and anchoring to the
   // button's left edge pushes the 220px panel off the right edge of a phone.
@@ -1408,13 +1407,12 @@ function FontDropdown({ editor, open, setOpen, ref, isMobile }: {
       <button ref={btnRef}
         type="button"
         onClick={() => setOpen(!open)}
-        title="Font family"
+        title="Família tipográfica"
         style={{
           display: 'flex', alignItems: 'center', gap: 4,
           padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)',
           backgroundColor: 'transparent', color: 'var(--secondary-foreground)', fontSize: 12,
           cursor: 'pointer', minWidth: 76, whiteSpace: 'nowrap',
-          fontFamily: currentFont || 'inherit',
           touchAction: 'manipulation',
         }}
       >
@@ -1437,7 +1435,7 @@ function FontDropdown({ editor, open, setOpen, ref, isMobile }: {
                 fontSize: 10, color: 'var(--muted-foreground)', margin: '6px 0 3px 8px',
                 textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600,
               }}>
-                {GROUP_ICONS[group.group]} {group.group}
+                {group.icon} {group.group}
               </p>
               {group.fonts.map(f => {
                 const isActive = currentFont === f.value
@@ -1461,7 +1459,6 @@ function FontDropdown({ editor, open, setOpen, ref, isMobile }: {
                   >
                     <span style={{
                       fontSize: 13, color: isActive ? 'var(--primary)' : 'var(--foreground)',
-                      fontFamily: f.value || 'inherit',
                       fontWeight: isActive ? 600 : 400,
                     }}>
                       {f.label}
@@ -1497,7 +1494,7 @@ function CustomColorModal({ initial, onSave, onCancel }: {
     >
       <div style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 20, width: 272, boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Custom color</p>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--foreground)' }}>Cor personalizada</p>
           <button type="button" onClick={onCancel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2, borderRadius: 5, display: 'flex' }}>
             <X size={14} />
           </button>
@@ -1510,15 +1507,15 @@ function CustomColorModal({ initial, onSave, onCancel }: {
             value={color}
             onChange={e => { if (/^#[0-9a-f]{0,6}$/i.test(e.target.value)) setColor(e.target.value) }}
             maxLength={7}
-            style={{ flex: 1, fontSize: 12, fontFamily: 'monospace', border: '1px solid var(--border)', borderRadius: 7, padding: '6px 10px', backgroundColor: 'var(--muted)', color: 'var(--foreground)', outline: 'none' }}
+            style={{ flex: 1, fontSize: 12, border: '1px solid var(--border)', borderRadius: 7, padding: '6px 10px', backgroundColor: 'var(--muted)', color: 'var(--foreground)', outline: 'none' }}
           />
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
           <button type="button" onClick={onCancel} style={{ padding: '6px 16px', borderRadius: 7, border: '1px solid var(--border)', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: 12, cursor: 'pointer' }}>
-            Cancel
+            Cancelar
           </button>
           <button type="button" onClick={() => { if (/^#[0-9a-f]{6}$/i.test(color)) onSave(color) }} style={{ padding: '6px 16px', borderRadius: 7, border: 'none', backgroundColor: 'var(--primary)', color: 'white', fontSize: 12, cursor: 'pointer', fontWeight: 600, opacity: /^#[0-9a-f]{6}$/i.test(color) ? 1 : 0.4 }}>
-            Apply
+            Aplicar
           </button>
         </div>
       </div>
@@ -1598,7 +1595,7 @@ function ColorPicker({ colors, activeValue, onSelect, isMobile }: {
         borderRadius: 10, padding: '10px 10px 8px', width: 180,
         boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
       }}>
-        <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Text color</p>
+        <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Cor do texto</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
           {colors.map(c => {
             const isActive = activeValue === c.value
@@ -1651,7 +1648,7 @@ function ColorPicker({ colors, activeValue, onSelect, isMobile }: {
           </div>
           <button
             type="button"
-            title="Open color picker"
+            title="Abrir seletor de cor"
             onClick={() => setShowCustom(true)}
             style={{ width: 28, height: 28, borderRadius: 6, border: '1px solid var(--border)', backgroundColor: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.1s', flexShrink: 0 }}
             onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--muted)')}
@@ -1693,7 +1690,7 @@ function HighlightPicker({ colors, editor, onSelect, isMobile }: {
       borderRadius: 10, padding: '10px 10px 8px', width: 180,
       boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
     }}>
-      <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Highlight</p>
+      <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '0 0 8px', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>Realce</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
         {colors.map(c => {
           const isActive = c.value

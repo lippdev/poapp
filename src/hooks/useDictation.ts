@@ -19,10 +19,10 @@ interface Recognition {
 type RecognitionCtor = new () => Recognition
 
 export const DICTATION_LANGUAGES: { code: string; label: string }[] = [
-  { code: 'en-US', label: 'English (US)' }, { code: 'en-GB', label: 'English (UK)' }, { code: 'ja-JP', label: '日本語' },
-  { code: 'zh-CN', label: '中文 (简体)' }, { code: 'ko-KR', label: '한국어' }, { code: 'es-ES', label: 'Español' },
-  { code: 'fr-FR', label: 'Français' }, { code: 'de-DE', label: 'Deutsch' }, { code: 'pt-BR', label: 'Português (Brasil)' },
-  { code: 'it-IT', label: 'Italiano' }, { code: 'hi-IN', label: 'हिन्दी' }, { code: 'bn-BD', label: 'বাংলা' },
+  { code: 'pt-BR', label: 'Português (Brasil)' }, { code: 'en-US', label: 'Inglês (EUA)' }, { code: 'en-GB', label: 'Inglês (Reino Unido)' },
+  { code: 'ja-JP', label: 'Japonês' }, { code: 'zh-CN', label: 'Chinês (simplificado)' }, { code: 'ko-KR', label: 'Coreano' },
+  { code: 'es-ES', label: 'Espanhol' }, { code: 'fr-FR', label: 'Francês' }, { code: 'de-DE', label: 'Alemão' },
+  { code: 'it-IT', label: 'Italiano' }, { code: 'hi-IN', label: 'Hindi' }, { code: 'bn-BD', label: 'Bengali' },
 ]
 
 const LANG_KEY = 'dotstell:dictation-lang'
@@ -54,17 +54,17 @@ function debugEnabled(): boolean {
 }
 
 function initialLanguage(): string {
-  if (typeof window === 'undefined') return 'en-US'
+  if (typeof window === 'undefined') return 'pt-BR'
   const saved = localStorage.getItem(LANG_KEY)
-  return saved ?? (DICTATION_LANGUAGES.some(l => l.code === navigator.language) ? navigator.language : 'en-US')
+  return saved ?? 'pt-BR'
 }
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'Microphone access is blocked. Allow it for this site in your browser settings, then try again.',
-  'service-not-allowed': 'Your browser does not allow speech recognition for this site.',
-  'audio-capture': 'No microphone was found.',
-  network: 'The browser\'s speech service could not be reached. Check your connection.',
-  'language-not-supported': 'That language is not available for dictation in this browser.',
+  'not-allowed': 'O acesso ao microfone está bloqueado. Permita o acesso a este site nas configurações do navegador e tente novamente.',
+  'service-not-allowed': 'O navegador não permite reconhecimento de voz neste site.',
+  'audio-capture': 'Nenhum microfone encontrado.',
+  network: 'Não foi possível acessar o serviço de voz do navegador. Verifique sua conexão.',
+  'language-not-supported': 'Esse idioma não está disponível para ditado neste navegador.',
 }
 
 /**
@@ -157,7 +157,7 @@ export function useDictation(sink: { onText: (text: string) => void; onLive?: (t
         if (!current()) return
         if (e.error === 'no-speech' || e.error === 'aborted') return
         wantRef.current = false
-        setError(ERRORS[e.error] ?? 'Dictation stopped unexpectedly.')
+        setError(ERRORS[e.error] ?? 'O ditado parou inesperadamente.')
       }
       rec.onend = () => {
         if (!current()) return
@@ -167,7 +167,7 @@ export function useDictation(sink: { onText: (text: string) => void; onLive?: (t
           if (quickEndsRef.current >= MAX_QUICK_ENDS) {
             wantRef.current = false
             setListening(false); setInterim('')
-            setError('Dictation keeps stopping on this device. Check the microphone permission and try again.')
+            setError('O ditado está parando neste dispositivo. Verifique a permissão do microfone e tente novamente.')
             return
           }
           try { begin() } catch { wantRef.current = false; setListening(false) }
@@ -178,7 +178,7 @@ export function useDictation(sink: { onText: (text: string) => void; onLive?: (t
       rec.start()
     }
 
-    try { begin(); setListening(true) } catch { wantRef.current = false; setError('Dictation could not start.') }
+    try { begin(); setListening(true) } catch { wantRef.current = false; setError('Não foi possível iniciar o ditado.') }
   }, [lang, clearTimer, flushGuess])
 
   const setLang = useCallback((code: string) => {

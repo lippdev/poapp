@@ -1,15 +1,17 @@
 'use client'
+
+import { GraphControls } from '@/components/ui/graph-controls'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import ReactFlow, {
-  Node, Background, Controls, MiniMap,
+import {
+  ReactFlow, Node, Edge, Background, MiniMap,
   useNodesState, useEdgesState, BackgroundVariant,
   MarkerType, Connection, NodeTypes,
   Handle, Position, EdgeTypes, EdgeProps,
-  getBezierPath, BaseEdge, useReactFlow, ReactFlowProvider,
-} from 'reactflow'
-import 'reactflow/dist/style.css'
+  getBezierPath, BaseEdge, useReactFlow, ReactFlowProvider, type AriaLabelConfig,
+} from '@xyflow/react'
+import '@xyflow/react/dist/style.css'
 import { X, ExternalLink, Link2, Trash2, FileText, Users, Bookmark, CheckSquare, Sparkles } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { LinkableType } from '@/types'
@@ -33,11 +35,28 @@ interface GLink {
   label?: string
 }
 
+type KnowledgeNode = Node<{ label: string; type: string; selected: boolean }>
+type KnowledgeEdge = Edge<{ onDelete: (id: string) => void }>
+
+const DIRECTIONS: Partial<Record<string, string>> = {
+  up: 'para cima', down: 'para baixo', left: 'para a esquerda', right: 'para a direita',
+}
+const GRAPH_ARIA_LABELS = {
+  'node.a11yDescription.default': 'Nó do grafo de conhecimento.',
+  'node.a11yDescription.keyboardDisabled': 'Com as interações desbloqueadas, pressione Enter ou Espaço para selecionar o nó. Use as setas para movê-lo e Esc para cancelar a seleção.',
+  'edge.a11yDescription.default': 'Com as interações desbloqueadas, pressione Enter ou Espaço para selecionar o vínculo e Esc para cancelar a seleção.',
+  'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
+    `Nó selecionado movido ${DIRECTIONS[direction] ?? 'com as setas'}. Posição anterior: x ${x}, y ${y}.`,
+} satisfies Partial<AriaLabelConfig>
+
 const TYPE_COLOR: Record<string, string> = {
   note: 'var(--primary)', person: '#10b981', bookmark: '#f59e0b', task: '#ef4444',
 }
 const TYPE_EMOJI: Record<string, string> = {
   note: '📑', person: '👤', bookmark: '🔖', task: '✅',
+}
+const TYPE_LABEL: Partial<Record<string, string>> = {
+  note: 'nota', person: 'contato', bookmark: 'favorito', task: 'tarefa',
 }
 const TYPE_ICON: Record<string, React.ElementType> = {
   note: FileText, person: Users, bookmark: Bookmark, task: CheckSquare,
@@ -47,7 +66,7 @@ const TYPE_HREF: Record<string, (id: string) => string> = {
 }
 
 // ── Custom Node ──────────────────────────────────────────────
-function GraphNode({ data }: { data: { label: string; type: string; selected: boolean } }) {
+function GraphNode({ data }: Pick<KnowledgeNode, 'data'>) {
   const color = TYPE_COLOR[data.type] ?? 'var(--primary)'
   return (
     <div style={{
@@ -61,10 +80,10 @@ function GraphNode({ data }: { data: { label: string; type: string; selected: bo
       <Handle type="target" position={Position.Top} style={{ background: color, border: 'none', width: 8, height: 8 }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span style={{ fontSize: 10, color: color, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-          {TYPE_EMOJI[data.type]} {data.type}
+          {TYPE_EMOJI[data.type]} {TYPE_LABEL[data.type] ?? 'registro'}
         </span>
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--foreground)', lineHeight: 1.3 }}>
-          {data.label || 'Untitled'}
+          {data.label || 'Sem título'}
         </span>
       </div>
       <Handle type="source" position={Position.Bottom} style={{ background: color, border: 'none', width: 8, height: 8 }} />
@@ -73,7 +92,7 @@ function GraphNode({ data }: { data: { label: string; type: string; selected: bo
 }
 
 // ── Custom Edge with delete button ───────────────────────────
-function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps) {
+function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps<KnowledgeEdge>) {
   const [edgePath, labelX, labelY] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
   return (
     <>
@@ -81,7 +100,7 @@ function DeletableEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition,
       <foreignObject width={20} height={20} x={labelX - 10} y={labelY - 10} style={{ cursor: 'pointer', overflow: 'visible' }}>
         <div
           onClick={() => data?.onDelete(id)}
-          title="Remove link"
+          title="Remover vínculo"
           style={{
             width: 20, height: 20, borderRadius: '50%',
             backgroundColor: 'var(--secondary)', border: '1px solid var(--border)',
@@ -141,8 +160,8 @@ function GraphPageInner() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(obj))
   }
 
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const [nodes, setNodes, onNodesChange] = useNodesState<KnowledgeNode>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<KnowledgeEdge>([])
 
   // Persist node positions after any drag. useEffect reads the committed nodes list
   // rather than calling savePositions inside the setState updater — state updaters
@@ -198,10 +217,18 @@ function GraphPageInner() {
     })
 
     let gridSlot = 0
-    const newNodes = sorted.map(item => {
+    const newNodes = sorted.map((item): KnowledgeNode => {
       const saved = savedPos.get(item.id)
+      const node = {
+        id: item.id,
+        type: 'graphNode',
+        data: { label: item.title, type: item.type, selected: false },
+        ariaRole: 'button',
+        ariaLabel: `${TYPE_LABEL[item.type] ?? 'registro'}: ${item.title || 'Sem título'}`,
+        domAttributes: { 'aria-roledescription': 'nó' },
+      } satisfies Omit<KnowledgeNode, 'position'>
       if (saved) {
-        return { id: item.id, type: 'graphNode', position: saved, data: { label: item.title, type: item.type, selected: false } }
+        return { ...node, position: saved }
       }
       // Advance the grid slot until it doesn't collide with any claimed position
       let pos: { x: number; y: number }
@@ -210,7 +237,7 @@ function GraphPageInner() {
         gridSlot++
       } while (claimed.some(p => Math.abs(p.x - pos.x) < xGap * 0.6 && Math.abs(p.y - pos.y) < yGap * 0.6))
       claimed.push(pos)
-      return { id: item.id, type: 'graphNode', position: pos, data: { label: item.title, type: item.type, selected: false } }
+      return { ...node, position: pos }
     })
 
     setNodes(newNodes)
@@ -220,14 +247,17 @@ function GraphPageInner() {
   // Effect 2: Update edges independently — never touches node positions
   useEffect(() => {
     const filtered = filter === 'all' ? items : items.filter(i => i.type === filter)
-    const visibleIds = new Set(filtered.map(i => i.id))
+    const visibleTitles = new Map(filtered.map(item => [item.id, item.title || 'Sem título']))
     setEdges(
       links
-        .filter(l => visibleIds.has(l.source_id) && visibleIds.has(l.target_id))
+        .filter(l => visibleTitles.has(l.source_id) && visibleTitles.has(l.target_id))
         .map(l => ({
           id: l.id,
           source: l.source_id,
           target: l.target_id,
+          ariaRole: 'button',
+          ariaLabel: `Vínculo de ${visibleTitles.get(l.source_id)} com ${visibleTitles.get(l.target_id)}`,
+          domAttributes: { 'aria-roledescription': 'vínculo' },
           type: 'deletable',
           animated: true,
           style: { stroke: 'var(--border)', strokeWidth: 1.5 },
@@ -290,10 +320,10 @@ function GraphPageInner() {
     }, 4000)
     deleteCancelRef.current.set(edgeId, timer)
 
-    toast('Link removed', {
+    toast('Vínculo removido', {
       duration: 4000,
       action: {
-        label: 'Undo',
+        label: 'Desfazer',
         onClick: () => {
           clearTimeout(deleteCancelRef.current.get(edgeId))
           deleteCancelRef.current.delete(edgeId)
@@ -330,20 +360,20 @@ function GraphPageInner() {
         <div style={{ padding: '20px 24px 0', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
             <div>
-              <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>Knowledge Graph</h1>
+              <h1 style={{ fontSize: 18, fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>Grafo de conhecimento</h1>
               <p style={{ fontSize: 12, color: 'var(--muted-foreground)', marginTop: 2 }}>
-                Drag from a node handle to another to create a link · Click a node to inspect it
+                Arraste de um ponto de conexão a outro para criar um vínculo · Clique em um nó para ver os detalhes
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                {nodes.length} nodes · {edges.length} links
+                {nodes.length} {nodes.length === 1 ? 'nó' : 'nós'} · {edges.length} {edges.length === 1 ? 'vínculo' : 'vínculos'}
               </span>
               {aiLoaded && aiConfig.provider && (
                 <button
                   type="button"
                   onClick={() => setAiPanelOpen(v => !v)}
-                  title="AI Graph Intelligence"
+                  title="Análise do grafo com IA"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5,
                     fontSize: 11, fontWeight: 600, cursor: 'pointer',
@@ -354,7 +384,7 @@ function GraphPageInner() {
                     transition: 'all 0.15s',
                   }}
                 >
-                  <Sparkles size={12} /> AI
+                  <Sparkles size={12} /> IA
                 </button>
               )}
               <button
@@ -374,7 +404,7 @@ function GraphPageInner() {
                 onMouseEnter={e => { e.currentTarget.style.color = 'var(--foreground)'; e.currentTarget.style.borderColor = 'var(--border)' }}
                 onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)'; e.currentTarget.style.borderColor = 'var(--border)' }}
               >
-                Reset layout
+                Redefinir disposição
               </button>
             </div>
           </div>
@@ -394,7 +424,7 @@ function GraphPageInner() {
                   transition: 'all 0.15s',
                 }}
               >
-                {TYPE_EMOJI[type] ?? '🌐'} {type.charAt(0).toUpperCase() + type.slice(1)}
+                {TYPE_EMOJI[type] ?? '🌐'} {TYPE_LABEL[type] ?? 'registro'}
                 {type !== 'all' && stats[type] != null && (
                   <span style={{ backgroundColor: 'rgba(0,0,0,0.2)', padding: '0 5px', borderRadius: 99 }}>{stats[type]}</span>
                 )}
@@ -405,9 +435,9 @@ function GraphPageInner() {
           {/* Hint bar */}
           <div style={{ display: 'flex', gap: 16, marginBottom: 12, flexWrap: 'wrap' }}>
             {[
-              { key: 'Drag handle → node', desc: 'Create a link' },
-              { key: 'Click node', desc: 'Inspect & navigate' },
-              { key: 'Click × on edge', desc: 'Remove link' },
+              { key: 'Arrastar a alça até outro nó', desc: 'Criar vínculo' },
+              { key: 'Clicar no nó', desc: 'Ver detalhes e navegar' },
+              { key: 'Clicar no × do vínculo', desc: 'Remover vínculo' },
             ].map(({ key, desc }) => (
               <span key={key} style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>
                 <kbd style={{ backgroundColor: 'var(--secondary)', border: '1px solid var(--border)', padding: '1px 6px', borderRadius: 4, color: 'var(--muted-foreground)', fontSize: 10 }}>{key}</kbd>
@@ -422,14 +452,16 @@ function GraphPageInner() {
           <div style={{ flex: 1, minWidth: 0 }}>
             {loading ? (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--muted-foreground)' }}>
-                Loading graph...
+                Carregando grafo…
               </div>
             ) : nodes.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 8 }}>
-                <p style={{ color: 'var(--muted-foreground)' }}>No items yet — add notes, people, tasks or bookmarks</p>
+                <p style={{ color: 'var(--muted-foreground)' }}>Ainda não há itens. Adicione notas, pessoas, tarefas ou favoritos.</p>
               </div>
             ) : (
               <ReactFlow
+                aria-label="Grafo de conhecimento"
+                ariaLabelConfig={GRAPH_ARIA_LABELS}
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={NODE_TYPES}
@@ -439,15 +471,17 @@ function GraphPageInner() {
                 onConnect={handleConnect}
                 onNodeClick={handleNodeClick}
                 onPaneClick={() => setSelected(null)}
+                autoPanOnNodeFocus={false}
                 fitView
                 fitViewOptions={{ padding: 0.15 }}
                 proOptions={{ hideAttribution: true }}
                 deleteKeyCode={null}
               >
                 <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />
-                <Controls style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }} />
-                <MiniMap
-                  nodeColor={node => TYPE_COLOR[(node.data as { type: string }).type] ?? 'var(--primary)'}
+                <GraphControls style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }} />
+                <MiniMap<KnowledgeNode>
+                  ariaLabel="Minimapa do grafo"
+                  nodeColor={node => TYPE_COLOR[node.data.type] ?? 'var(--primary)'}
                   maskColor="rgba(10,10,15,0.85)"
                   style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)' }}
                 />
@@ -475,7 +509,7 @@ function GraphPageInner() {
                   <div style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: 'color-mix(in srgb, var(--primary) 14%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Sparkles size={13} color="var(--primary)" />
                   </div>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Graph Intelligence</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Análise do grafo</span>
                 </div>
                 <button type="button" onClick={() => setAiPanelOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 4 }}>
                   <X size={14} />
@@ -513,10 +547,10 @@ function GraphPageInner() {
                       {(() => { const Icon = TYPE_ICON[selected.type] ?? FileText; return <Icon size={13} color={TYPE_COLOR[selected.type] ?? 'var(--primary)'} /> })()}
                     </div>
                     <span style={{ fontSize: 10, color: TYPE_COLOR[selected.type] ?? 'var(--primary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                      {selected.type}
+                      {TYPE_LABEL[selected.type] ?? 'registro'}
                     </span>
                   </div>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--foreground)', margin: 0, wordBreak: 'break-word' }}>{selected.title || 'Untitled'}</p>
+                  <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--foreground)', margin: 0, wordBreak: 'break-word' }}>{selected.title || 'Sem título'}</p>
                   {selected.tags && selected.tags.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
                       {selected.tags.map(tag => (
@@ -543,7 +577,7 @@ function GraphPageInner() {
                     textDecoration: 'none', fontSize: 13, fontWeight: 500,
                   }}
                 >
-                  <ExternalLink size={13} /> Open {selected.type}
+                  <ExternalLink size={13} /> Abrir {TYPE_LABEL[selected.type] ?? 'registro'}
                 </a>
               </div>
 
@@ -552,19 +586,19 @@ function GraphPageInner() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                   <Link2 size={13} color="var(--muted-foreground)" />
                   <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                    Connections ({selectedLinks.outgoing.length + selectedLinks.incoming.length})
+                    Conexões ({selectedLinks.outgoing.length + selectedLinks.incoming.length})
                   </span>
                 </div>
 
                 {selectedLinks.outgoing.length === 0 && selectedLinks.incoming.length === 0 && (
                   <p style={{ fontSize: 12, color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
-                    No connections yet. Drag from the bottom handle to another node to create one.
+                    Ainda não há conexões. Arraste do ponto inferior até outro nó para criar uma.
                   </p>
                 )}
 
                 {selectedLinks.outgoing.length > 0 && (
                   <>
-                    <p style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 6px' }}>Links to</p>
+                    <p style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 6px' }}>Tem vínculos com</p>
                     {selectedLinks.outgoing.map(({ id, other }) => other && (
                       <ConnectionItem key={id} item={other} onDelete={() => handleDeleteEdge(id)} />
                     ))}
@@ -573,7 +607,7 @@ function GraphPageInner() {
 
                 {selectedLinks.incoming.length > 0 && (
                   <>
-                    <p style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '12px 0 6px' }}>Linked from</p>
+                    <p style={{ fontSize: 10, color: 'var(--muted-foreground)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '12px 0 6px' }}>Recebe vínculos de</p>
                     {selectedLinks.incoming.map(({ id, other }) => other && (
                       <ConnectionItem key={id} item={other} onDelete={() => handleDeleteEdge(id)} />
                     ))}
@@ -597,11 +631,11 @@ function ConnectionItem({ item, onDelete }: { item: GraphItem; onDelete: () => v
         <Icon size={12} color={color} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 12, color: 'var(--foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title || 'Untitled'}</p>
-        <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: 0, textTransform: 'capitalize' }}>{item.type}</p>
+        <p style={{ fontSize: 12, color: 'var(--foreground)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title || 'Sem título'}</p>
+        <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: 0, textTransform: 'capitalize' }}>{TYPE_LABEL[item.type] ?? 'registro'}</p>
       </div>
       <button type="button" onClick={onDelete} style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 3, flexShrink: 0, borderRadius: 4 }}
-        title="Remove link"
+        title="Remover vínculo"
         onMouseEnter={e => { e.currentTarget.style.color = '#ef4444' }}
         onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)' }}
       >

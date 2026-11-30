@@ -4,7 +4,7 @@ import { Note } from '@/types'
 import { formatRelative } from '@/lib/utils'
 
 const TYPE_ICON  = { plain: AlignLeft, markdown: FileText, checklist: CheckSquare }
-const TYPE_LABEL = { plain: 'Plain', markdown: 'Rich text', checklist: 'List' }
+const TYPE_LABEL = { plain: 'Texto simples', markdown: 'Texto formatado', checklist: 'Lista' }
 const TYPE_COLOR = { plain: 'var(--muted-foreground)', markdown: 'var(--primary)', checklist: '#10b981' }
 
 function htmlToText(html: string): string {
@@ -27,7 +27,7 @@ export function NoteRow({ note, onClick, onDelete, onContextMenu, onPin }: NoteR
   const color = TYPE_COLOR[note.type]
 
   const preview = note.type === 'checklist'
-    ? `${note.checklist_items?.filter(i => i.checked).length ?? 0}/${note.checklist_items?.length ?? 0} items done`
+    ? `${note.checklist_items?.filter(i => i.checked).length ?? 0} de ${note.checklist_items?.length ?? 0} itens concluídos`
     : htmlToText(note.content).slice(0, 80) || ''
 
   return (
@@ -70,7 +70,7 @@ export function NoteRow({ note, onClick, onDelete, onContextMenu, onPin }: NoteR
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {note.title || 'Untitled'}
+            {note.title || 'Sem título'}
           </p>
           {note.pinned && <Pin size={11} style={{ color: 'var(--primary)', flexShrink: 0 }} />}
         </div>
@@ -110,7 +110,7 @@ export function NoteRow({ note, onClick, onDelete, onContextMenu, onPin }: NoteR
           type="button"
           className="pin-btn"
           onClick={e => { e.stopPropagation(); onPin() }}
-          title={note.pinned ? 'Unpin' : 'Pin'}
+          title={note.pinned ? 'Desafixar' : 'Fixar'}
           style={{
             opacity: 0, transition: 'opacity 0.15s', background: 'none', border: 'none',
             cursor: 'pointer', color: note.pinned ? 'var(--primary)' : 'var(--muted-foreground)',

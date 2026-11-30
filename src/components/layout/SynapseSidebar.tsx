@@ -34,13 +34,13 @@ export function SynapseSidebar({ mobileOpen, onMobileClose, sidebarTrigger }: Sy
         </WorkspaceLink>
         {!showFullSidebar && (
           <Dialog.Close asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label="Close navigation">
+            <Button type="button" variant="ghost" size="icon" aria-label="Fechar navegação">
               <X size={18} aria-hidden="true" />
             </Button>
           </Dialog.Close>
         )}
       </div>
-      <nav className="synapse-sidebar-nav" aria-label="Workspace navigation">
+      <nav className="synapse-sidebar-nav" aria-label="Navegação do espaço de trabalho">
         {WORKSPACE_SECTIONS.map(({ label, items }) => (
           <div className="synapse-nav-group" key={label}>
             <h2>{label}</h2>
@@ -58,11 +58,11 @@ export function SynapseSidebar({ mobileOpen, onMobileClose, sidebarTrigger }: Sy
         ))}
       </nav>
       <footer className="synapse-sidebar-footer">
-        <a href="https://github.com/dotstell/dotstell" target="_blank" rel="noreferrer" title="Original project source">
-          Based on Dotstell · AGPL-3.0
+        <a href="https://github.com/dotstell/dotstell" target="_blank" rel="noreferrer" title="Código-fonte do projeto original">
+          Baseado no Dotstell · AGPL-3.0
         </a>
         {authConfigured && (
-          <Button type="button" variant="ghost" size="icon" aria-label="Sign out" onClick={signOut}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Sair" onClick={signOut}>
             <LogOut size={16} aria-hidden="true" />
           </Button>
         )}
@@ -83,7 +83,7 @@ export function SynapseSidebar({ mobileOpen, onMobileClose, sidebarTrigger }: Sy
           sidebarTrigger.current?.focus()
         }}
       >
-        <Dialog.Title className="sr-only">Workspace navigation</Dialog.Title>
+        <Dialog.Title className="sr-only">Navegação do espaço de trabalho</Dialog.Title>
         {contents}
       </Dialog.Content>
     </Dialog.Root>

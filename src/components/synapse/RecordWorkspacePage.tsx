@@ -24,7 +24,7 @@ export async function RecordWorkspacePage({ section, filters }: { section: strin
   if (section === 'workspace') return (
     <WorkspacePanel {...page}>
       <WorkspaceFilters scope={scope} />
-      <WorkspaceNotice title="Add a separate workspace"><CreateWorkspace /></WorkspaceNotice>
+      <WorkspaceNotice title="Adicionar outro espaço de trabalho"><CreateWorkspace /></WorkspaceNotice>
     </WorkspacePanel>
   )
   const requestedProduct = canonicalNotionId(filters.product) ?? undefined
@@ -33,7 +33,7 @@ export async function RecordWorkspacePage({ section, filters }: { section: strin
   try {
     [data, status] = await Promise.all([loadWorkspaceRecords(scope, requestedProduct), loadWorkspaceStatus(scope)])
   } catch {
-    return <WorkspacePanel {...page}><WorkspaceNotice title="Could not load records">Try again. No cached record is shown while access could not be checked.</WorkspaceNotice></WorkspacePanel>
+    return <WorkspacePanel {...page}><WorkspaceNotice title="Não foi possível carregar os registros">Tente novamente. Os registros em cache só são exibidos depois de verificar o acesso.</WorkspaceNotice></WorkspacePanel>
   }
   const selected = selectWorkspaceProduct(data.records, requestedProduct)
   const query = typeof filters.q === 'string' ? filters.q.slice(0, 160) : undefined
@@ -51,20 +51,20 @@ export async function RecordWorkspacePage({ section, filters }: { section: strin
       <WorkspaceFilters scope={scope} records={data.records} product={selected} query={query} search={section === 'search'} />
       {overview && connected && (
         <div className="synapse-overview-strip">
-          <div><small>Notion sources</small><strong>{currentSources} / {status.mappings.length} current</strong></div>
-          <div><small>Products in this view</small><strong>{results.filter(record => record.kind === 'product').length}</strong></div>
-          <div><small>Connection</small><strong>Read-only</strong></div>
-          <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace.id)}>Manage sources</Link>
+          <div><small>Fontes do Notion</small><strong>{currentSources.toLocaleString('pt-BR')} de {status.mappings.length.toLocaleString('pt-BR')} {status.mappings.length === 1 ? 'atualizada' : 'atualizadas'}</strong></div>
+          <div><small>Produtos nesta visualização</small><strong>{results.filter(record => record.kind === 'product').length.toLocaleString('pt-BR')}</strong></div>
+          <div><small>Conexão</small><strong>Somente leitura</strong></div>
+          <Link className="synapse-text-link" href={workspaceLink('/workspace/integrations', workspace.id)}>Gerenciar fontes</Link>
         </div>
       )}
       <NotionUnavailable workspace={workspace.id} {...status} />
       {results.length > 0 && (
         <section className="synapse-workspace-section">
-          {overview && <h2>Recently edited in Notion</h2>}
+          {overview && <h2>Editados recentemente no Notion</h2>}
           <WorkspaceRecords records={results.slice(0, overview ? 12 : 400)} workspace={workspace.id} />
         </section>
       )}
-      {!results.length && currentSources > 0 && <WorkspaceNotice title="No matching records">Try another workspace or change the filters. Only visible, mapped Notion records appear here.</WorkspaceNotice>}
+      {!results.length && currentSources > 0 && <WorkspaceNotice title="Nenhum registro encontrado">Tente outro espaço de trabalho ou altere os filtros. Só aparecem registros do Notion mapeados e visíveis para você.</WorkspaceNotice>}
       <WorkspaceCoverage truncated={data.truncated} />
       {overview && <LegacyTools />}
     </WorkspacePanel>
@@ -74,7 +74,7 @@ export async function RecordWorkspacePage({ section, filters }: { section: strin
 function LegacyTools() {
   return (
     <section className="synapse-workspace-section">
-      <h2>Internal tools</h2>
+      <h2>Ferramentas internas</h2>
       <div className="flex flex-wrap gap-4 text-sm text-[var(--muted-foreground)]">
         {WORKSPACE_LEGACY_TOOLS.map(tool => <Link key={tool.href} href={tool.href} className="synapse-text-link">{tool.label}</Link>)}
       </div>

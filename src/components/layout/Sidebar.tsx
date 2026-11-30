@@ -16,16 +16,16 @@ import { WORKSPACE_HOME } from '@/lib/synapse/navigation'
 
 const NAV_ITEMS = [
   { href: WORKSPACE_HOME, icon: LayoutDashboard, label: 'Synapse' },
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/notes',     icon: FileText,        label: 'Notes' },
-  { href: '/people',    icon: Users,           label: 'People' },
-  { href: '/bookmarks', icon: Bookmark,        label: 'Bookmarks' },
-  { href: '/tasks',     icon: CheckSquare,     label: 'Tasks' },
-  { href: '/tags',      icon: Tag,             label: 'Tags' },
-  { href: '/graph',     icon: Network,         label: 'Graph' },
-  { href: '/help',      icon: HelpCircle,      label: 'Help' },
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Painel' },
+  { href: '/notes',     icon: FileText,        label: 'Notas' },
+  { href: '/people',    icon: Users,           label: 'Pessoas' },
+  { href: '/bookmarks', icon: Bookmark,        label: 'Favoritos' },
+  { href: '/tasks',     icon: CheckSquare,     label: 'Tarefas' },
+  { href: '/tags',      icon: Tag,             label: 'Etiquetas' },
+  { href: '/graph',     icon: Network,         label: 'Grafo' },
+  { href: '/help',      icon: HelpCircle,      label: 'Ajuda' },
   // railLabel: the 64px tablet rail only has room for ~9 characters under the icon.
-  { href: '/import-export', icon: ArrowLeftRight, label: 'Import & Export', railLabel: 'Data' },
+  { href: '/import-export', icon: ArrowLeftRight, label: 'Importar e exportar', railLabel: 'Dados' },
 ]
 
 interface TooltipState {
@@ -165,7 +165,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
             <DotstellLogo size="md" />
             <button
               type="button"
-              aria-label="Close navigation"
+              aria-label="Fechar navegação"
               onClick={closeDrawer}
               style={{
                 width: 32, height: 32, borderRadius: 8,
@@ -194,7 +194,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               }}
             >
               <Search size={14} />
-              <span>Search...</span>
+              <span>Buscar…</span>
             </button>
           </div>
 
@@ -241,7 +241,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               onTouchEnd={e => { e.currentTarget.style.color = 'var(--sidebar-muted)'; e.currentTarget.style.backgroundColor = 'transparent' }}
             >
               <LogOut size={17} />
-              <span>Sign out</span>
+              <span>Sair</span>
             </button>
           </div>
         </aside>
@@ -286,7 +286,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
           {railed ? (
             <button
               type="button"
-              aria-label="Expand sidebar"
+              aria-label="Expandir barra lateral"
               onClick={toggle}
               onMouseEnter={e => showTip(e, 'dotstell')}
               onMouseLeave={hideTip}
@@ -299,7 +299,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               <DotstellLogo size="md" />
               <button
                 type="button"
-                aria-label="Collapse sidebar"
+                aria-label="Recolher barra lateral"
                 className="touch-target-sm"
                 onClick={toggle}
                 style={{
@@ -322,8 +322,8 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
           {railed ? (
             <SidebarIconBtn
               as="button"
-              label="Search"
-              onMouseEnter={e => showTip(e, isMac ? 'Search  ⌘K' : 'Search  Ctrl+K')}
+              label="Buscar"
+              onMouseEnter={e => showTip(e, isMac ? 'Buscar ⌘K' : 'Buscar Ctrl+K')}
               onMouseLeave={hideTip}
               onClick={onOpenPalette}
             >
@@ -342,7 +342,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               }}
             >
               <Search size={14} />
-              <span>Search...</span>
+              <span>Buscar…</span>
               <kbd style={{
                 marginLeft: 'auto', fontSize: 10,
                 backgroundColor: 'var(--muted)',
@@ -414,8 +414,8 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
           <div style={{ padding: '6px 12px', flexShrink: 0 }}>
             <SidebarIconBtn
               as="button"
-              label="Expand menu"
-              onMouseEnter={e => showTip(e, 'Expand menu')}
+              label="Expandir menu"
+              onMouseEnter={e => showTip(e, 'Expandir menu')}
               onMouseLeave={hideTip}
               onClick={toggle}
             >
@@ -437,7 +437,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
           // than depending on nav's sizing behavior to happen to work out correctly.
           marginTop: 'auto',
         }}
-          onMouseEnter={railed ? e => showTip(e as React.MouseEvent<HTMLElement>, 'Change theme') : undefined}
+          onMouseEnter={railed ? e => showTip(e as React.MouseEvent<HTMLElement>, 'Alterar tema') : undefined}
           onMouseLeave={railed ? hideTip : undefined}
         >
           <ThemePicker current={theme} onSelect={setTheme} collapsed={railed} />
@@ -448,9 +448,9 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
           {railed ? (
             <SidebarIconBtn
               as="button"
-              label="Sign out"
+              label="Sair"
               danger
-              onMouseEnter={e => showTip(e, 'Sign out')}
+              onMouseEnter={e => showTip(e, 'Sair')}
               onMouseLeave={hideTip}
               onClick={signOut}
             >
@@ -468,7 +468,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--sidebar-muted)'; e.currentTarget.style.backgroundColor = 'transparent' }}
             >
               <LogOut size={16} />
-              <span>Sign out</span>
+              <span>Sair</span>
             </button>
           )}
         </div>
@@ -484,7 +484,7 @@ function LegacySidebar({ onOpenPalette, mobileOpen: isDrawerOpen, onMobileClose:
               fontSize: 10, color: 'var(--sidebar-muted)', letterSpacing: '0.04em',
               fontWeight: 500,
             }}>
-              Desktop{appVersion ? ` v${appVersion}` : ''}
+              Aplicativo para computador{appVersion ? ` v${appVersion}` : ''}
             </span>
           </div>
         )}

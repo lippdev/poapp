@@ -11,22 +11,22 @@ type DraftFormat   = 'outline' | 'meeting' | 'daily' | 'research' | 'ooo' | 'pro
 type ImproveFormat = 'improve_english' | 'formal' | 'concise' | 'expand' | 'rewrite'
 
 const DRAFT_TEMPLATES: { key: DraftFormat; label: string; desc: string; emoji: string }[] = [
-  { key: 'outline',  label: 'Outline',        desc: 'Headings & bullet structure',   emoji: '📋' },
-  { key: 'meeting',  label: 'Meeting notes',   desc: 'Agenda, discussion, action items', emoji: '🤝' },
-  { key: 'daily',    label: 'Daily log',       desc: 'Done, blockers, tomorrow',     emoji: '📅' },
-  { key: 'research', label: 'Research note',   desc: 'Background, findings, sources',emoji: '🔬' },
-  { key: 'ooo',      label: 'OoO email',       desc: 'Out of office auto-reply',     emoji: '✈️' },
-  { key: 'proposal', label: 'Proposal',        desc: 'Problem, solution, timeline',  emoji: '📊' },
-  { key: 'status',   label: 'Status report',   desc: 'Progress, metrics, next steps',emoji: '📈' },
-  { key: 'email',    label: 'Email draft',     desc: 'Professional business email',  emoji: '✉️' },
+  { key: 'outline',  label: 'Sumário',        desc: 'Títulos e tópicos',   emoji: '📋' },
+  { key: 'meeting',  label: 'Notas de reunião',   desc: 'Pauta, discussão e próximas ações', emoji: '🤝' },
+  { key: 'daily',    label: 'Registro diário',       desc: 'Concluído, impedimentos e próximos passos',     emoji: '📅' },
+  { key: 'research', label: 'Nota de pesquisa',   desc: 'Contexto, conclusões e fontes',emoji: '🔬' },
+  { key: 'ooo',      label: 'E-mail de ausência',       desc: 'Resposta automática de ausência',     emoji: '✈️' },
+  { key: 'proposal', label: 'Proposta',        desc: 'Problema, solução e cronograma',  emoji: '📊' },
+  { key: 'status',   label: 'Relatório de andamento',   desc: 'Andamento, métricas e próximos passos',emoji: '📈' },
+  { key: 'email',    label: 'Rascunho de e-mail',     desc: 'E-mail profissional',  emoji: '✉️' },
 ]
 
 const IMPROVE_ACTIONS: { key: ImproveFormat; label: string; desc: string }[] = [
-  { key: 'improve_english', label: 'Improve English', desc: 'Fix grammar & clarity'     },
-  { key: 'formal',          label: 'Make formal',     desc: 'Professional tone'          },
-  { key: 'concise',         label: 'Make concise',    desc: 'Remove filler, keep essence'},
-  { key: 'expand',          label: 'Expand',          desc: 'Add detail & examples'      },
-  { key: 'rewrite',         label: 'Full rewrite',    desc: 'Clean structure & flow'     },
+  { key: 'improve_english', label: 'Melhorar o inglês', desc: 'Corrigir a gramática e melhorar a clareza'     },
+  { key: 'formal',          label: 'Tornar formal',     desc: 'Tom profissional'          },
+  { key: 'concise',         label: 'Resumir',    desc: 'Remover excessos e manter o essencial'},
+  { key: 'expand',          label: 'Expandir',          desc: 'Adicionar detalhes e exemplos'      },
+  { key: 'rewrite',         label: 'Reescrever todo o texto',    desc: 'Melhorar a estrutura e a fluidez'     },
 ]
 
 interface AIWritingPanelProps {
@@ -72,11 +72,11 @@ export function AIWritingPanel({
       }
       const res  = await fetch('/api/ai/write', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Writing failed')
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível gerar o texto')
       setResult(data.result)
       setPhase('result')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed')
+      setError(err instanceof Error ? err.message : 'Falha')
     } finally {
       setLoading(false)
     }
@@ -120,9 +120,9 @@ export function AIWritingPanel({
             <Wand2 size={14} color="var(--primary)" />
           </div>
           <div>
-            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>AI Writing</p>
+            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Escrita com IA</p>
             <p style={{ margin: 0, fontSize: 10, color: 'var(--muted-foreground)' }}>
-              {isEmpty ? 'Draft from scratch' : 'Improve existing content'}
+              {isEmpty ? 'Criar rascunho' : 'Melhorar texto existente'}
             </p>
           </div>
         </div>
@@ -141,12 +141,12 @@ export function AIWritingPanel({
             {isEmpty && (
               <div>
                 <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'block', marginBottom: 6 }}>
-                  What are you writing about?
+                  Sobre o que você está escrevendo?
                 </label>
                 <input
                   value={intent}
                   onChange={e => setIntent(e.target.value)}
-                  placeholder="e.g. Q3 security audit plan, meeting with Tanaka-san…"
+                  placeholder="Ex.: plano de auditoria de segurança do trimestre, reunião com a equipe…"
                   onKeyDown={e => { if (e.key === 'Enter' && intent.trim() && format) generate(format) }}
                   style={{
                     width: '100%', boxSizing: 'border-box',
@@ -164,7 +164,7 @@ export function AIWritingPanel({
             {/* Template / action grid */}
             <div>
               <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                {isEmpty ? 'Choose a format' : 'What would you like to do?'}
+                {isEmpty ? 'Escolher um formato' : 'O que você quer fazer?'}
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {isEmpty
@@ -211,8 +211,8 @@ export function AIWritingPanel({
                 }}
               >
                 {loading && format === 'custom'
-                  ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Drafting…</>
-                  : <><Wand2 size={13} /> Draft from my description</>
+                  ? <><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Escrevendo…</>
+                  : <><Wand2 size={13} /> Criar rascunho a partir da descrição</>
                 }
               </button>
             )}
@@ -228,7 +228,7 @@ export function AIWritingPanel({
             {loading && format !== 'custom' && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted-foreground)', fontSize: 12, padding: '4px 0' }}>
                 <Loader2 size={13} style={{ animation: 'spin 1s linear infinite', color: 'var(--primary)' }} />
-                <span>Writing your {DRAFT_TEMPLATES.find(t => t.key === format)?.label ?? IMPROVE_ACTIONS.find(a => a.key === format)?.label}…</span>
+                <span>Escrevendo: {DRAFT_TEMPLATES.find(t => t.key === format)?.label ?? IMPROVE_ACTIONS.find(a => a.key === format)?.label}…</span>
               </div>
             )}
           </>
@@ -242,9 +242,9 @@ export function AIWritingPanel({
                 <ChevronLeft size={14} />
               </button>
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Preview
+                Prévia
               </span>
-              <button type="button" onClick={handleRetry} title="Regenerate" style={{ ...iconBtnStyle, marginLeft: 'auto' }}>
+              <button type="button" onClick={handleRetry} title="Gerar novamente" style={{ ...iconBtnStyle, marginLeft: 'auto' }}>
                 <RefreshCw size={13} />
               </button>
             </div>
@@ -271,7 +271,7 @@ export function AIWritingPanel({
                 }}
               >
                 <Check size={13} />
-                {isEmpty ? 'Insert into note' : 'Replace note content'}
+                {isEmpty ? 'Inserir na nota' : 'Substituir conteúdo da nota'}
               </button>
               {!isEmpty && (
                 <button
@@ -284,7 +284,7 @@ export function AIWritingPanel({
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   }}
                 >
-                  Append to note
+                  Adicionar ao fim da nota
                 </button>
               )}
             </div>

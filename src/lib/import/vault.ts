@@ -101,7 +101,7 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
 
   // ── Refuse paths that try to escape the import before anything else looks at them
   const unsafePaths = input.filter(f => hasUnsafePath(f.path)).length
-  if (unsafePaths) warnings.push(`${unsafePaths} file(s) with unsafe paths (such as "../") were refused.`)
+  if (unsafePaths) warnings.push(`Arquivos recusados por caminho inseguro (como "../"): ${unsafePaths}.`)
 
   // ── Normalise paths and drop noise
   let files = input
@@ -119,14 +119,14 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
   // A dotstell export keeps its notes under notes/ next to people/, tasks and a JSON backup.
   const isDotstellExport = files.some(f => f.path === 'dotstell-export.json')
   if (isDotstellExport) {
-    issues.push('This looks like a dotstell export: only the notes were imported. People, tasks and bookmarks need the restore-from-backup option.')
+    issues.push('Este arquivo parece uma exportação do Dotstell. Só as notas foram importadas. Para recuperar pessoas, tarefas e favoritos, use a restauração de backup.')
     files = files.filter(f => f.path.startsWith('notes/')).map(f => ({ ...f, path: f.path.slice('notes/'.length) }))
   }
 
   const decoder = new TextDecoder('utf-8')
   const mdFiles = files.filter(f => extOf(f.path) === 'md' && !looksBinary(f.data))
   const fakeText = files.filter(f => extOf(f.path) === 'md').length - mdFiles.length
-  if (fakeText) warnings.push(`${fakeText} file(s) named .md are not text files and were refused.`)
+  if (fakeText) warnings.push(`Arquivos .md recusados por não conterem texto: ${fakeText}.`)
   const imageFiles = new Map<string, VaultFile>()
   const imageByName = new Map<string, VaultFile>()
   const unsupported = new Map<string, number>()
@@ -150,11 +150,11 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
     else bump(unsupported, extOf(f.path))
   }
   const list = (m: Map<string, number>) => [...m].map(([e, n]) => `.${e} ×${n}`).join(', ')
-  if (blocked.size) warnings.push(`Program or script files were refused and never opened: ${list(blocked)}.`)
-  if (fakeImages) warnings.push(`${fakeImages} file(s) with an image name are not valid images and were refused.`)
-  if (unsafeSvgs) warnings.push(`${unsafeSvgs} SVG image(s) contain scripts or external references and were refused.`)
-  if (nestedArchives) warnings.push(`${nestedArchives} zip or archive file(s) inside the import were not opened. Extract them and import the folder instead.`)
-  if (unsupported.size) issues.push(`Unsupported files were skipped (PDFs, audio, canvases …): ${list(unsupported)}.`)
+  if (blocked.size) warnings.push(`Programas e scripts recusados sem abrir: ${list(blocked)}.`)
+  if (fakeImages) warnings.push(`Arquivos recusados por não serem imagens válidas: ${fakeImages}.`)
+  if (unsafeSvgs) warnings.push(`Imagens SVG recusadas por conter scripts ou referências externas: ${unsafeSvgs}.`)
+  if (nestedArchives) warnings.push(`Arquivos compactados dentro da importação que não foram abertos: ${nestedArchives}. Extraia-os e importe a pasta.`)
+  if (unsupported.size) issues.push(`Arquivos incompatíveis ignorados (PDFs, áudio, telas …): ${list(unsupported)}.`)
 
   // ── Pass 1: identities, so every link can be resolved in pass 2
   interface Draft {
@@ -170,7 +170,7 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
   const drafts: Draft[] = mdFiles.map(f => {
     const raw = decoder.decode(f.data)
     const fm = splitFrontMatter(raw)
-    if (fm.error) issues.push(`"${f.path}": front matter could not be read (${fm.error}); it was kept as text.`)
+    if (fm.error) issues.push(`“${f.path}”: os metadados do cabeçalho não puderam ser lidos e foram mantidos como texto.`)
     const fmTitle = typeof fm.data.title === 'string' ? fm.data.title.trim() : ''
     return {
       id: newId(),
@@ -284,7 +284,7 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
   // A note too large for the server is dropped here, with its references, instead of failing mid-import.
   const tooBig = new Set(notes.filter(n => n.html.length > MAX_NOTE_HTML).map(n => n.id))
   if (tooBig.size) {
-    warnings.push(`${tooBig.size} note(s) are too large to import (over 2 MB of content) and were skipped.`)
+    warnings.push(`Notas ignoradas por exceder 2 MB de conteúdo: ${tooBig.size}.`)
     for (const n of notes) {
       n.linkedIds = n.linkedIds.filter(id => !tooBig.has(id))
       if (n.parentId && tooBig.has(n.parentId)) n.parentId = null
@@ -304,15 +304,15 @@ export function planMarkdownImport(input: VaultFile[], options: PlanOptions = {}
 
   // ── Turn the tallies into readable lines
   const total = (kind: string) => [...counts].filter(([k]) => k.startsWith(`${kind}\u0000`)).reduce((s, [, v]) => s + v, 0)
-  if (total('unresolved-link')) issues.push(`${total('unresolved-link')} link(s) point at notes that are not in this import and were kept as plain [[text]].`)
-  if (total('embed-as-link')) issues.push(`${total('embed-as-link')} embedded note(s) were turned into links.`)
-  if (total('unsupported-embed')) issues.push(`${total('unsupported-embed')} embedded file(s) (PDF, audio, video …) were not imported.`)
-  if (total('image-too-large')) issues.push(`${total('image-too-large')} image(s) over ${Math.round(maxImageBytes / 1024)} KB were left out.`)
-  if (total('image-skipped')) issues.push(`${total('image-skipped')} image(s) could not be found in the import.`)
-  if (total('local-link')) issues.push(`${total('local-link')} link(s) to local files were kept as plain text.`)
-  if (total('unsafe-link')) issues.push(`${total('unsafe-link')} link(s) with an unsafe address were removed.`)
-  if (madeHarmless) warnings.push(`${madeHarmless} note(s) contained scripts or unsafe code. They were imported with that code made harmless: it shows as plain text and cannot run.`)
-  if (ambiguous) issues.push(`${ambiguous} link(s) matched several notes with the same name; the closest one was used.`)
+  if (total('unresolved-link')) issues.push(`Vínculos para notas fora desta importação, mantidos como [[texto]]: ${total('unresolved-link')}.`)
+  if (total('embed-as-link')) issues.push(`Notas incorporadas que viraram vínculos: ${total('embed-as-link')}.`)
+  if (total('unsupported-embed')) issues.push(`Arquivos incorporados não importados (PDF, áudio, vídeo …): ${total('unsupported-embed')}.`)
+  if (total('image-too-large')) issues.push(`Imagens ignoradas por exceder ${Math.round(maxImageBytes / 1024)} KB: ${total('image-too-large')}.`)
+  if (total('image-skipped')) issues.push(`Imagens não encontradas na importação: ${total('image-skipped')}.`)
+  if (total('local-link')) issues.push(`Vínculos para arquivos locais mantidos como texto: ${total('local-link')}.`)
+  if (total('unsafe-link')) issues.push(`Vínculos removidos por endereço inseguro: ${total('unsafe-link')}.`)
+  if (madeHarmless) warnings.push(`Notas com scripts ou código inseguro: ${madeHarmless}. Elas foram importadas com o código em texto simples, sem execução.`)
+  if (ambiguous) issues.push(`Vínculos com várias notas de mesmo nome: ${ambiguous}. Foi usada a nota mais próxima.`)
 
   return {
     notes,

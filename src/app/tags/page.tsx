@@ -53,7 +53,7 @@ export default function TagsPage() {
 
       function addItems(items: { id: string; tags: string[]; title?: string; name?: string }[], type: string) {
         for (const item of (Array.isArray(items) ? items : [])) {
-          const label = item.title ?? item.name ?? 'Untitled'
+          const label = item.title ?? item.name ?? 'Sem título'
           for (const tag of (item.tags ?? [])) {
             if (!tagMap.has(tag)) tagMap.set(tag, [])
             tagMap.get(tag)!.push({ id: item.id, type, label })
@@ -90,15 +90,15 @@ export default function TagsPage() {
   return (
     <AppLayout>
       <PageContainer>
-        <PageHeader title="Tags" description="Browse your knowledge by tag" />
+        <PageHeader title="Etiquetas" description="Explore seus registros por etiqueta" />
 
         {loading ? (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Loading...</p>
+          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Carregando…</p>
         ) : groups.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '64px 0' }}>
             <Tag size={36} color="var(--border)" style={{ marginBottom: 12 }} />
-            <p style={{ color: 'var(--muted-foreground)', fontSize: 14 }}>No tags yet</p>
-            <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 4 }}>Add tags to your notes, people, tasks or bookmarks and they&apos;ll appear here.</p>
+            <p style={{ color: 'var(--muted-foreground)', fontSize: 14 }}>Nenhuma etiqueta</p>
+            <p style={{ color: 'var(--muted-foreground)', fontSize: 12, marginTop: 4 }}>Adicione etiquetas a notas, pessoas, tarefas ou favoritos para vê-las aqui.</p>
           </div>
         ) : (
           <div style={{
@@ -114,7 +114,7 @@ export default function TagsPage() {
               <div style={{ position: 'relative' }}>
                 <Search size={12} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-foreground)', pointerEvents: 'none' }} />
                 <input
-                  placeholder="Search tags…"
+                  placeholder="Buscar etiquetas…"
                   value={tagSearch}
                   onChange={e => setTagSearch(e.target.value)}
                   style={{
@@ -128,7 +128,7 @@ export default function TagsPage() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {filteredGroups.length === 0 ? (
-                <p style={{ fontSize: 12, color: 'var(--muted-foreground)', padding: '8px 4px' }}>No tags match</p>
+                <p style={{ fontSize: 12, color: 'var(--muted-foreground)', padding: '8px 4px' }}>Nenhuma etiqueta encontrada</p>
               ) : filteredGroups.map(({ tag, items }) => (
                 <button
                   key={tag}
@@ -167,12 +167,12 @@ export default function TagsPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
                       <Tag size={14} color="var(--primary)" />
                       <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--foreground)' }}>{selectedGroup.tag}</span>
-                      <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>— {selectedGroup.items.length} item{selectedGroup.items.length !== 1 ? 's' : ''}</span>
+                      <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>— {selectedGroup.items.length} {selectedGroup.items.length === 1 ? 'item' : 'itens'}</span>
                     </div>
                     <div style={{ position: 'relative' }}>
                       <Search size={12} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-foreground)', pointerEvents: 'none' }} />
                       <input
-                        placeholder="Search items…"
+                        placeholder="Buscar itens…"
                         value={itemSearch}
                         onChange={e => setItemSearch(e.target.value)}
                         style={{
@@ -187,7 +187,7 @@ export default function TagsPage() {
                   </div>
                   <div style={{ padding: '8px' }}>
                     {(filteredItems ?? []).length === 0 ? (
-                      <p style={{ fontSize: 13, color: 'var(--muted-foreground)', padding: '12px 8px' }}>No items match</p>
+                      <p style={{ fontSize: 13, color: 'var(--muted-foreground)', padding: '12px 8px' }}>Nenhum item encontrado</p>
                     ) : (filteredItems ?? []).map(item => {
                       const Icon = TYPE_ICON[item.type] ?? FileText
                       const color = TYPE_COLOR[item.type] ?? 'var(--primary)'

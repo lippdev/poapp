@@ -179,7 +179,7 @@ export default function BookmarksPage() {
   // which is how their error handling drifted apart. One path means both behave the same.
   async function saveCapturedUrl(rawUrl: string, source: 'capture' | 'drop'): Promise<boolean> {
     const url = rawUrl.trim()
-    try { new URL(url) } catch { toast.error('Not a valid URL'); return false }
+    try { new URL(url) } catch { toast.error('URL inválida'); return false }
 
     setCaptureFetching(true)
     try {
@@ -208,8 +208,8 @@ export default function BookmarksPage() {
         // Tagging is offered at the moment of saving, instead of leaving the user to find
         // the bookmark again afterwards and open its dialog.
         toast.success(
-          tagFilter ? `Saved to "${tagFilter}"` : (source === 'drop' ? 'Link saved' : 'Bookmark saved'),
-          saved?.id ? { action: { label: 'Add tags', onClick: () => { void openEdit(saved as Bookmark) } } } : undefined,
+          tagFilter ? `Salvo em “${tagFilter}”` : (source === 'drop' ? 'Link salvo' : 'Favorito salvo'),
+          saved?.id ? { action: { label: 'Adicionar etiquetas', onClick: () => { void openEdit(saved as Bookmark) } } } : undefined,
         )
         fetchBookmarks()
         return true
@@ -221,15 +221,15 @@ export default function BookmarksPage() {
       const body = await res.json().catch(() => null)
       if (res.status === 409) {
         const existing = bookmarks.find(b => b.url === url)
-        toast.error('Already saved — this link is already in your bookmarks',
-          existing ? { action: { label: 'Open it', onClick: () => { void openEdit(existing) } } } : undefined)
+        toast.error('Este link já está nos seus favoritos',
+          existing ? { action: { label: 'Abrir', onClick: () => { void openEdit(existing) } } } : undefined)
       } else {
-        toast.error(body?.error ?? `Could not save (${res.status})`)
+        toast.error(body?.error ?? `Não foi possível salvar (${res.status})`)
       }
       return false
     } catch {
       // Only a genuine network or parse failure reaches here.
-      toast.error('Could not reach the server — check your connection and try again')
+      toast.error('Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.')
       return false
     } finally { setCaptureFetching(false) }
   }
@@ -254,7 +254,7 @@ export default function BookmarksPage() {
     setDragging(false)
 
     const url = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain')
-    if (!url) { toast.error('No URL found in what you dropped'); return }
+    if (!url) { toast.error('Nenhuma URL encontrada no item solto'); return }
     await saveCapturedUrl(url, 'drop')
   }
 
@@ -271,17 +271,17 @@ export default function BookmarksPage() {
       if (res.ok) {
         setImportResult(data)
         if (data.imported > 0) {
-          toast.success(`Imported ${data.imported} new bookmark${data.imported !== 1 ? 's' : ''}`)
+          toast.success(`${data.imported} ${data.imported === 1 ? 'favorito importado' : 'favoritos importados'}`)
           fetchBookmarks()
           // Bulk re-index all un-embedded bookmarks so imported items are immediately searchable.
           if (aiLoaded && aiConfig.embeddingProvider) triggerBulkEmbedBackground(aiConfig)
         } else if (data.duplicates > 0) {
-          toast.info(`All ${data.duplicates} bookmarks already exist`)
+          toast.info(`${data.duplicates === 1 ? 'O favorito já existe' : `Todos os ${data.duplicates} favoritos já existem`}`)
         }
       } else {
-        toast.error(data.error ?? 'Import failed')
+        toast.error('Não foi possível importar')
       }
-    } catch { toast.error('Import failed') }
+    } catch { toast.error('Não foi possível importar') }
     finally { setImporting(false) }
   }
 
@@ -345,7 +345,7 @@ export default function BookmarksPage() {
     try {
       const targets = bookmarks.filter(b => selected.has(b.id) && !b.tags.includes(tag))
       if (targets.length === 0) {
-        toast.info(`All ${selected.size} already tagged "${tag}"`)
+        toast.info(`Todos os favoritos selecionados (${selected.size}) já têm a etiqueta “${tag}”`)
         setBulkTagInput('')
         return
       }
@@ -358,16 +358,16 @@ export default function BookmarksPage() {
       ))
       const failed = results.filter(ok => !ok).length
       const already = selected.size - targets.length
-      if (failed) toast.error(`Tagged ${results.length - failed}, ${failed} failed`)
-      else toast.success(`Tagged ${targets.length} bookmark${targets.length !== 1 ? 's' : ''} with "${tag}"`
-        + (already ? ` (${already} already had it)` : ''))
+      if (failed) toast.error(`Favoritos etiquetados: ${results.length - failed}. Falhas: ${failed}.`)
+      else toast.success(`Etiqueta “${tag}” adicionada a ${targets.length} ${targets.length === 1 ? 'favorito' : 'favoritos'}`
+        + (already ? ` (${already} já tinham essa etiqueta)` : ''))
       setBulkTagInput('')
       fetchBookmarks()
     } finally { setBulkTagging(false) }
   }
 
   async function saveEdit() {
-    if (!editing.url?.trim()) { toast.error('URL is required'); return }
+    if (!editing.url?.trim()) { toast.error('Informe a URL'); return }
     setSaving(true)
     try {
       const isEdit = !!(editing as Bookmark).id
@@ -382,10 +382,10 @@ export default function BookmarksPage() {
       if (!res.ok) throw new Error()
       const saved = await res.json()
       if (saved?.id) triggerEmbedBackground('bookmark', saved.id)
-      toast.success(isEdit ? 'Updated' : 'Saved')
+      toast.success(isEdit ? 'Atualizado' : 'Salvo')
       setDialogOpen(false)
       fetchBookmarks()
-    } catch { toast.error('Failed to save') }
+    } catch { toast.error('Não foi possível salvar') }
     finally { setSaving(false) }
   }
 
@@ -394,9 +394,9 @@ export default function BookmarksPage() {
       const res = await fetch(`/api/bookmarks/${id}`, { method: 'DELETE' })
       if (res.ok) {
         setBookmarks(prev => prev.filter(b => b.id !== id))
-        toast.success('Deleted')
-      } else toast.error('Failed to delete')
-    } catch { toast.error('Failed to delete') }
+        toast.success('Excluído')
+      } else toast.error('Não foi possível excluir')
+    } catch { toast.error('Não foi possível excluir') }
   }
 
   // ── Bulk operations ──────────────────────────────────────
@@ -458,9 +458,9 @@ export default function BookmarksPage() {
       setBookmarks(prev => prev.filter(b => !ids.includes(b.id)))
       setSelected(new Set())
       setSelectMode(false)
-      toast.success(`Deleted ${totalDeleted} bookmark${totalDeleted !== 1 ? 's' : ''}`)
+      toast.success(`${totalDeleted} ${totalDeleted === 1 ? 'favorito excluído' : 'favoritos excluídos'}`)
     } catch {
-      toast.error('Delete failed — please try again')
+      toast.error('Não foi possível excluir. Tente novamente.')
     } finally {
       setDeleting(false)
       setDeleteProgress(null)
@@ -479,7 +479,7 @@ export default function BookmarksPage() {
     if (res.ok) {
       toast.success(`Renamed "${oldTag}" → "${newTag}"`)
       fetchBookmarks()
-    } else toast.error('Rename failed')
+    } else toast.error('Não foi possível renomear')
     setRenamingTag(null)
     setTagWorking(false)
   }
@@ -493,9 +493,9 @@ export default function BookmarksPage() {
     })
     if (res.ok) {
       const data = await res.json()
-      toast.success(`Removed tag "${tag}" from ${data.updated} bookmarks`)
+      toast.success(`Removed tag "${tag}" from ${data.updated} favoritos`)
       fetchBookmarks()
-    } else toast.error('Delete failed')
+    } else toast.error('Não foi possível excluir')
     setTagWorking(false)
   }
 
@@ -535,10 +535,10 @@ export default function BookmarksPage() {
             }}>
               <div style={{ fontSize: 36, marginBottom: 16 }}>🗑️</div>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--foreground)', margin: '0 0 6px' }}>
-                Deleting bookmarks...
+                Excluindo favoritos…
               </h3>
               <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: '0 0 20px' }}>
-                {deleteProgress.done} of {deleteProgress.total} deleted
+                {deleteProgress.done} de {deleteProgress.total} excluídos
               </p>
 
               {/* Progress bar */}
@@ -551,7 +551,7 @@ export default function BookmarksPage() {
                 }} />
               </div>
               <p style={{ fontSize: 12, color: 'var(--muted-foreground)', margin: 0 }}>
-                {Math.round((deleteProgress.done / deleteProgress.total) * 100)}% complete
+                {Math.round((deleteProgress.done / deleteProgress.total) * 100)}% concluído
               </p>
             </div>
           </div>
@@ -568,31 +568,31 @@ export default function BookmarksPage() {
           }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>🔗</div>
-              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--primary)' }}>Drop to save bookmark</p>
+              <p style={{ fontSize: 20, fontWeight: 700, color: 'var(--primary)' }}>Solte para salvar o favorito</p>
             </div>
           </div>
         )}
 
         <PageHeader
-          title="Bookmarks"
-          description="Save links — paste, drop, or import"
+          title="Favoritos"
+          description="Salve links: cole, arraste ou importe"
           action={
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <Button variant="outline" size="sm" onClick={() => setTagManagerOpen(true)}>
-                <Settings2 size={14} /> Manage tags
+                <Settings2 size={14} /> Gerenciar etiquetas
               </Button>
               <Button
                 variant="outline" size="sm"
                 onClick={() => { setSelectMode(s => !s); setSelected(new Set()) }}
                 style={selectMode ? { borderColor: 'var(--primary)', color: 'var(--primary)', backgroundColor: 'var(--primary)11' } : {}}
               >
-                <CheckSquare size={14} /> {selectMode ? 'Cancel' : 'Select'}
+                <CheckSquare size={14} /> {selectMode ? 'Cancelar' : 'Selecionar'}
               </Button>
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={importing}>
-                <Upload size={14} /> {importing ? 'Importing...' : 'Import'}
+                <Upload size={14} /> {importing ? 'Importando…' : 'Importar'}
               </Button>
               <Button size="sm" onClick={() => { setEditing({ title: '', url: '', description: '', tags: [] }); setDialogOpen(true) }}>
-                <Plus size={14} /> Add
+                <Plus size={14} /> Adicionar
               </Button>
               <input ref={fileInputRef} type="file" accept=".html,.htm" style={{ display: 'none' }} onChange={handleFileImport} />
             </div>
@@ -618,7 +618,7 @@ export default function BookmarksPage() {
                 : selected.size > 0
                   ? <CheckSquare size={15} color="var(--muted-foreground)" />
                   : <Square size={15} color="var(--muted-foreground)" />}
-              {selected.size === displayed.length ? 'Deselect all' : 'Select all'}
+              {selected.size === displayed.length ? 'Desmarcar todos' : 'Selecionar todos'}
             </button>
 
             {/* Count pill */}
@@ -628,11 +628,11 @@ export default function BookmarksPage() {
                 color: 'var(--primary)', backgroundColor: 'var(--primary)22',
                 padding: '2px 10px', borderRadius: 99,
               }}>
-                {selected.size} of {displayed.length} selected
+                {selected.size} de {displayed.length} selecionados
               </span>
             )}
             {selected.size === 0 && (
-              <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>Click cards to select</span>
+              <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>Clique nos cartões para selecionar</span>
             )}
 
             <div style={{ flex: 1 }} />
@@ -643,7 +643,7 @@ export default function BookmarksPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <input
                   list="bulk-tag-options"
-                  placeholder="Tag selected..."
+                  placeholder="Etiquetar selecionados…"
                   value={bulkTagInput}
                   onChange={e => setBulkTagInput(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') bulkAddTag() }}
@@ -671,7 +671,7 @@ export default function BookmarksPage() {
                     opacity: bulkTagging || !bulkTagInput.trim() ? 0.5 : 1,
                   }}
                 >
-                  <Tag size={13} /> {bulkTagging ? 'Tagging…' : `Tag ${selected.size}`}
+                  <Tag size={13} /> {bulkTagging ? 'Aplicando etiquetas…' : `Tag ${selected.size}`}
                 </button>
               </div>
             )}
@@ -683,8 +683,8 @@ export default function BookmarksPage() {
                 onClick={() => promptDelete(
                   [...selected],
                   selected.size === displayed.length
-                    ? `all ${selected.size} bookmark${selected.size !== 1 ? 's' : ''}${tagFilter ? ` in "${tagFilter}"` : ''}`
-                    : `${selected.size} selected bookmark${selected.size !== 1 ? 's' : ''}`
+                    ? `${selected.size === 1 ? 'o favorito selecionado' : `todos os ${selected.size} favoritos selecionados`}${tagFilter ? ` com a etiqueta “${tagFilter}”` : ''}`
+                    : `${selected.size === 1 ? 'o favorito selecionado' : `os ${selected.size} favoritos selecionados`}`
                 )}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6,
@@ -697,12 +697,12 @@ export default function BookmarksPage() {
                 onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'rgba(239,68,68,0.12)' }}
               >
                 <Trash2 size={14} />
-                Delete {selected.size === displayed.length ? 'all' : selected.size}
+                Excluir {selected.size === displayed.length ? 'todos' : selected.size}
               </button>
             ) : (
               // Nothing selected — offer delete all as a secondary option
               <button type="button"
-                onClick={() => promptDelete(displayed.map(b => b.id), `all ${displayed.length} bookmark${displayed.length !== 1 ? 's' : ''}${tagFilter ? ` in "${tagFilter}"` : ''}`)}
+                onClick={() => promptDelete(displayed.map(b => b.id), `${displayed.length === 1 ? 'o favorito exibido' : `todos os ${displayed.length} favoritos exibidos`}${tagFilter ? ` com a etiqueta “${tagFilter}”` : ''}`)}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '6px 14px', borderRadius: 8,
@@ -713,7 +713,7 @@ export default function BookmarksPage() {
                 onMouseEnter={e => { e.currentTarget.style.borderColor = '#ef444444'; e.currentTarget.style.color = '#ef4444' }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--muted-foreground)' }}
               >
-                <Trash2 size={14} /> Delete all {displayed.length}
+                <Trash2 size={14} /> Excluir todos {displayed.length}
               </button>
             )}
           </div>
@@ -732,26 +732,26 @@ export default function BookmarksPage() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
                   {importResult.imported > 0 ? (
                     <span style={{ fontSize: 13, color: '#10b981', fontWeight: 600 }}>
-                      ✓ {importResult.imported} new bookmark{importResult.imported !== 1 ? 's' : ''} imported
+                      ✓ {importResult.imported} {importResult.imported === 1 ? 'novo favorito importado' : 'novos favoritos importados'}
                     </span>
                   ) : (
                     <span style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600 }}>
-                      ℹ No new bookmarks to import
+                      ℹ Nenhum favorito novo para importar
                     </span>
                   )}
                   {importResult.duplicates > 0 && (
                     <span style={{ fontSize: 13, color: 'var(--muted-foreground)' }}>
-                      · {importResult.duplicates} already in your library
+                      · {importResult.duplicates} já na sua coleção
                     </span>
                   )}
                   {importResult.skipped_invalid > 0 && (
                     <span style={{ fontSize: 13, color: '#f59e0b' }}>
-                      · {importResult.skipped_invalid} invalid links skipped
+                      · {importResult.skipped_invalid} links inválidos ignorados
                     </span>
                   )}
                   {importResult.insert_errors > 0 && (
                     <span style={{ fontSize: 13, color: '#ef4444' }}>
-                      · {importResult.insert_errors} failed to save
+                      · {importResult.insert_errors} não foram salvos
                       {importResult.first_error && `: "${importResult.first_error}"`}
                     </span>
                   )}
@@ -759,15 +759,15 @@ export default function BookmarksPage() {
 
                 {/* Debug: counts */}
                 <div style={{ fontSize: 11, color: 'var(--muted-foreground)', marginBottom: importResult.skipped_invalid > 0 ? 6 : 0 }}>
-                  {importResult.total_in_file} links in file
-                  {importResult.in_file_duplicates > 0 && ` · ${importResult.in_file_duplicates} duplicate URLs within file (merged tags)`}
-                  {` · ${importResult.existing_in_db} already in your library`}
+                  {importResult.total_in_file} links no arquivo
+                  {importResult.in_file_duplicates > 0 && ` · ${importResult.in_file_duplicates} URLs duplicadas no arquivo (etiquetas combinadas)`}
+                  {` · ${importResult.existing_in_db} já estavam na sua coleção`}
                 </div>
 
                 {/* Skip reasons */}
                 {importResult.skipped_invalid > 0 && Object.keys(importResult.skip_reasons).length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Skipped:</span>
+                    <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>Ignorados:</span>
                     {Object.entries(importResult.skip_reasons).map(([reason, count]) => (
                       <span key={reason} style={{
                         fontSize: 11, color: 'var(--muted-foreground)',
@@ -784,7 +784,7 @@ export default function BookmarksPage() {
                 {importResult.imported === 0 && importResult.duplicates > 0 && lastImportHtml && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
                     <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>
-                      Expected new bookmarks but got none?
+                      Esperava novos favoritos, mas nenhum foi importado?
                     </span>
                     <button
                       type="button"
@@ -796,7 +796,7 @@ export default function BookmarksPage() {
                         borderRadius: 6, padding: '3px 10px', cursor: 'pointer',
                       }}
                     >
-                      Force re-import all
+                      Forçar nova importação de todos
                     </button>
                   </div>
                 )}
@@ -824,11 +824,10 @@ export default function BookmarksPage() {
               type="url"
               value={captureUrl}
               onChange={e => setCaptureUrl(e.target.value)}
-              placeholder="Paste a URL and press Enter to save instantly..."
+              placeholder="Cole uma URL e pressione Enter para salvar…"
               style={{
                 flex: 1, padding: '14px 0', background: 'none', border: 'none',
                 outline: 'none', fontSize: 14, color: 'var(--foreground)',
-                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
               }}
               onFocus={e => { e.currentTarget.closest('div')!.style.borderColor = 'var(--primary)' }}
               onBlur={e => { e.currentTarget.closest('div')!.style.borderColor = dragging ? 'var(--primary)' : 'var(--border)' }}
@@ -836,7 +835,7 @@ export default function BookmarksPage() {
             {captureFetching ? (
               <div style={{ padding: '0 16px', color: 'var(--muted-foreground)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <div style={{ width: 14, height: 14, border: '2px solid var(--border)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
-                Fetching...
+                Buscando…
               </div>
             ) : captureUrl ? (
               <button type="submit" style={{
@@ -844,11 +843,11 @@ export default function BookmarksPage() {
                 color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 borderRadius: '0 10px 10px 0',
               }}>
-                Save ↵
+                Salvar ↵
               </button>
             ) : (
               <div style={{ padding: '0 16px', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted-foreground)', fontSize: 12 }}>
-                <span>or</span>
+                <span>ou</span>
               </div>
             )}
           </div>
@@ -868,7 +867,7 @@ export default function BookmarksPage() {
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                 <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                  Recently visited
+                  Visitados recentemente
                 </span>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -915,7 +914,7 @@ export default function BookmarksPage() {
         <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 280 }}>
             <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-foreground)' }} />
-            <Input placeholder="Search bookmarks..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: 32 }} />
+            <Input placeholder="Buscar favoritos…" value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: 32 }} />
           </div>
 
           {/* Tag filter chips — always visible, active one highlighted */}
@@ -924,7 +923,7 @@ export default function BookmarksPage() {
               <button
                 type="button"
                 onClick={() => setTagFilter(null)}
-                title="Clear filter"
+                title="Limpar filtro"
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   width: 26, height: 26, borderRadius: '50%',
@@ -986,8 +985,8 @@ export default function BookmarksPage() {
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--muted-foreground)' }}
               >
                 {showAllTags
-                  ? <><ChevronRight size={10} style={{ rotate: '270deg' }} /> Show less</>
-                  : <>+{allTags.length - 12} more</>
+                  ? <><ChevronRight size={10} style={{ rotate: '270deg' }} /> Mostrar menos</>
+                  : <>+{allTags.length - 12} mais</>
                 }
               </button>
             )}
@@ -995,9 +994,9 @@ export default function BookmarksPage() {
 
           {/* View toggle + count */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{displayed.length} saved</span>
+            <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>{displayed.length} salvos</span>
             <div style={{ display: 'flex', gap: 2, backgroundColor: 'var(--secondary)', borderRadius: 8, padding: 3 }}>
-              {([['list', LayoutList, 'List'], ['collections', Layers, 'Collections']] as const).map(([mode, Icon, label]) => (
+              {([['list', LayoutList, 'Lista'], ['collections', Layers, 'Coleções']] as const).map(([mode, Icon, label]) => (
                 <button key={mode} type="button" onClick={() => setAndPersistViewMode(mode)} style={{
                   display: 'flex', alignItems: 'center', gap: 5,
                   padding: '5px 10px', borderRadius: 6, border: 'none', cursor: 'pointer',
@@ -1015,10 +1014,10 @@ export default function BookmarksPage() {
 
         {/* Content */}
         {loading ? (
-          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Loading...</p>
+          <p style={{ color: 'var(--muted-foreground)', fontSize: 13 }}>Carregando…</p>
         ) : displayed.length === 0 ? (
           search || tagFilter ? (
-            <EmptyState icon="🔖" title="No results" description="Try a different search or tag." />
+            <EmptyState icon="🔖" title="Nenhum resultado" description="Tente outra busca ou etiqueta." />
           ) : (
             <BigDropZone dragging={dragging} onClickImport={() => fileInputRef.current?.click()} />
           )
@@ -1027,7 +1026,7 @@ export default function BookmarksPage() {
             bookmarks={displayed}
             allTags={allTags}
             onEdit={openEdit}
-            onDelete={id => promptDelete([id], '1 bookmark')}
+            onDelete={id => promptDelete([id], 'o favorito selecionado')}
             onTagClick={tag => setTagFilter(tag)}
             selectMode={selectMode}
             selected={selected}
@@ -1062,7 +1061,7 @@ export default function BookmarksPage() {
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Settings2 size={16} color="var(--primary)" /> Manage Tags
+              <Settings2 size={16} color="var(--primary)" /> Gerenciar etiquetas
             </DialogTitle>
           </DialogHeader>
 
@@ -1099,7 +1098,7 @@ export default function BookmarksPage() {
             return (
               <>
                 <div style={{ fontSize: 13, color: 'var(--muted-foreground)', marginBottom: 10 }}>
-                  {tagMeta.size} tags across {bookmarks.length} bookmarks
+                  {tagMeta.size} etiquetas em {bookmarks.length} favoritos
                 </div>
 
                 {/* Search + Sort */}
@@ -1109,7 +1108,7 @@ export default function BookmarksPage() {
                     <input
                       value={tagSearch}
                       onChange={e => setTagSearch(e.target.value)}
-                      placeholder="Search tags..."
+                      placeholder="Buscar etiquetas…"
                       style={{
                         width: '100%', padding: '7px 10px 7px 28px', borderRadius: 8,
                         border: '1px solid var(--border)', backgroundColor: 'var(--muted)',
@@ -1125,11 +1124,11 @@ export default function BookmarksPage() {
                       backgroundColor: 'var(--muted)', color: 'var(--secondary-foreground)', fontSize: 12, cursor: 'pointer',
                     }}
                   >
-                    <option value="count-desc">Most used</option>
-                    <option value="count-asc">Least used</option>
+                    <option value="count-desc">Mais usadas</option>
+                    <option value="count-asc">Menos usadas</option>
                     <option value="name-asc">A → Z</option>
                     <option value="name-desc">Z → A</option>
-                    <option value="recent">Last saved</option>
+                    <option value="recent">Mais recentes</option>
                   </select>
                 </div>
 
@@ -1177,25 +1176,25 @@ export default function BookmarksPage() {
                         <>
                           <button type="button" onClick={() => renameTag(tag, renameValue)} disabled={tagWorking}
                             style={{ fontSize: 11, color: 'var(--primary)', background: 'none', border: '1px solid var(--primary)44', borderRadius: 5, padding: '2px 8px', cursor: 'pointer' }}>
-                            Save
+                            Salvar
                           </button>
                           <button type="button" onClick={() => setRenamingTag(null)}
                             style={{ fontSize: 11, color: 'var(--muted-foreground)', background: 'none', border: '1px solid var(--border)', borderRadius: 5, padding: '2px 8px', cursor: 'pointer' }}>
-                            Cancel
+                            Cancelar
                           </button>
                         </>
                       ) : (
                         <>
                           <button type="button"
                             onClick={() => { setRenamingTag(tag); setRenameValue(tag) }}
-                            title="Rename tag"
+                            title="Renomear etiqueta"
                             style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 3, borderRadius: 4, display: 'flex', alignItems: 'center' }}
                             onMouseEnter={e => (e.currentTarget.style.color = 'var(--foreground)')}
                             onMouseLeave={e => (e.currentTarget.style.color = 'var(--muted-foreground)')}
                           ><Pencil size={13} /></button>
                           <button type="button"
                             onClick={() => deleteTag(tag)}
-                            title="Remove tag from all bookmarks"
+                            title="Remover etiqueta de todos os favoritos"
                             disabled={tagWorking}
                             style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 3, borderRadius: 4, display: 'flex', alignItems: 'center' }}
                             onMouseEnter={e => (e.currentTarget.style.color = '#ef4444')}
@@ -1206,7 +1205,7 @@ export default function BookmarksPage() {
                     </div>
                   ))}
                   {sortedTags.length === 0 && (
-                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '20px 0' }}>No tags match</p>
+                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '20px 0' }}>Nenhuma etiqueta encontrada</p>
                   )}
                 </div>
               </>
@@ -1214,7 +1213,7 @@ export default function BookmarksPage() {
           })()}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
-            <Button variant="outline" onClick={() => setTagManagerOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setTagManagerOpen(false)}>Fechar</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -1223,7 +1222,7 @@ export default function BookmarksPage() {
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Choose collections to import</DialogTitle>
+            <DialogTitle>Escolher coleções para importar</DialogTitle>
           </DialogHeader>
 
           {previewData && (() => {
@@ -1244,11 +1243,11 @@ export default function BookmarksPage() {
                 {/* Stats */}
                 <div style={{ display: 'flex', gap: 16, marginBottom: 12 }}>
                   <span style={{ fontSize: 13, color: 'var(--secondary-foreground)' }}>
-                    <strong style={{ color: 'var(--foreground)' }}>{previewData.length}</strong> collections ·{' '}
-                    <strong style={{ color: 'var(--foreground)' }}>{totalBookmarks}</strong> bookmarks in file
+                    <strong style={{ color: 'var(--foreground)' }}>{previewData.length}</strong> coleções ·{' '}
+                    <strong style={{ color: 'var(--foreground)' }}>{totalBookmarks}</strong> favoritos no arquivo
                   </span>
                   <span style={{ fontSize: 13, color: 'var(--primary)', marginLeft: 'auto' }}>
-                    {selectedFolders.size} selected · {selectedBookmarks} bookmarks
+                    {selectedFolders.size} selecionadas · {selectedBookmarks} favoritos
                   </span>
                 </div>
 
@@ -1259,7 +1258,7 @@ export default function BookmarksPage() {
                     <input
                       value={folderSearch}
                       onChange={e => setFolderSearch(e.target.value)}
-                      placeholder="Search collections..."
+                      placeholder="Buscar coleções…"
                       style={{
                         width: '100%', padding: '6px 10px 6px 28px', borderRadius: 8,
                         border: '1px solid var(--border)', backgroundColor: 'var(--muted)',
@@ -1275,10 +1274,10 @@ export default function BookmarksPage() {
                       backgroundColor: 'var(--muted)', color: 'var(--secondary-foreground)', fontSize: 12, cursor: 'pointer',
                     }}
                   >
-                    <option value="count-desc">Most bookmarks</option>
-                    <option value="count-asc">Fewest bookmarks</option>
-                    <option value="name-asc">Name A → Z</option>
-                    <option value="name-desc">Name Z → A</option>
+                    <option value="count-desc">Mais favoritos</option>
+                    <option value="count-asc">Menos favoritos</option>
+                    <option value="name-asc">Nome de A a Z</option>
+                    <option value="name-desc">Nome de Z a A</option>
                   </select>
                 </div>
 
@@ -1287,13 +1286,13 @@ export default function BookmarksPage() {
                   <button type="button" onClick={() => setSelectedFolders(new Set(previewData.map(f => f.folder)))} style={{
                     fontSize: 12, color: 'var(--primary)', background: 'none',
                     border: '1px solid var(--primary)44', borderRadius: 6, padding: '3px 10px', cursor: 'pointer',
-                  }}>Select all</button>
+                  }}>Selecionar todos</button>
                   <button type="button" onClick={() => setSelectedFolders(new Set())} style={{
                     fontSize: 12, color: 'var(--muted-foreground)', background: 'none',
                     border: '1px solid var(--border)', borderRadius: 6, padding: '3px 10px', cursor: 'pointer',
-                  }}>Deselect all</button>
+                  }}>Desmarcar todos</button>
                   <span style={{ fontSize: 12, color: 'var(--muted-foreground)', marginLeft: 4, alignSelf: 'center' }}>
-                    {sorted.length !== previewData.length && `Showing ${sorted.length} of ${previewData.length}`}
+                    {sorted.length !== previewData.length && `Mostrando ${sorted.length} de ${previewData.length}`}
                   </span>
                 </div>
 
@@ -1346,7 +1345,7 @@ export default function BookmarksPage() {
                     )
                   })}
                   {sorted.length === 0 && (
-                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '20px 0' }}>No collections match</p>
+                    <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '20px 0' }}>Nenhuma coleção encontrada</p>
                   )}
                 </div>
               </>
@@ -1354,7 +1353,7 @@ export default function BookmarksPage() {
           })()}
 
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
-            <Button variant="outline" onClick={() => setPreviewOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setPreviewOpen(false)}>Cancelar</Button>
             <Button
               disabled={selectedFolders.size === 0}
               onClick={async () => {
@@ -1362,7 +1361,7 @@ export default function BookmarksPage() {
                 if (lastImportHtml) await runImport(lastImportHtml, false, [...selectedFolders])
               }}
             >
-              Import {selectedFolders.size === previewData?.length ? 'all' : `${selectedFolders.size} selected`}
+              Importar {selectedFolders.size === previewData?.length ? 'tudo' : `${selectedFolders.size} selecionado${selectedFolders.size === 1 ? '' : 's'}`}
             </Button>
           </div>
         </DialogContent>
@@ -1374,24 +1373,23 @@ export default function BookmarksPage() {
           <DialogHeader>
             <DialogTitle style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <AlertTriangle size={18} color="#ef4444" />
-              Delete bookmarks?
+              Excluir favoritos?
             </DialogTitle>
           </DialogHeader>
           <div style={{ padding: '4px 0 16px' }}>
             <p style={{ fontSize: 14, color: 'var(--secondary-foreground)', lineHeight: 1.6 }}>
-              You are about to permanently delete{' '}
-              <strong style={{ color: 'var(--foreground)' }}>{confirmTarget?.label}</strong>.
-              This cannot be undone.
+              Você vai excluir definitivamente{' '}
+              <strong style={{ color: 'var(--foreground)' }}>{confirmTarget?.label}</strong>. Essa ação não pode ser desfeita.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancelar</Button>
             <Button
               onClick={confirmDelete}
               disabled={deleting}
               style={{ backgroundColor: '#ef4444', color: 'white' }}
             >
-              <Trash2 size={14} /> Yes, delete
+              <Trash2 size={14} /> Sim, excluir
             </Button>
           </div>
         </DialogContent>
@@ -1401,12 +1399,12 @@ export default function BookmarksPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{(editing as Bookmark).id ? 'Edit bookmark' : 'Add bookmark'}</DialogTitle>
+            <DialogTitle>{(editing as Bookmark).id ? 'Editar favorito' : 'Adicionar favorito'}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <Input autoFocus placeholder="URL *" type="url" value={editing.url ?? ''} onChange={e => setEditing(p => ({ ...p, url: e.target.value }))} />
-            <Input placeholder="Title" value={editing.title ?? ''} onChange={e => setEditing(p => ({ ...p, title: e.target.value }))} />
-            <Textarea placeholder="Description..." rows={3} value={editing.description ?? ''} onChange={e => setEditing(p => ({ ...p, description: e.target.value }))} />
+            <Input placeholder="Título" value={editing.title ?? ''} onChange={e => setEditing(p => ({ ...p, title: e.target.value }))} />
+            <Textarea placeholder="Descrição…" rows={3} value={editing.description ?? ''} onChange={e => setEditing(p => ({ ...p, description: e.target.value }))} />
             <div>
               <div className="flex flex-wrap gap-1 mb-2">
                 {(editing.tags ?? []).map(tag => (
@@ -1416,8 +1414,8 @@ export default function BookmarksPage() {
                 ))}
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Add tag..." value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
-                <Button variant="outline" size="sm" onClick={() => addTag()}>Add</Button>
+                <Input placeholder="Adicionar etiqueta…" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addTag()} className="text-xs" />
+                <Button variant="outline" size="sm" onClick={() => addTag()}>Adicionar</Button>
               </div>
               {/* Tags a bookmark already uses elsewhere. Grouping is exact-match, so
                   retyping a tag from memory is how collections quietly end up split in
@@ -1431,7 +1429,7 @@ export default function BookmarksPage() {
                 return (
                   <div style={{ marginTop: 8 }}>
                     <p style={{ fontSize: 10, color: 'var(--muted-foreground)', margin: '0 0 5px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                      {typed ? 'Matching tags' : 'Your tags'}
+                      {typed ? 'Etiquetas correspondentes' : 'Suas etiquetas'}
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                       {available.slice(0, 14).map(t => (
@@ -1454,8 +1452,8 @@ export default function BookmarksPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={saveEdit} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={saveEdit} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -1554,7 +1552,7 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
               </span>
               {bm.reading_time && (
                 <span style={{ fontSize: 11, color: 'var(--muted-foreground)', display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <Clock size={10} /> {bm.reading_time} min read
+                  <Clock size={10} /> {bm.reading_time} min de leitura
                 </span>
               )}
               <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>{formatRelative(bm.created_at)}</span>
@@ -1565,7 +1563,7 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
           <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
             {aiConfig && (
               <button type="button" onClick={handleSummarize}
-                title="AI summary"
+                title="Resumo com IA"
                 style={{
                   width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: 'none',
@@ -1582,7 +1580,7 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
               </button>
             )}
             <button type="button" onClick={onEdit}
-              title="Edit"
+              title="Editar"
               style={{
                 width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'none', border: '1px solid var(--border)', borderRadius: 6,
@@ -1592,7 +1590,7 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
               onMouseLeave={e => { e.currentTarget.style.color = 'var(--muted-foreground)'; e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.backgroundColor = 'transparent' }}
             ><Pencil size={12} /></button>
             <button type="button" onClick={onDelete}
-              title="Delete"
+              title="Excluir"
               style={{
                 width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'none', border: '1px solid var(--border)', borderRadius: 6,
@@ -1634,12 +1632,12 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
           <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 8, backgroundColor: 'color-mix(in srgb, var(--primary) 6%, transparent)', border: '1px solid color-mix(in srgb, var(--primary) 20%, transparent)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <Sparkles size={10} /> AI Summary
+                <Sparkles size={10} /> Resumo com IA
               </span>
               <div style={{ display: 'flex', gap: 4 }}>
                 {summary && (
                   <button type="button" onClick={() => { setSummary(''); summarize({ entityType: 'bookmark', entityId: bm.id, title: bm.title, mode: 'bullets' }) }}
-                    title="Regenerate"
+                    title="Gerar novamente"
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-foreground)', padding: 2 }}
                   >
                     <RefreshCw size={10} />
@@ -1649,7 +1647,7 @@ function BookmarkCard({ bookmark: bm, onEdit, onDelete, onTagClick, selectMode, 
             </div>
             {summaryLoading && !summary && (
               <div style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--muted-foreground)', fontSize: 12 }}>
-                <Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} /> Summarising…
+                <Loader2 size={11} style={{ animation: 'spin 1s linear infinite' }} /> Resumindo…
               </div>
             )}
             {summary && (
@@ -1704,7 +1702,7 @@ function CollectionsView({ bookmarks, allTags, onEdit, onDelete, onTagClick, sel
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {groups.map(({ tag, items }) => {
         const isCollapsed = collapsed.has(tag)
-        const label = tag === '__untagged__' ? 'Uncategorised' : tag
+        const label = tag === '__untagged__' ? 'Sem categoria' : tag
         const color = tag === '__untagged__' ? 'var(--muted-foreground)' : domainColor(tag)
 
         return (
@@ -1769,12 +1767,12 @@ function CollectionsView({ bookmarks, allTags, onEdit, onDelete, onTagClick, sel
                   border: '1px solid var(--primary)44', borderRadius: 6,
                   padding: '3px 8px', cursor: 'pointer',
                 }}>
-                  {items.every(i => selected?.has(i.id)) ? 'Deselect' : 'Select all'}
+                  {items.every(i => selected?.has(i.id)) ? 'Desmarcar' : 'Selecionar todos'}
                 </button>
               )}
               {onDeleteGroup && (
                 <button type="button"
-                  onClick={() => onDeleteGroup(items.map(i => i.id), `all ${items.length} bookmarks in "${label}"`)}
+                  onClick={() => onDeleteGroup(items.map(i => i.id), `all ${items.length} favoritos in "${label}"`)}
                   title={`Delete all in ${label}`}
                   style={{
                     width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1830,7 +1828,7 @@ function DropZoneStrip({ dragging, hasBookmarks }: { dragging: boolean; hasBookm
     }}>
       <span style={{ fontSize: 18 }}>{dragging ? '🎯' : '🔗'}</span>
       <span style={{ fontSize: 13, color: dragging ? 'var(--primary)' : 'var(--border)', fontWeight: dragging ? 600 : 400, transition: 'color 0.2s' }}>
-        {dragging ? 'Release to save this link' : 'Drag any link from your browser and drop it here'}
+        {dragging ? 'Solte para salvar este link' : 'Arraste um link do navegador e solte aqui'}
       </span>
     </div>
   )
@@ -1854,11 +1852,11 @@ function BigDropZone({ dragging, onClickImport }: { dragging: boolean; onClickIm
 
       <div style={{ textAlign: 'center' }}>
         <p style={{ fontSize: 18, fontWeight: 700, color: dragging ? 'var(--primary)' : 'var(--foreground)', margin: '0 0 8px', transition: 'color 0.2s' }}>
-          {dragging ? 'Release to save this link' : 'Drop a link anywhere on this page'}
+          {dragging ? 'Solte para salvar este link' : 'Solte um link em qualquer lugar da página'}
         </p>
         {!dragging && (
           <p style={{ fontSize: 13, color: 'var(--muted-foreground)', margin: 0, lineHeight: 1.6 }}>
-            Drag any URL from your browser address bar, a tab, or a webpage
+            Arraste uma URL da barra de endereços, de uma aba ou de uma página do navegador
           </p>
         )}
       </div>
@@ -1867,7 +1865,7 @@ function BigDropZone({ dragging, onClickImport }: { dragging: boolean; onClickIm
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', maxWidth: 320 }}>
             <div style={{ flex: 1, height: 1, backgroundColor: 'var(--border)' }} />
-            <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>or</span>
+            <span style={{ fontSize: 12, color: 'var(--muted-foreground)' }}>ou</span>
             <div style={{ flex: 1, height: 1, backgroundColor: 'var(--border)' }} />
           </div>
 
@@ -1879,7 +1877,7 @@ function BigDropZone({ dragging, onClickImport }: { dragging: boolean; onClickIm
               fontSize: 13, color: 'var(--secondary-foreground)',
             }}>
               <span>📋</span>
-              <span>Paste a URL above and press{' '}
+              <span>Cole uma URL acima e pressione{' '}
                 <kbd style={{ backgroundColor: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: 4, padding: '1px 6px', fontSize: 11, color: 'var(--primary)' }}>Enter</kbd>
               </span>
             </div>
@@ -1894,7 +1892,7 @@ function BigDropZone({ dragging, onClickImport }: { dragging: boolean; onClickIm
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--secondary-foreground)' }}
             >
               <span>📂</span>
-              <span>Import from Chrome / Firefox / Edge</span>
+              <span>Importar do Chrome, Firefox ou Edge</span>
             </button>
           </div>
         </>

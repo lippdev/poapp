@@ -16,14 +16,14 @@ export function AIStatusBadge({ onClick }: AIStatusBadgeProps) {
 
   const label = isConfigured
     ? PROVIDER_LABELS[config.provider]
-    : 'AI not configured'
+    : 'IA não configurada'
 
   return (
     <button
       type="button"
       className="touch-target-sm"
       onClick={onClick}
-      title={isConfigured ? `AI: ${label} / ${config.model}` : 'Click to configure AI'}
+      title={isConfigured ? `AI: ${label} / ${config.model}` : 'Clique para configurar a IA'}
       style={{
         display:         'flex', alignItems: 'center', gap: 5,
         padding:         '4px 9px', borderRadius: 20,
@@ -36,7 +36,7 @@ export function AIStatusBadge({ onClick }: AIStatusBadgeProps) {
       onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'var(--muted)' }}
     >
       <Sparkles size={11} color={isConfigured ? 'var(--primary)' : 'var(--muted-foreground)'} />
-      <span>{isConfigured ? label : 'AI'}</span>
+      <span>{isConfigured ? label : 'IA'}</span>
       <span style={{
         width: 6, height: 6, borderRadius: '50%',
         backgroundColor: isConfigured ? '#4ade80' : '#fb923c',

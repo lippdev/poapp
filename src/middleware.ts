@@ -15,6 +15,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // api/mcp authenticates with its own token and has no browser session to refresh.
-    '/((?!_next/static|_next/image|favicon.ico|api/mcp$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/mcp$|fonts/inter-variable\\.woff2$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

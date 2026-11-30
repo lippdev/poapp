@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export function formatDate(date: string | Date): string {
   const d = typeof date === 'string' ? new Date(date) : date
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 export function formatRelative(date: string | Date): string {
@@ -18,10 +18,10 @@ export function formatRelative(date: string | Date): string {
   const hours = Math.floor(diff / 3600000)
   const days = Math.floor(diff / 86400000)
 
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes}m ago`
-  if (hours < 24) return `${hours}h ago`
-  if (days < 7) return `${days}d ago`
+  if (minutes < 1) return 'agora mesmo'
+  if (minutes < 60) return `há ${minutes} min`
+  if (hours < 24) return `há ${hours} h`
+  if (days < 7) return `há ${days} ${days === 1 ? 'dia' : 'dias'}`
   return formatDate(d)
 }
 

@@ -13,9 +13,9 @@ export interface RecordFilters {
 }
 
 export const ENTITY_LABEL: Record<EntityKind, string> = {
-  product: 'Product', meeting: 'Meeting', memory: 'Memory', discovery: 'Discovery',
-  feedback: 'Feedback', user_story: 'User story', task: 'Task', decision: 'Decision',
-  stakeholder: 'Stakeholder', acceptance_criterion: 'Acceptance criterion',
+  product: 'Produto', meeting: 'Reunião', memory: 'Memória', discovery: 'Descoberta',
+  feedback: 'Feedback', user_story: 'História de usuário', task: 'Tarefa', decision: 'Decisão',
+  stakeholder: 'Parte interessada', acceptance_criterion: 'Critério de aceitação',
 }
 
 export function listRecords(records: SynapseRecord[], edges: ContextEdge[], filter: RecordFilters = {}) {

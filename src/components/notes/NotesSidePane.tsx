@@ -51,14 +51,14 @@ function createPinnedIdsSnapshot() {
 }
 
 const NOTE_COLORS = [
-  { label: 'Red',    value: '#ef4444' },
-  { label: 'Orange', value: '#f97316' },
-  { label: 'Yellow', value: '#eab308' },
-  { label: 'Green',  value: '#22c55e' },
-  { label: 'Teal',   value: '#14b8a6' },
-  { label: 'Blue',   value: '#3b82f6' },
-  { label: 'Purple', value: '#8b5cf6' },
-  { label: 'Pink',   value: '#ec4899' },
+  { label: 'Vermelho',    value: '#ef4444' },
+  { label: 'Laranja', value: '#f97316' },
+  { label: 'Amarelo', value: '#eab308' },
+  { label: 'Verde',  value: '#22c55e' },
+  { label: 'Verde-azulado',   value: '#14b8a6' },
+  { label: 'Azul',   value: '#3b82f6' },
+  { label: 'Roxo', value: '#8b5cf6' },
+  { label: 'Rosa',   value: '#ec4899' },
 ]
 
 // ── Color swatches — used in both note and notebook context menus ──
@@ -69,13 +69,13 @@ function ColorSwatches({ current, onSelect }: {
   return (
     <div style={{ padding: '6px 12px 4px', borderTop: '1px solid var(--border)' }}>
       <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
-        Color
+        Cor
       </div>
       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         {/* Clear / none */}
         <button
           type="button"
-          title="No color"
+          title="Sem cor"
           onClick={() => onSelect(null)}
           style={{
             width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
@@ -171,7 +171,7 @@ function SortableNoteItem({
         onPointerCancel={() => {
           if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null }
         }}
-        title={note.title || 'Untitled'}
+        title={note.title || 'Sem título'}
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
           flex: 1, height: ROW_H,
@@ -190,7 +190,7 @@ function SortableNoteItem({
       >
         <FileText size={13} style={{ flexShrink: 0, opacity: isActive ? 1 : 0.55, color: isActive ? 'var(--primary)' : 'inherit' }} />
         <span style={{ fontSize: FONT_MD, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {note.title || 'Untitled'}
+          {note.title || 'Sem título'}
         </span>
         {isPinned && <Pin size={10} style={{ flexShrink: 0, opacity: 0.5, color: 'var(--primary)' }} />}
       </button>
@@ -302,7 +302,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
 
   // ── Derived ──────────────────────────────────────────────────────────────────
   const filteredNotes = search.trim()
-    ? notes.filter(n => (n.title || 'Untitled').toLowerCase().includes(search.toLowerCase()))
+    ? notes.filter(n => (n.title || 'Sem título').toLowerCase().includes(search.toLowerCase()))
     : notes
 
   const notebookNotesMap: Record<string, Note[]> = {}
@@ -347,7 +347,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
     })
     if (res.ok) {
       const note = await res.json()
-      openTab(note.id, 'Untitled')
+      openTab(note.id, 'Sem título')
       fetchNotes()
       router.push(`/notes/${note.id}`)
     }
@@ -365,7 +365,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
     if (!name) { setNewNotebookName(''); setNewNotebookMode(false); return }
     // Client-side duplicate check avoids a round-trip for the common case
     if (notebooks.some(nb => nb.name.toLowerCase() === name.toLowerCase())) {
-      toast.error(`A notebook named "${name}" already exists.`)
+      toast.error(`Já existe um caderno chamado “${name}”.`)
       return
     }
     isCreatingNb.current = true
@@ -454,7 +454,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
     })
     if (res.ok) {
       setNotes(prev => prev.map(n => n.id === note.id ? { ...n, tags: newTags } : n))
-      toast.success(nbName ? `Moved to "${nbName}"` : 'Removed from notebook')
+      toast.success(nbName ? `Moved to "${nbName}"` : 'Removida do caderno')
       setContextMenu(null)
       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
     }
@@ -465,7 +465,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title:           (note.title || 'Untitled') + ' (copy)',
+        title:           (note.title || 'Sem título') + ' (copy)',
         content:         note.content,
         type:            note.type,
         tags:            note.tags,
@@ -476,7 +476,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
     if (res.ok) {
       const created = await res.json()
       setNotes(prev => [created, ...prev])
-      toast.success('Note duplicated')
+      toast.success('Nota duplicada')
       setContextMenu(null)
       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
     }
@@ -506,7 +506,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         onPointerCancel={() => {
           if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null }
         }}
-        title={note.title || 'Untitled'}
+        title={note.title || 'Sem título'}
         style={{
           display: 'flex', alignItems: 'center', gap: 7,
           width: '100%', height: ROW_H,
@@ -525,7 +525,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
       >
         <FileText size={13} style={{ flexShrink: 0, opacity: isActive ? 1 : 0.55, color: isActive ? 'var(--primary)' : 'inherit' }} />
         <span style={{ fontSize: FONT_MD, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {note.title || 'Untitled'}
+          {note.title || 'Sem título'}
         </span>
         {isPinned && <Pin size={10} style={{ flexShrink: 0, opacity: 0.5, color: 'var(--primary)' }} />}
       </button>
@@ -600,10 +600,10 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         borderBottom: '1px solid var(--sidebar-border)', flexShrink: 0,
       }}>
         <StickyNote size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--foreground)', flex: 1 }}>Notes</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--foreground)', flex: 1 }}>Notas</span>
         <button
           type="button"
-          title="New note"
+          title="Nova nota"
           onClick={() => createNote()}
           style={{
             width: 28, height: 28, flexShrink: 0,
@@ -625,7 +625,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search notes…"
+            placeholder="Buscar notas…"
             style={{
               width: '100%', boxSizing: 'border-box',
               padding: '7px 30px 7px 30px',
@@ -653,11 +653,11 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         {/* All Notes section */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ flex: 1 }}>
-            {renderSectionHeader({ label: 'All notes', sKey: 'all', count: filteredNotes.length, icon: FileText, onAdd: () => createNote() })}
+            {renderSectionHeader({ label: 'Todas as notas', sKey: 'all', count: filteredNotes.length, icon: FileText, onAdd: () => createNote() })}
           </div>
           <button
             type="button"
-            title={sidebarSort === 'manual' ? 'Manual order — click for last edited' : 'Last edited — click for manual order'}
+            title={sidebarSort === 'manual' ? 'Ordem manual — clique para ordenar por última edição' : 'Última edição — clique para ordenar manualmente'}
             onClick={() => setSidebarSort(s => s === 'updated' ? 'manual' : 'updated')}
             style={{
               width: 24, height: 24, flexShrink: 0,
@@ -675,17 +675,17 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
 
         {sidebarSort === 'manual' && !search && (
           <div style={{ padding: '0 10px 4px', fontSize: 10, color: 'var(--sidebar-muted)' }}>
-            Drag grip to reorder
+            Arraste pela alça para reordenar
           </div>
         )}
 
         {sectionOpen.all && (
           <div style={{ marginTop: 2 }}>
             {loading ? (
-              <div style={{ padding: '6px 12px', fontSize: FONT_SM, color: 'var(--sidebar-muted)' }}>Loading…</div>
+              <div style={{ padding: '6px 12px', fontSize: FONT_SM, color: 'var(--sidebar-muted)' }}>Carregando…</div>
             ) : unnotebookedNotes.length === 0 && notebooks.length === 0 ? (
               <div style={{ padding: '6px 12px', fontSize: FONT_SM, color: 'var(--sidebar-muted)' }}>
-                {search ? 'No matches' : 'No notes yet'}
+                {search ? 'Nenhum resultado' : 'Nenhuma nota'}
               </div>
             ) : sidebarSort === 'manual' && !search ? (
               // @dnd-kit reorderable list — activates only after 8px mouse movement
@@ -716,7 +716,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         <div style={{ height: 1, backgroundColor: 'var(--sidebar-border)', margin: '8px 4px' }} />
 
         {/* Notebooks section */}
-        {renderSectionHeader({ label: 'Notebooks', sKey: 'notebooks', count: notebooks.length, icon: BookOpen, onAdd: () => setNewNotebookMode(true) })}
+        {renderSectionHeader({ label: 'Cadernos', sKey: 'notebooks', count: notebooks.length, icon: BookOpen, onAdd: () => setNewNotebookMode(true) })}
         {sectionOpen.notebooks && (
           <div style={{ marginTop: 2 }}>
             {newNotebookMode && (
@@ -731,7 +731,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                     if (e.key === 'Escape') { setNewNotebookMode(false); setNewNotebookName('') }
                   }}
                   onBlur={handleNewNotebook}
-                  placeholder="Notebook name…"
+                  placeholder="Nome do caderno…"
                   style={{ flex: 1, background: 'var(--sidebar-search-bg)', border: '1px solid var(--primary)', borderRadius: 6, padding: '4px 8px', fontSize: FONT_MD, color: 'var(--foreground)', outline: 'none' }}
                 />
               </div>
@@ -742,7 +742,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                 onClick={() => setNewNotebookMode(true)}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: ROW_H, paddingLeft: 10, border: '1px dashed var(--sidebar-border)', borderRadius: 8, background: 'none', color: 'var(--sidebar-muted)', fontSize: FONT_SM, cursor: 'pointer', marginTop: 2, boxSizing: 'border-box' }}
               >
-                <FolderPlus size={ICON_SZ} /> Create your first notebook
+                <FolderPlus size={ICON_SZ} /> Criar o primeiro caderno
               </button>
             )}
             {notebooks.map(nb => {
@@ -820,7 +820,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                     <button
                       type="button"
                       onClick={e => { e.stopPropagation(); createNote(nb.name) }}
-                      title="New note in notebook"
+                      title="Nova nota no caderno"
                       style={{ width: 28, height: 28, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', borderRadius: 6, cursor: 'pointer', color: 'var(--primary)', opacity: hoveredNb === nb.id ? 1 : 0, transition: 'opacity 0.15s, background 0.12s' }}
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--sidebar-hover-bg)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'none')}
@@ -838,7 +838,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                           onMouseEnter={e => (e.currentTarget.style.background = 'var(--sidebar-hover-bg)')}
                           onMouseLeave={e => (e.currentTarget.style.background = 'none')}
                         >
-                          <Plus size={12} style={{ opacity: 0.6 }} /> Add a note
+                          <Plus size={12} style={{ opacity: 0.6 }} /> Adicionar nota
                         </button>
                       ) : (
                         nbNotes.map(n => renderNoteItem(n, 18))
@@ -855,7 +855,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
         {sortedTags.length > 0 && (
           <>
             <div style={{ height: 1, backgroundColor: 'var(--sidebar-border)', margin: '8px 4px' }} />
-            {renderSectionHeader({ label: 'Tags', sKey: 'tags', count: sortedTags.length, icon: Tag })}
+            {renderSectionHeader({ label: 'Etiquetas', sKey: 'tags', count: sortedTags.length, icon: Tag })}
             {sectionOpen.tags && (
               <div style={{ marginTop: 2 }}>
                 {sortedTags.map(([tag, tagNotes]) => {
@@ -906,12 +906,12 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
             const ctxNb = notebooks.find(n => n.id === contextMenu.id)
             return (
               <>
-                <CtxItem icon={Pencil} label="Rename" onClick={() => {
+                <CtxItem icon={Pencil} label="Renomear" onClick={() => {
                   if (ctxNb) setRenameTarget({ id: ctxNb.id, value: ctxNb.name, type: 'notebook' })
                   setContextMenu(null)
                 }} />
                 {aiLoaded && aiConfig.provider && ctxNb && (
-                  <CtxItem icon={Sparkles} label="Summarize notebook" onClick={() => {
+                  <CtxItem icon={Sparkles} label="Resumir caderno" onClick={() => {
                     setNbSummary('')
                     setNbSummaryModal({ id: ctxNb.id, name: ctxNb.name })
                     setContextMenu(null)
@@ -923,18 +923,18 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                   onSelect={color => { setNotebookColor(contextMenu.id, color); setContextMenu(null) }}
                 />
                 <div style={{ height: 4 }} />
-                <CtxItem icon={Trash2} label="Delete notebook" danger onClick={() => {
+                <CtxItem icon={Trash2} label="Excluir caderno" danger onClick={() => {
                   const nb = ctxNb
                   const nbId = contextMenu.id
                   setContextMenu(null)
                   setDeleteConfirm({
                     id: nbId,
-                    title: `Delete "${nb?.name || 'Untitled'}" notebook?`,
-                    body: 'The notebook will be permanently deleted. Notes inside will be moved to trash — you can restore them within 30 days.',
-                    confirmLabel: 'Delete',
+                    title: `Delete "${nb?.name || 'Sem título'}" notebook?`,
+                    body: 'O caderno será excluído definitivamente. As notas vão para a lixeira e poderão ser restauradas em até 30 dias.',
+                    confirmLabel: 'Excluir',
                     onConfirm: async () => {
                       await deleteNotebook(nbId)
-                      toast.success('Notebook deleted')
+                      toast.success('Caderno excluído')
                       window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
                     },
                   })
@@ -949,7 +949,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
               <>
                 <CtxItem
                   icon={isPinned ? PinOff : Pin}
-                  label={isPinned ? 'Unpin note' : 'Pin note'}
+                  label={isPinned ? 'Desafixar nota' : 'Fixar nota'}
                   onClick={() => { togglePin(contextMenu.id); setContextMenu(null) }}
                 />
                 <ColorSwatches
@@ -965,19 +965,19 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                       {currentNb ? (
                         <>
                           <div style={{ padding: '4px 12px 2px', fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            In notebook
+                            No caderno
                           </div>
                           <CtxItem
                             icon={() => <span style={{ fontSize: 13 }}>{currentNb.icon ?? '📓'}</span>}
                             label={currentNb.name}
                             active
-                            suffix={<span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>→ All Notes</span>}
+                            suffix={<span style={{ fontSize: 10, color: 'var(--muted-foreground)', marginLeft: 'auto' }}>→ Todas as notas</span>}
                             onClick={() => ctxNote && moveNoteToNotebook(ctxNote, null)}
                           />
                           {otherNbs.length > 0 && (
                             <>
                               <div style={{ padding: '6px 12px 2px', fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                Move to
+                                Mover para
                               </div>
                               {otherNbs.map(nb => (
                                 <CtxItem
@@ -993,7 +993,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                       ) : (
                         <>
                           <div style={{ padding: '4px 12px 2px', fontSize: 10, fontWeight: 600, color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                            Move to notebook
+                            Mover para caderno
                           </div>
                           {notebooks.map(nb => (
                             <CtxItem
@@ -1009,24 +1009,24 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                     </div>
                   )
                 })()}
-                <CtxItem icon={Copy} label="Duplicate" onClick={() => ctxNote && duplicateNote(ctxNote)} />
-                <CtxItem icon={Trash2} label="Delete note" danger onClick={() => {
+                <CtxItem icon={Copy} label="Duplicar" onClick={() => ctxNote && duplicateNote(ctxNote)} />
+                <CtxItem icon={Trash2} label="Excluir nota" danger onClick={() => {
                   const note = ctxNote
                   const noteId = contextMenu.id
                   setContextMenu(null)
                   setDeleteConfirm({
                     id: noteId,
-                    title: 'Move to trash?',
-                    body: `"${note?.title || 'Untitled'}" will be moved to trash. You can restore it within 30 days.`,
-                    confirmLabel: 'Move to trash',
+                    title: 'Mover para a lixeira?',
+                    body: `“${note?.title || 'Sem título'}” será movida para a lixeira. Você pode restaurá-la em até 30 dias.`,
+                    confirmLabel: 'Mover para a lixeira',
                     onConfirm: async () => {
                       const res = await fetch(`/api/notes/${noteId}`, { method: 'DELETE' })
                       if (res.ok) {
                         setNotes(prev => prev.filter(n => n.id !== noteId))
-                        toast.success('Moved to trash')
+                        toast.success('Movida para a lixeira')
                         window.dispatchEvent(new CustomEvent('dotstell:notes-updated'))
                       } else {
-                        toast.error('Failed to delete note')
+                        toast.error('Não foi possível excluir a nota')
                       }
                     },
                   })
@@ -1055,7 +1055,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                   <Sparkles size={14} color="var(--primary)" />
                 </div>
                 <div>
-                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Notebook Summary</p>
+                  <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--foreground)' }}>Resumo do caderno</p>
                   <p style={{ margin: 0, fontSize: 11, color: 'var(--muted-foreground)' }}>{nbSummaryModal.name}</p>
                 </div>
               </div>
@@ -1066,7 +1066,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
             <div style={{ flex: 1, overflowY: 'auto', padding: 18 }}>
               {nbSummaryLoading && !nbSummary && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted-foreground)', fontSize: 13 }}>
-                  <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Summarising notebook…
+                  <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Resumindo o caderno…
                 </div>
               )}
               {nbSummary && (
@@ -1082,7 +1082,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                   onClick={() => { setNbSummary(''); summarizeNb({ entityType: 'notebook', entityId: nbSummaryModal.id, mode: 'bullets' }) }}
                   style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 7, border: '1px solid var(--border)', background: 'none', color: 'var(--muted-foreground)', fontSize: 12, cursor: 'pointer' }}
                 >
-                  <Sparkles size={11} /> Regenerate
+                  <Sparkles size={11} /> Gerar novamente
                 </button>
               )}
               <button
@@ -1090,7 +1090,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                 onClick={() => setNbSummaryModal(null)}
                 style={{ padding: '6px 14px', borderRadius: 7, border: 'none', backgroundColor: 'var(--primary)', color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
               >
-                Done
+                Concluído
               </button>
             </div>
           </div>
@@ -1125,7 +1125,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                 onClick={() => setDeleteConfirm(null)}
                 style={{ padding: '7px 14px', borderRadius: 7, border: '1px solid var(--border)', background: 'none', color: 'var(--foreground)', fontSize: 13, cursor: 'pointer' }}
               >
-                Cancel
+                Cancelar
               </button>
               <button
                 type="button"
@@ -1139,7 +1139,7 @@ export function NotesSidePane({ width = 220, activeNoteId }: Props) {
                 }}
                 style={{ padding: '7px 14px', borderRadius: 7, border: 'none', backgroundColor: '#ef4444', color: 'white', fontSize: 13, fontWeight: 600, cursor: deleteConfirmPending ? 'not-allowed' : 'pointer', opacity: deleteConfirmPending ? 0.7 : 1 }}
               >
-                {deleteConfirmPending ? 'Deleting…' : deleteConfirm.confirmLabel}
+                {deleteConfirmPending ? 'Excluindo…' : deleteConfirm.confirmLabel}
               </button>
             </div>
           </div>

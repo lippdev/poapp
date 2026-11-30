@@ -513,19 +513,30 @@ html {
    touch; `position: fixed` on body is the actual iOS-reliable lock. Scrolling instead
    happens inside AppLayout's <main>, which never reaches the document, and its own
    `overscroll-behavior: contain` (see AppLayout.tsx) stops the chaining at the source. */
+html {
+  font-family: Inter, sans-serif;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
   position: fixed;
   inset: 0;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: inherit;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
 /* ── Scrollbars ── */
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+:where(button, input, select, textarea, kbd, code, pre, samp) { font-family: inherit; }
+[data-sonner-toaster][data-sonner-toaster] { font-family: inherit; }
+.w-md-editor.w-md-editor {
+  font-family: inherit;
+  --md-editor-font-family: Inter, sans-serif;
+}
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; border-radius: 3px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; transition: background 0.2s; }

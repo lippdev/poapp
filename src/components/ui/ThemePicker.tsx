@@ -102,7 +102,7 @@ export function ThemePicker({ current, onSelect, collapsed }: Props) {
             fontSize: 10, fontWeight: 700, color: 'var(--muted-foreground)',
             textTransform: 'uppercase', letterSpacing: '0.1em',
             margin: '0 0 6px 6px',
-          }}>Theme</p>
+          }}>Tema</p>
           {THEME_DEFS.map(t => (
             <ThemeRow
               key={t.id}
@@ -118,19 +118,19 @@ export function ThemePicker({ current, onSelect, collapsed }: Props) {
             fontSize: 10, fontWeight: 700, color: 'var(--muted-foreground)',
             textTransform: 'uppercase', letterSpacing: '0.1em',
             margin: '0 0 6px 6px',
-          }}>Theme</p>
+          }}>Tema</p>
           {brand.map(t => (
             <ThemeRow key={t.id} def={t} active={t.id === current}
               onSelect={id => { onSelect(id) }} />
           ))}
           <Divider />
-          <GroupLabel>Dark</GroupLabel>
+          <GroupLabel>Escuro</GroupLabel>
           {darks.map(t => (
             <ThemeRow key={t.id} def={t} active={t.id === current}
               onSelect={id => { onSelect(id) }} />
           ))}
           <Divider />
-          <GroupLabel>Light</GroupLabel>
+          <GroupLabel>Claro</GroupLabel>
           {lights.map(t => (
             <ThemeRow key={t.id} def={t} active={t.id === current}
               onSelect={id => { onSelect(id) }} />
@@ -147,7 +147,7 @@ export function ThemePicker({ current, onSelect, collapsed }: Props) {
         <button
           ref={btnRef}
           type="button"
-          title="Change theme"
+          title="Alterar tema"
           onClick={handleOpen}
           style={{
             width: '100%', height: 40, display: 'flex', alignItems: 'center',
@@ -182,7 +182,7 @@ export function ThemePicker({ current, onSelect, collapsed }: Props) {
           fontSize: 10, fontWeight: 600, color: 'var(--sidebar-section-fg)',
           textTransform: 'uppercase', letterSpacing: '0.08em', flex: 1, textAlign: 'left',
         }}>
-          Theme
+          Tema
         </span>
         {!open && (
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -276,7 +276,7 @@ function ThemeRow({
           background: `color-mix(in srgb, ${def.dot} 12%, transparent)`,
           padding: '1px 5px', borderRadius: 4,
         }}>
-          DEFAULT
+          PADRÃO
         </span>
       )}
       {active && !def.brand && (

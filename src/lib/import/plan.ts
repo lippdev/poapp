@@ -90,19 +90,19 @@ export function planImport(input: VaultFile[], options: PlanOptions = {}): Impor
 
   const issues = [...markdown.report.issues]
   const warnings = [...markdown.report.warnings]
-  if (total('image-too-large')) issues.push(`${total('image-too-large')} image(s) over 500 KB were left out.`)
-  if (total('attachment-skipped')) issues.push(`${total('attachment-skipped')} attachment(s) (PDFs, audio …) were not imported.`)
-  if (total('link-removed')) issues.push(`${total('link-removed')} link(s) with an unsafe address were removed.`)
-  if (total('encrypted-text')) issues.push(`${total('encrypted-text')} encrypted text block(s) cannot be read and were left out.`)
-  if (total('trashed-skipped')) issues.push(`${total('trashed-skipped')} note(s) in Google Keep's trash were skipped.`)
-  if (total('extra-contact-fields')) issues.push('Addresses, birthdays, notes and photos on contacts are not stored: dotstell keeps name, role, company, email and phone.')
+  if (total('image-too-large')) issues.push(`Imagens ignoradas por exceder 500 KB: ${total('image-too-large')}.`)
+  if (total('attachment-skipped')) issues.push(`Anexos não importados (PDFs, áudio …): ${total('attachment-skipped')}.`)
+  if (total('link-removed')) issues.push(`Vínculos removidos por endereço inseguro: ${total('link-removed')}.`)
+  if (total('encrypted-text')) issues.push(`Blocos de texto criptografado que não puderam ser lidos e ficaram de fora: ${total('encrypted-text')}.`)
+  if (total('trashed-skipped')) issues.push(`Notas ignoradas na lixeira do Google Keep: ${total('trashed-skipped')}.`)
+  if (total('extra-contact-fields')) issues.push('Endereços, aniversários, anotações e fotos dos contatos não são armazenados. A importação mantém nome, cargo, empresa, e-mail e telefone.')
 
-  if (total('fake-image')) warnings.push(`${total('fake-image')} attachment(s) with an image type are not valid images and were refused.`)
-  if (total('unsafe-svg')) warnings.push(`${total('unsafe-svg')} SVG image(s) contain scripts or external references and were refused.`)
-  if (total('unreadable-file')) warnings.push(`${total('unreadable-file')} file(s) could not be read and were skipped: ${names('unreadable-file')}.`)
-  if (total('xml-entities')) warnings.push(`${total('xml-entities')} file(s) use XML features that are not allowed and were refused: ${names('xml-entities')}.`)
-  if (refusedActive) warnings.push(`${refusedActive} note(s) contained scripts or unsafe code and were refused.`)
-  if (tooLarge) warnings.push(`${tooLarge} note(s) are too large to import (over 2 MB of content) and were skipped.`)
+  if (total('fake-image')) warnings.push(`Anexos recusados por não serem imagens válidas: ${total('fake-image')}.`)
+  if (total('unsafe-svg')) warnings.push(`Imagens SVG recusadas por conter scripts ou referências externas: ${total('unsafe-svg')}.`)
+  if (total('unreadable-file')) warnings.push(`Arquivos que não puderam ser lidos: ${total('unreadable-file')}. Ignorados: ${names('unreadable-file')}.`)
+  if (total('xml-entities')) warnings.push(`Arquivos recusados por usar recursos XML não permitidos: ${total('xml-entities')}. Recusados: ${names('xml-entities')}.`)
+  if (refusedActive) warnings.push(`Notas recusadas por conter scripts ou código inseguro: ${refusedActive}.`)
+  if (tooLarge) warnings.push(`Notas ignoradas por exceder 2 MB de conteúdo: ${tooLarge}.`)
 
   const notes = [...markdown.notes, ...adapted]
   const notebooks = [...new Set([...markdown.notebooks, ...adapted.flatMap(n => (n.notebook ? [n.notebook] : []))])]
