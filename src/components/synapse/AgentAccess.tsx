@@ -49,7 +49,7 @@ export function AgentAccess({ workspaceId }: { workspaceId: string }) {
         <div className="grid gap-2">
           <p>This token is shown once. Store it in your MCP client’s secret manager.</p>
           <label htmlFor="synapse-token">Workspace token</label>
-          <input id="synapse-token" className="synapse-input font-mono w-full" readOnly value={token} spellCheck={false} />
+          <input id="synapse-token" className="synapse-input w-full" readOnly value={token} spellCheck={false} />
           <div className="flex flex-wrap gap-2">
             <button type="button" className="synapse-button" onClick={copyToken}>Copy token</button>
             <button type="button" className="synapse-button" onClick={() => { setToken(''); setMessage('') }}>Hide token</button>

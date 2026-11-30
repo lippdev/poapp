@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { validateEmail, validatePassword } from '@/lib/auth-validation'
+import { authErrorMessage, validateEmail, validatePassword } from '@/lib/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SynapseLogo } from '@/components/brand/SynapseLogo'
@@ -33,7 +33,7 @@ export default function RegisterPage() {
       options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     })
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error.code, 'Não foi possível criar a conta. Tente novamente.'))
       setLoading(false)
     } else {
       setSuccess(true)
@@ -51,23 +51,23 @@ export default function RegisterPage() {
           {success ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-3">✉️</div>
-              <h2 className="text-lg font-semibold mb-2">Check your email</h2>
+              <h2 className="text-lg font-semibold mb-2">Confira seu e-mail</h2>
               <p className="text-sm text-[var(--muted-foreground)]">
-                We sent a confirmation link to <strong>{email}</strong>
+                Enviamos um link de confirmação para <strong>{email}</strong>
               </p>
               <Link href="/auth/login" className="block mt-4 text-[var(--primary)] underline underline-offset-2 text-sm">
-                Back to sign in
+                Voltar para o login
               </Link>
             </div>
           ) : (
             <>
-              <h1 className="text-lg font-semibold mb-4">Create account</h1>
+              <h1 className="text-lg font-semibold mb-4">Criar conta</h1>
               <form onSubmit={handleRegister} noValidate className="flex flex-col gap-3">
                 <Input
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="Email"
+                  aria-label="E-mail" placeholder="E-mail"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
@@ -78,7 +78,7 @@ export default function RegisterPage() {
                     id="password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Password (min 8 chars)"
+                    aria-label="Senha" placeholder="Senha (mínimo de 8 caracteres)"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
@@ -89,25 +89,24 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(v => !v)}
-                    tabIndex={-1}
                     className="absolute right-0.5 top-1/2 -translate-y-1/2 p-2.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   >
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
                 <p className="text-xs text-[var(--muted-foreground)] -mt-1">
-                  Must include uppercase, lowercase, a number, and a symbol.
+                  Use letras maiúsculas e minúsculas, um número e um símbolo.
                 </p>
-                {error && <p className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">{error}</p>}
+                {error && <p role="alert" className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">{error}</p>}
                 <Button type="submit" disabled={loading} className="w-full mt-1">
-                  {loading ? 'Creating...' : 'Create account'}
+                  {loading ? 'Criando…' : 'Criar conta'}
                 </Button>
               </form>
               <p className="text-center text-sm text-[var(--muted-foreground)] mt-4">
-                Already have one?{' '}
+                Já tem conta?{' '}
                 <Link href="/auth/login" className="text-[var(--primary)] underline underline-offset-2">
-                  Sign in
+                  Entrar
                 </Link>
               </p>
             </>

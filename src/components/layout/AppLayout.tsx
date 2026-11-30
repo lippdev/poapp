@@ -388,7 +388,7 @@ export function AppLayout({ children, variant = 'legacy' }: { children: React.Re
           animation: 'fadeIn 0.1s ease',
         }}>
           <kbd style={{
-            fontSize: 12, fontWeight: 700, fontFamily: 'monospace',
+            fontSize: 12, fontWeight: 700,
             backgroundColor: 'var(--primary)', color: 'white',
             padding: '1px 7px', borderRadius: 4,
           }}>G</kbd>

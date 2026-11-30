@@ -510,7 +510,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
         style={{
           flex: 1, minWidth: 0, background: 'none', border: 'none', outline: 'none',
           fontSize: isShortViewport ? 16 : 22, fontWeight: 700, color: 'var(--foreground)',
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+
           padding: isShortViewport ? 0 : '0 0 10px',
         }}
       />
@@ -1036,7 +1036,7 @@ ${sanitizeHtml(note.content ?? '', 'document')}
                       placeholder="Item..."
                       style={{
                         flex: 1, background: 'none', border: 'none', outline: 'none',
-                        fontSize: 15, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                        fontSize: 15,
                         color: item.checked ? 'var(--muted-foreground)' : 'var(--foreground)',
                         textDecoration: item.checked ? 'line-through' : 'none',
                         transition: 'color 0.15s',

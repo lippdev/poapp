@@ -221,7 +221,7 @@ export function LinkPanel({ sourceId, sourceType }: LinkPanelProps) {
               width: '100%', padding: '8px 12px', borderRadius: 8,
               border: '1px solid var(--border)', backgroundColor: 'var(--muted)',
               color: 'var(--foreground)', fontSize: 13, outline: 'none',
-              fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+
             }}
           />
           {(results.length > 0 || loading) && (

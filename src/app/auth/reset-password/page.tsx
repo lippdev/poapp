@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { validatePassword } from '@/lib/auth-validation'
+import { authErrorMessage, validatePassword } from '@/lib/auth-validation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SynapseLogo } from '@/components/brand/SynapseLogo'
@@ -35,7 +35,7 @@ export default function ResetPasswordPage() {
     const supabase = createClient()
     const { error } = await supabase.auth.updateUser({ password })
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error.code, 'Não foi possível atualizar a senha. Tente novamente.'))
       setLoading(false)
     } else {
       setSuccess(true)
@@ -53,35 +53,35 @@ export default function ResetPasswordPage() {
           {success ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-3">✅</div>
-              <h2 className="text-lg font-semibold mb-2">Password updated</h2>
+              <h2 className="text-lg font-semibold mb-2">Senha atualizada</h2>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
-                Your password has been changed successfully.
+                Sua senha foi alterada.
               </p>
               <Link href="/workspace" className="text-[var(--primary)] underline underline-offset-2 text-sm">
-                Continue to workspace
+                Ir para o espaço de trabalho
               </Link>
             </div>
           ) : sessionReady === false ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-3">⚠️</div>
-              <h2 className="text-lg font-semibold mb-2">Link expired or invalid</h2>
+              <h2 className="text-lg font-semibold mb-2">Link inválido ou expirado</h2>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
-                This password reset link is no longer valid. Request a new one below.
+                O link de redefinição de senha não é mais válido. Solicite outro abaixo.
               </p>
               <Link href="/auth/forgot-password" className="text-[var(--primary)] underline underline-offset-2 text-sm">
-                Request a new link
+                Solicitar novo link
               </Link>
             </div>
           ) : (
             <>
-              <h1 className="text-lg font-semibold mb-4">Set a new password</h1>
+              <h1 className="text-lg font-semibold mb-4">Definir nova senha</h1>
               <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
                 <div className="relative">
                   <Input
                     id="password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="New password (min 8 chars)"
+                    aria-label="Nova senha" placeholder="Nova senha (mínimo de 8 caracteres)"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
@@ -93,19 +93,18 @@ export default function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(v => !v)}
-                    tabIndex={-1}
                     className="absolute right-0.5 top-1/2 -translate-y-1/2 p-2.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   >
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Must include uppercase, lowercase, a number, and a symbol.
+                  Use letras maiúsculas e minúsculas, um número e um símbolo.
                 </p>
-                {error && <p className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">{error}</p>}
+                {error && <p role="alert" className="text-[var(--destructive)] text-sm bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2">{error}</p>}
                 <Button type="submit" disabled={loading || sessionReady === null} className="w-full mt-1">
-                  {loading ? 'Updating...' : 'Update password'}
+                  {loading ? 'Atualizando…' : 'Atualizar senha'}
                 </Button>
               </form>
             </>

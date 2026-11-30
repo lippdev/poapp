@@ -205,7 +205,7 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
   const card: React.CSSProperties = { padding: 12, borderRadius: 10, border: '1px solid var(--border)', backgroundColor: 'var(--muted)' }
   const small: React.CSSProperties = { fontSize: 11, color: 'var(--muted-foreground)', lineHeight: 1.5 }
   const input: React.CSSProperties = { width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', backgroundColor: 'var(--background)', color: 'var(--foreground)', fontSize: 13, boxSizing: 'border-box' }
-  const code: React.CSSProperties = { margin: 0, padding: 10, borderRadius: 8, backgroundColor: 'var(--background)', border: '1px solid var(--border)', fontSize: 11, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', color: 'var(--foreground)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' }
+  const code: React.CSSProperties = { margin: 0, padding: 10, borderRadius: 8, backgroundColor: 'var(--background)', border: '1px solid var(--border)', fontSize: 11, color: 'var(--foreground)', whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' }
   const ghost: React.CSSProperties = { padding: '5px 9px', borderRadius: 7, border: '1px solid var(--border)', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: 11, fontWeight: 500, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }
 
   const activeTokens = (tokens ?? []).filter(t => status(t) === 'active')
@@ -220,7 +220,7 @@ export function ConnectAIToolsModal({ onClose }: ConnectAIToolsModalProps) {
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div style={{ minWidth: 0 }}>
             <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--foreground)', overflowWrap: 'anywhere' }}>
-              {t.name} <span style={{ ...small, fontFamily: 'ui-monospace, monospace' }}>{t.prefix}…</span>
+              {t.name} <span style={small}>{t.prefix}…</span>
             </p>
             <p style={{ margin: '2px 0 0', ...small }}>
               {isActive ? `Expires ${dateOnly(t.expires_at)}` : s === 'expired' ? `Expired ${dateOnly(t.expires_at)}` : `Revoked ${ago(t.revoked_at)}`}

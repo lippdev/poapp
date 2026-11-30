@@ -27,27 +27,27 @@ export default function EmailConfirmedPage() {
           {sessionReady === false ? (
             <div className="text-center py-4">
               <div className="text-4xl mb-3">⚠️</div>
-              <h2 className="text-lg font-semibold mb-2">Link expired or invalid</h2>
+              <h2 className="text-lg font-semibold mb-2">Link inválido ou expirado</h2>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
-                This confirmation link is no longer valid. Try signing up again, or sign in if you already have an account.
+                O link de confirmação não é mais válido. Cadastre-se novamente ou entre se já tem uma conta.
               </p>
               <Link href="/auth/login" className="text-[var(--primary)] underline underline-offset-2 text-sm">
-                Back to sign in
+                Voltar para o login
               </Link>
             </div>
           ) : sessionReady === null ? (
             <div className="text-center py-4">
-              <p className="text-sm text-[var(--muted-foreground)]">Confirming…</p>
+              <p className="text-sm text-[var(--muted-foreground)]">Confirmando…</p>
             </div>
           ) : (
             <div className="text-center py-4">
               <div className="text-4xl mb-3">✅</div>
-              <h2 className="text-lg font-semibold mb-2">Email confirmed!</h2>
+              <h2 className="text-lg font-semibold mb-2">E-mail confirmado!</h2>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
-                Your account is ready to go.
+                Sua conta está pronta para uso.
               </p>
               <Link href="/workspace" className="text-[var(--primary)] underline underline-offset-2 text-sm">
-                Continue to workspace
+                Ir para o espaço de trabalho
               </Link>
             </div>
           )}

@@ -828,7 +828,6 @@ export default function BookmarksPage() {
               style={{
                 flex: 1, padding: '14px 0', background: 'none', border: 'none',
                 outline: 'none', fontSize: 14, color: 'var(--foreground)',
-                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
               }}
               onFocus={e => { e.currentTarget.closest('div')!.style.borderColor = 'var(--primary)' }}
               onBlur={e => { e.currentTarget.closest('div')!.style.borderColor = dragging ? 'var(--primary)' : 'var(--border)' }}

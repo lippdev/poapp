@@ -15,7 +15,7 @@ function Kbd({ children }: { children: string }) {
       border: '1px solid var(--border)',
       backgroundColor: 'var(--muted)',
       color: 'var(--muted-foreground)',
-      fontSize: 11, fontFamily: 'monospace', fontWeight: 600, lineHeight: 1.7,
+      fontSize: 11, fontWeight: 600, lineHeight: 1.7,
     }}>
       {children}
     </kbd>

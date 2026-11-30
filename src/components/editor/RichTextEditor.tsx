@@ -905,7 +905,7 @@ export function RichTextEditor({
                 ['```code block', '```\n'],['==highlight==', '=='],
               ].map(([label]) => (
                 <span key={label} style={{
-                  fontSize: 11, color: 'var(--muted-foreground)', fontFamily: '"JetBrains Mono", monospace',
+                  fontSize: 11, color: 'var(--muted-foreground)',
                   backgroundColor: 'var(--secondary)', padding: '2px 6px', borderRadius: 4,
                   cursor: 'default', userSelect: 'none',
                 }}>
@@ -925,7 +925,7 @@ export function RichTextEditor({
                 flex: 1, padding: '24px 28px',
                 background: 'var(--background)', color: '#d4d4e8',
                 border: 'none', outline: 'none', resize: 'none',
-                fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+
                 fontSize: 14, lineHeight: 1.8,
                 caretColor: 'var(--primary)',
               }}
@@ -1414,7 +1414,6 @@ function FontDropdown({ editor, open, setOpen, ref, isMobile }: {
           padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)',
           backgroundColor: 'transparent', color: 'var(--secondary-foreground)', fontSize: 12,
           cursor: 'pointer', minWidth: 76, whiteSpace: 'nowrap',
-          fontFamily: currentFont || 'inherit',
           touchAction: 'manipulation',
         }}
       >
@@ -1510,7 +1509,7 @@ function CustomColorModal({ initial, onSave, onCancel }: {
             value={color}
             onChange={e => { if (/^#[0-9a-f]{0,6}$/i.test(e.target.value)) setColor(e.target.value) }}
             maxLength={7}
-            style={{ flex: 1, fontSize: 12, fontFamily: 'monospace', border: '1px solid var(--border)', borderRadius: 7, padding: '6px 10px', backgroundColor: 'var(--muted)', color: 'var(--foreground)', outline: 'none' }}
+            style={{ flex: 1, fontSize: 12, border: '1px solid var(--border)', borderRadius: 7, padding: '6px 10px', backgroundColor: 'var(--muted)', color: 'var(--foreground)', outline: 'none' }}
           />
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>

@@ -6,7 +6,7 @@ import { ChunkErrorReload } from '@/components/ChunkErrorReload'
 
 export const metadata: Metadata = {
   title: { default: 'Synapse', template: '%s · Synapse' },
-  description: 'A workspace for product management, knowledge, and automation.',
+  description: 'Um espaço de trabalho para gestão de produtos, conhecimento e automação.',
   authors: [{ name: 'Dotstell contributors', url: 'https://github.com/dotstell/dotstell' }],
   icons: {
     icon: { url: '/synapse.svg', type: 'image/svg+xml' },
@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      lang="en"
+      lang="pt-BR"
       data-theme={theme}
       style={{ colorScheme: isLight ? 'light' : 'dark' }}
       suppressHydrationWarning
@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {children}
         <ChunkErrorReload />
-        <Toaster position="bottom-right" richColors />
+        <Toaster position="bottom-right" richColors containerAriaLabel="Notificações" />
       </body>
     </html>
   )
