@@ -225,14 +225,15 @@ function GraphPageInner() {
   // Effect 2: Update edges independently — never touches node positions
   useEffect(() => {
     const filtered = filter === 'all' ? items : items.filter(i => i.type === filter)
-    const visibleIds = new Set(filtered.map(i => i.id))
+    const visibleTitles = new Map(filtered.map(item => [item.id, item.title || 'Sem título']))
     setEdges(
       links
-        .filter(l => visibleIds.has(l.source_id) && visibleIds.has(l.target_id))
+        .filter(l => visibleTitles.has(l.source_id) && visibleTitles.has(l.target_id))
         .map(l => ({
           id: l.id,
           source: l.source_id,
           target: l.target_id,
+          ariaLabel: `Vínculo de ${visibleTitles.get(l.source_id)} com ${visibleTitles.get(l.target_id)}`,
           type: 'deletable',
           animated: true,
           style: { stroke: 'var(--border)', strokeWidth: 1.5 },
