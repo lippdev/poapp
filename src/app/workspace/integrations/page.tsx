@@ -17,19 +17,19 @@ function isConfigured() {
 export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<WorkspaceSearch> }) {
   const query = await searchParams
   const scope = await resolveWorkspace(query.workspace)
-  const title = 'Integrations'
-  const description = 'Connect the Notion account whose records you want to view. Access stays read-only.'
+  const title = 'Integrações'
+  const description = 'Conecte a conta do Notion com os registros que você quer consultar. O acesso é somente leitura.'
   if (!scope?.workspace) return <WorkspacePanel title={title} description={description}><WorkspaceUnavailable scope={scope} requested={query.workspace} /></WorkspacePanel>
   let status: Awaited<ReturnType<typeof loadWorkspaceStatus>>
   try {
     status = await loadWorkspaceStatus(scope)
   } catch {
-    return <WorkspacePanel title={title} description={description}><WorkspaceNotice title="Could not load integration settings">Try again once Supabase is available.</WorkspaceNotice></WorkspacePanel>
+    return <WorkspacePanel title={title} description={description}><WorkspaceNotice title="Não foi possível carregar as configurações da integração">Tente novamente quando o Supabase estiver disponível.</WorkspaceNotice></WorkspacePanel>
   }
   return (
     <WorkspacePanel title={title} description={description}>
       <WorkspaceFilters scope={scope} />
-      {query.notion === 'not-connected' && <p role="alert" className="text-sm text-[var(--destructive)] mb-3">Notion did not complete authorization. Try connecting again.</p>}
+      {query.notion === 'not-connected' && <p role="alert" className="text-sm text-[var(--destructive)] mb-3">O Notion não concluiu a autorização. Tente conectar novamente.</p>}
       <NotionIntegration key={scope.workspace.id} workspaceId={scope.workspace.id} configured={isConfigured()} {...status} />
     </WorkspacePanel>
   )

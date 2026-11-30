@@ -33,11 +33,11 @@ export function CreateWorkspace({ next = '/workspace' }: { next?: string }) {
   return (
     <form onSubmit={submit} className="grid max-w-sm gap-3">
       <label className="grid gap-1.5 text-sm">
-        Workspace name
-        <input name="name" required maxLength={80} placeholder="Product workspace" className="synapse-input" />
+        Nome do espaço de trabalho
+        <input name="name" required maxLength={80} placeholder="Espaço de trabalho de produto" className="synapse-input" />
       </label>
-      <button type="submit" disabled={saving} className="synapse-button w-fit">{saving ? 'Creating…' : 'Create workspace'}</button>
-      {failed && <p role="alert" className="text-sm text-[var(--destructive)]">Unable to create a workspace. Try again.</p>}
+      <button type="submit" disabled={saving} className="synapse-button w-fit">{saving ? 'Criando…' : 'Criar espaço de trabalho'}</button>
+      {failed && <p role="alert" className="text-sm text-[var(--destructive)]">Não foi possível criar um espaço de trabalho. Tente novamente.</p>}
     </form>
   )
 }

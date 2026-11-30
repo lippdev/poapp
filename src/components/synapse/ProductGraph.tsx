@@ -1,9 +1,13 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
-import ReactFlow, { Background, BackgroundVariant, Controls, Handle, Position, type Edge, type Node, type NodeProps } from 'reactflow'
+import ReactFlow, { Background, BackgroundVariant, Handle, Position, type Edge, type Node, type NodeProps } from 'reactflow'
 import { ExternalLink } from 'lucide-react'
 import 'reactflow/dist/style.css'
+import { GraphControls } from '@/components/ui/graph-controls'
+import { formatCount } from '@/lib/format-pt-br'
+import { ENTITY_LABEL } from '@/lib/synapse/context'
+import type { EntityKind } from '@/lib/synapse/entities'
 import { useBreakpoint } from '@/hooks/useBreakpoint'
 import {
   buildProductGraph, getNotionSourceUrl, PRODUCT_GRAPH_LIMITS,
@@ -30,7 +34,7 @@ const HANDLE_STYLE = { opacity: 0, pointerEvents: 'none' } as const
 const FIT_OPTIONS = { padding: 0.18, maxZoom: 1.25 }
 
 function kindLabel(kind: string) {
-  return kind.replace(/[_-]/g, ' ').replace(/^./, letter => letter.toUpperCase())
+  return Object.hasOwn(ENTITY_LABEL, kind) ? ENTITY_LABEL[kind as EntityKind] : kind
 }
 
 function NotionNode({ data: { title, kind, href } }: NodeProps<CardData>) {
@@ -44,7 +48,7 @@ function NotionNode({ data: { title, kind, href } }: NodeProps<CardData>) {
       <span className="block truncate text-[11px] font-medium text-[var(--muted-foreground)]">{kindLabel(kind)} · Notion</span>
       {href ? (
         <a
-          aria-label={`Open ${title} in Notion (new tab)`}
+          aria-label={`Abrir ${title} no Notion (nova aba)`}
           className="nodrag nopan pointer-events-auto mt-1 flex items-center gap-1.5 rounded-sm text-sm font-semibold outline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
           href={href}
           target="_blank"
@@ -84,7 +88,7 @@ function layoutGraph(view: ReturnType<typeof buildProductGraph>, hasProductFilte
         id: record.notion_id,
         type: 'notion',
         position: { x: (index % columns - (rowSize - 1) / 2) * 240, y: nextY + Math.floor(index / columns) * 128 },
-        data: { title: record.title || 'Untitled', kind: record.kind, href: getNotionSourceUrl(record.source_url) },
+        data: { title: record.title || 'Sem título', kind: record.kind, href: getNotionSourceUrl(record.source_url) },
       })
     }
     nextY += Math.ceil(row.length / columns) * 128
@@ -95,7 +99,7 @@ function layoutGraph(view: ReturnType<typeof buildProductGraph>, hasProductFilte
     const source = nodeById.get(source_id)!
     const target = nodeById.get(target_id)!
     const goesDown = target.position.y >= source.position.y
-    const label = role === 'product' ? 'Product relation' : 'Related record'
+    const label = role === 'product' ? 'Vínculo com produto' : 'Registro relacionado'
     return {
       id: JSON.stringify([source_id, target_id, role]),
       source: source_id,
@@ -114,8 +118,8 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
   const { tier } = useBreakpoint()
   const columns = tier === 'compact' ? 2 : tier === 'medium' ? 3 : 5
   const [filters, setFilters] = useState<ProductGraphFilters>({})
-  const products = useMemo(() => records.filter(record => record.kind === 'product').sort((a, b) => a.title.localeCompare(b.title, 'en')), [records])
-  const kinds = useMemo(() => [...new Set(records.map(record => record.kind))].sort(), [records])
+  const products = useMemo(() => records.filter(record => record.kind === 'product').sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')), [records])
+  const kinds = useMemo(() => [...new Set(records.map(record => record.kind))].sort((a, b) => kindLabel(a).localeCompare(kindLabel(b), 'pt-BR')), [records])
   const view = useMemo(() => buildProductGraph(records, edges, filters), [records, edges, filters])
   const graph = useMemo(() => layoutGraph(view, Boolean(filters.productId), columns), [view, filters.productId, columns])
   const viewportKey = JSON.stringify(graph.nodes.map(({ id, position }) => [id, position.x, position.y]))
@@ -128,48 +132,48 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
   return (
     <section aria-labelledby={titleId} className="min-w-0 space-y-4 text-[var(--foreground)]">
       <header>
-        <h2 id={titleId} className="text-lg font-semibold">Product graph</h2>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">Read-only map of records and confirmed relations from Notion.</p>
+        <h2 id={titleId} className="text-lg font-semibold">Grafo de produtos</h2>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">Mapa de registros e relações confirmadas do Notion, disponível para consulta.</p>
       </header>
 
       <fieldset className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <legend className="sr-only">Graph filters</legend>
+        <legend className="sr-only">Filtros do grafo</legend>
         <label className={LABEL_CLASS}>
-          Product
-          <select className={FILTER_CLASS} aria-label="Product" value={filters.productId ?? ''} onChange={event => filter('productId', event.target.value)}>
-            <option value="">All products</option>
-            {products.map(product => <option key={product.notion_id} value={product.notion_id}>{product.title || 'Untitled'}</option>)}
+          Produto
+          <select className={FILTER_CLASS} aria-label="Produto" value={filters.productId ?? ''} onChange={event => filter('productId', event.target.value)}>
+            <option value="">Todos os produtos</option>
+            {products.map(product => <option key={product.notion_id} value={product.notion_id}>{product.title || 'Sem título'}</option>)}
           </select>
         </label>
         <label className={LABEL_CLASS}>
-          Entity
-          <select className={FILTER_CLASS} aria-label="Entity" value={filters.kind ?? ''} onChange={event => filter('kind', event.target.value)}>
-            <option value="">All entities</option>
+          Entidade
+          <select className={FILTER_CLASS} aria-label="Entidade" value={filters.kind ?? ''} onChange={event => filter('kind', event.target.value)}>
+            <option value="">Todas as entidades</option>
             {kinds.map(kind => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
           </select>
         </label>
         <label className={LABEL_CLASS}>
-          Edited from (UTC)
+          Editado a partir de (UTC)
           <input className={FILTER_CLASS} type="date" aria-invalid={invalidDates} value={filters.editedFrom ?? ''} onChange={event => filter('editedFrom', event.target.value)} />
         </label>
         <label className={LABEL_CLASS}>
-          Edited through (UTC)
+          Editado até (UTC)
           <input className={FILTER_CLASS} type="date" aria-invalid={invalidDates} value={filters.editedTo ?? ''} onChange={event => filter('editedTo', event.target.value)} />
         </label>
         <label className={LABEL_CLASS}>
-          Depth
+          Profundidade
           <select
             className={FILTER_CLASS}
-            aria-label="Depth"
+            aria-label="Profundidade"
             value={filters.productId ? filters.depth ?? PRODUCT_GRAPH_LIMITS.defaultDepth : ''}
             disabled={!filters.productId}
             onChange={event => filter('depth', Number(event.target.value))}
           >
-            <option value="" disabled>Select a product</option>
-            <option value={0}>Product only</option>
-            <option value={1}>1 link away</option>
+            <option value="" disabled>Selecione um produto</option>
+            <option value={0}>Apenas o produto</option>
+            <option value={1}>A 1 vínculo</option>
             {Array.from({ length: PRODUCT_GRAPH_LIMITS.depth - 1 }, (_, i) => i + 2).map(depth => (
-              <option key={depth} value={depth}>{depth} links away</option>
+              <option key={depth} value={depth}>A {depth} vínculos</option>
             ))}
           </select>
         </label>
@@ -177,24 +181,24 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--muted-foreground)]">
         <p role="status">
-          {invalidDates ? 'The end date must be on or after the start date.' : (
-            <>{graph.nodes.length} records · {graph.edges.length} relations{view.truncated && ' · Display limit reached; narrow the filters to see more.'}</>
+          {invalidDates ? 'A data final não pode ser anterior à data inicial.' : (
+            <>{formatCount(graph.nodes.length, 'registro', 'registros')} · {formatCount(graph.edges.length, 'relação', 'relações')}{view.truncated && ' · Limite de exibição atingido. Refine os filtros para ver mais.'}</>
           )}
         </p>
         {graph.edges.length > 0 && (
           <>
-            <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ backgroundColor: GOLD }} /> Product relation</span>
-            <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ backgroundColor: GRAY }} /> Related record</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ backgroundColor: GOLD }} /> Vínculo com produto</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4" style={{ backgroundColor: GRAY }} /> Registro relacionado</span>
           </>
         )}
         {hasFilters && (
           <button type="button" className="rounded-sm text-[var(--foreground)] underline outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--ring)]" onClick={() => setFilters({})}>
-            Clear filters
+            Limpar filtros
           </button>
         )}
       </div>
 
-      <div role="group" aria-label="Notion product relationships" className="h-[clamp(20rem,55vh,42rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
+      <div role="group" aria-label="Relações de produtos no Notion" className="h-[clamp(20rem,55vh,42rem)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)]">
         {graph.nodes.length ? (
           <ReactFlow
             key={viewportKey}
@@ -216,7 +220,7 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
             proOptions={{ hideAttribution: true }}
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--border)" />
-            <Controls
+            <GraphControls
               className={CONTROLS_CLASS}
               showInteractive={false}
               fitViewOptions={FIT_OPTIONS}
@@ -224,15 +228,15 @@ export function ProductGraph({ records, edges }: ProductGraphProps) {
           </ReactFlow>
         ) : (
           <div className="grid h-full place-content-center gap-2 p-5 text-center">
-            <p className="text-sm font-semibold">{records.length ? 'No Notion records match these filters' : 'No Notion records to show'}</p>
-            <p className="text-sm text-[var(--muted-foreground)]">{records.length ? 'Try a different product, entity, or date range.' : 'Records available to this workspace will appear here.'}</p>
+            <p className="text-sm font-semibold">{records.length ? 'Nenhum registro do Notion corresponde aos filtros' : 'Nenhum registro do Notion para exibir'}</p>
+            <p className="text-sm text-[var(--muted-foreground)]">{records.length ? 'Tente selecionar outro produto, entidade ou intervalo de datas.' : 'Os registros disponíveis neste espaço vão aparecer aqui.'}</p>
           </div>
         )}
       </div>
 
       {graph.edges.length > 0 && (
         <details className="text-sm text-[var(--muted-foreground)]">
-          <summary className="w-fit cursor-pointer rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--ring)]">Read relations as text</summary>
+          <summary className="w-fit cursor-pointer rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--ring)]">Ler relações em texto</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {graph.edges.map(edge => <li key={edge.id} className="break-words">{edge.ariaLabel}</li>)}
           </ul>
